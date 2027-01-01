@@ -19,13 +19,13 @@ Puis ouvrir http://127.0.0.1:8470/. `./check.sh` lance les tests et une simulati
 ## Où sont les choses
 
 - `src/datafactory/sim` : le moteur de simulation ; `platform` : la plateforme de données ; `lab` : les expériences
-- `sql/` : les transformations, des sources aux indicateurs
+- `sql/` : les transformations, des sources aux indicateurs, exécutables aussi [avec dbt](sql/README.md)
 - `companies/ostral/` : la description de l'entreprise
 - `web/` : l'interface et le livre
 
 ## Comment c'est fait
 
-J'ai écrit le cahier des charges et dirigé le travail. Une équipe d'agents Claude a conçu, codé, testé et rédigé l'essentiel, en une nuit de janvier 2027.
+J'ai écrit le cahier des charges et dirigé le travail.
 
 Ce dépôt contient le code sans son historique ni ses documents de travail. Quelques commentaires citent encore des documents internes (`CONTRACTS.md`, `CONTRATS.md`, mandat) qui n'y figurent pas.
 

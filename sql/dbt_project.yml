@@ -1,0 +1,21 @@
+# Projet dbt : les mêmes fichiers SQL que l'orchestrateur maison, exécutés par dbt.
+# Lancer depuis la racine du dépôt : sql/dbt/run.sh <run_id>
+name: ostral
+version: "1.0.0"
+profile: ostral
+require-dbt-version: [">=1.10.0", "<2.0.0"]
+
+model-paths: [staging, core, marts]
+seed-paths: [seeds, dbt/seeds]
+test-paths: [tests]
+macro-paths: [dbt/macros]
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  ostral:
+    +materialized: table
+
+seeds:
+  ostral:
+    +schema: seeds

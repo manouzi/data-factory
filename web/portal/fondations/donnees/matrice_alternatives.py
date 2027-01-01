@@ -37,4 +37,4 @@ for k in range(1,6):
     out.append(f'<rect x="{x0+ (k-1)*105}" y="{ly}" width="26" height="16" rx="3" fill="{col[k]}"/><text class="mx-leg" x="{x0+(k-1)*105+32}" y="{ly+13}">{k}{" "+labels[k] if k in labels else ""}</text>')
 out.append(f'<text class="mx-leg" x="{x0}" y="{ly+42}">pointillé : option du Lead · trait plein : recommandation</text>')
 out.append('</svg>')
-open('/tmp/claude-1000/s/990830436576/scratchpad/matrice.svg','w').write("\n".join(out))
+open('matrice.svg','w').write("\n".join(out))
