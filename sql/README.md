@@ -18,56 +18,21 @@ tests/    (11)       règles métier et cohérence entre systèmes : SELECT des 
 Exécution : `uv run python -m datafactory.platform build <run_id>` (orchestrateur maison, voir
 `src/datafactory/platform/orchestrator.py`).
 
-## Le même projet, exécuté par dbt
+## Migrer vers dbt (dbt-duckdb)
 
-Les fichiers SQL sont aussi un projet dbt (`dbt_project.yml`, adaptateur dbt-duckdb). Rien n'est recopié : les deux
-moteurs lisent les mêmes modèles.
+1. `dbt init` ; copier `staging/`, `core/`, `marts/` dans `models/`, `seeds/` dans `seeds/`, `tests/` dans `tests/`.
+2. `sources.yml` : garder `name`/`tables`/`description` ; déclarer `meta: {external_location: "…/raw/<s>/<t>/batch=*.parquet"}`
+   (dbt-duckdb lit les fichiers externes) ; traduire `freshness` en `warn_after`/`error_after` + `loaded_at_field: _ingested_at`.
+3. `models.yml` : les tests `unique`, `not_null`, `accepted_values`, `relationships` sont identiques ;
+   `expression` devient `dbt_utils.expression_is_true`.
+4. `kpi_catalog` (produit depuis `platform/kpis.yaml`) devient un seed ou une macro.
+5. Ce qui resterait en Python : fabrication des sources, ingestion, réconciliation avec la vérité du moteur, incidents.
 
-```bash
-uv run datafactory run --days 30 --id ref-30j --platform   # simule l'entreprise et construit l'entrepôt
-sql/dbt/run.sh ref-30j                                     # dbt build, puis comparaison des deux résultats
-sql/dbt/run.sh ref-30j docs generate                       # documentation et lignage
-```
+## Quand dbt ou Dagster deviendraient utiles
 
-dbt construit 54 modèles et 4 tables de correspondance, puis lance 82 tests. Il écrit dans `var/dbt/`, sans toucher à
-l'entrepôt d'origine. `dbt/comparer.py` compare ensuite les 53 tables communes ligne à ligne. Sur le run de 30 jours, elles sont
-identiques (1 468 308 lignes). Une tolérance de 1e-9 ne s'applique qu'aux nombres flottants, dont la somme dépend de
-l'ordre de lecture.
-
-Un test reste en avertissement, et c'est attendu : 28 commandes livrées selon l'OMS n'ont pas encore leur scan de
-livraison, car le fichier du transporteur pour le dernier jour arrive le lendemain.
-
-| Fichier | Rôle |
-|---|---|
-| `dbt/contrats.py` | produit les YAML de dbt (`_sources.yml`, `_core.yml`…) depuis `sources.yml` et `models.yml` |
-| `dbt/macros/` | nom du schéma selon le dossier, test générique `expression` |
-| `dbt/run.sh` | lit les dates du run, lance dbt, puis la comparaison |
-
-**Limites.** Un seul modèle est incrémental, les autres sont reconstruits en entier. La fabrication des sources, l'ingestion et la
-réconciliation avec la vérité du simulateur restent en Python.
-
-### Charger seulement les nouveautés
-
-`dbt/models/suivi_colis.sql` met à jour le suivi des colis nuit après nuit. La difficulté : le transporteur envoie une partie de
-ses scans en retard. Filtrer sur la date du scan paraît naturel, mais les perdrait pour toujours. Le modèle se repère donc sur
-le lot de chargement, et recalcule en entier chaque colis cité dans un nouveau lot.
-
-```bash
-sql/dbt/run.sh ref-30j preuve-incremental
-```
-
-Cette commande rejoue les 30 nuits une par une, relance la dernière une seconde fois, puis compare au calcul complet : 39 581 colis,
-aucune différence. Un filtre sur la date du scan aurait perdu 504 livraisons.
-
-La limite : chaque nuit relit encore les scans bruts pour retrouver l'historique des colis touchés. Ce qui est économisé, c'est le calcul
-et l'écriture, pas la lecture.
-
-### Sur Snowflake
-
-Voir [`snowflake/`](../snowflake/).
-
-## Quand Dagster deviendrait utile
-
+- **dbt** : dès que l'on veut des modèles **incrémentaux** (90 jours × plusieurs scénarios), des macros
+  réutilisables, une documentation générée, des tests paramétrés, ou que plusieurs personnes modifient
+  le SQL (sélecteurs `state:modified+`). Seuil raisonnable : ~50 modèles ou premier modèle incrémental.
 - **Dagster** : quand il faut **planifier** (vraies exécutions nocturnes), **paralléliser** les ingestions
   (aujourd'hui séquentielles : ~40 % de la durée), relancer une partition (un jour) au lieu de tout,
   ou observer des actifs de plusieurs projets. L'orchestrateur maison fait déjà le DAG, la reprise

@@ -1,6 +1,0 @@
-*.parquet binary
-# Langages affichés par GitHub : compter le SQL, ne pas compter les pages de documentation
-*.sql linguist-detectable
-web/portal/** linguist-documentation
-web/reports/** linguist-documentation
-snowflake/projet/** linguist-generated

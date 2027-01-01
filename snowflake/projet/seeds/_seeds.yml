@@ -1,6 +1,0 @@
-version: 2
-seeds:
-  - name: kpi_catalog
-    description: "Catalogue des KPI, produit depuis platform/kpis.yaml par sql/dbt/contrats.py."
-    config:
-      column_types: {target: double, alert: double}

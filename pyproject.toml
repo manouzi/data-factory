@@ -24,16 +24,7 @@ requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dbt = [
-    "dbt-core>=1.10,<2",
-    "dbt-duckdb>=1.9",
-]
 dev = [
     "playwright>=1.66.1",
     "pytest>=9.2.0",
-]
-snowflake = [
-    "dbt-snowflake>=1.10",
-    "fakesnow[server]>=0.15",
-    "sqlglot>=30",
 ]
