@@ -1,0 +1,7 @@
+reason_code,reason,direction,description
+INIT,stock_initial,entrée,Stock d'ouverture au démarrage du run
+RCPT,reception_fournisseur,entrée,Réception d'une ligne de commande fournisseur
+SHIP,expedition,sortie,Sortie de stock à l'enlèvement transporteur
+RTRN,retour_client_remis_en_stock,entrée,Retour client remis en stock
+QBLK,blocage_qualite,sortie,Stock bloqué par le contrôle qualité (retiré du disponible)
+QREL,deblocage_qualite,entrée,Stock débloqué après contrôle qualité
