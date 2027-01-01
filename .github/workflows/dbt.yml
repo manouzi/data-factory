@@ -19,3 +19,20 @@ jobs:
         run: uv run datafactory run --days 10 --seed 1 --id ci --platform
       - name: Reconstruire avec dbt, tester et comparer
         run: sql/dbt/run.sh ci
+      - name: Rejouer le chargement incrémental nuit par nuit
+        run: sql/dbt/run.sh ci preuve-incremental
+      - name: Contrôler le modèle Power BI
+        run: uv run python powerbi/verifier.py
+  snowflake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer uv
+        run: pipx install uv
+      - name: La traduction suit le SQL d'origine
+        run: uv run --group snowflake python snowflake/traduire.py --check
+      - name: Simuler une petite entreprise
+        run: uv run datafactory run --profile decouverte --days 10 --seed 1 --id mini --platform
+      - name: Exécuter sur l'émulateur et comparer
+        run: snowflake/essai_local.sh mini

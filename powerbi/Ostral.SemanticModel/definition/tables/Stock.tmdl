@@ -1,0 +1,48 @@
+/// Photo du stock en fin de journée, par entrepôt et par article. Ne s'additionne pas dans le temps.
+table Stock
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Entrepôt clé'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Entrepôt clé
+
+	column 'Produit clé'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Produit clé
+
+	column Disponible
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Disponible
+
+	column 'Valeur de stock'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Valeur de stock
+
+	column Rupture
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Rupture
+
+	partition Stock = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "stock.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Date", type date}, {"Entrepôt clé", type text}, {"Produit clé", Int64.Type}, {"Disponible", Int64.Type}, {"Valeur de stock", type number}, {"Rupture", Int64.Type}})
+				in
+					Types

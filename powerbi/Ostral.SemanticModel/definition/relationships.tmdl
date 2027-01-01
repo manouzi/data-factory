@@ -1,0 +1,49 @@
+relationship 3a98dda6-f529-578a-a146-735cfa4bf6fe
+	fromColumn: Ventes.'Date expédition'
+	toColumn: Calendrier.Date
+
+relationship dcce5baa-aab4-55ba-9c12-3b5906df2e49
+	fromColumn: Ventes.'Produit clé'
+	toColumn: Produits.'Produit clé'
+
+relationship 69b0bb43-b1ca-507e-9c09-acd6d16675f0
+	fromColumn: Ventes.'Entrepôt clé'
+	toColumn: 'Entrepôts'.'Entrepôt clé'
+
+relationship d6c69c7d-1075-5a03-a9d4-521611b8bb76
+	fromColumn: Ventes.'Canal clé'
+	toColumn: Canaux.'Canal clé'
+
+relationship 67b17880-906e-5995-b0ca-a0622b312fde
+	fromColumn: Commandes.'Date commande'
+	toColumn: Calendrier.Date
+
+relationship 1aa6919a-2616-5f48-81b3-926e41d5d9f0
+	isActive: false
+	fromColumn: Commandes.'Date livraison'
+	toColumn: Calendrier.Date
+
+relationship 7af467cc-7f97-5150-9da2-4b3d5b2c440b
+	fromColumn: Commandes.'Entrepôt clé'
+	toColumn: 'Entrepôts'.'Entrepôt clé'
+
+relationship a8596e30-6d8e-5da3-80d1-6de7e608ec69
+	fromColumn: Commandes.'Canal clé'
+	toColumn: Canaux.'Canal clé'
+
+relationship 88530641-cc29-5bd4-b183-ed3d183f2fb3
+	fromColumn: Stock.Date
+	toColumn: Calendrier.Date
+
+relationship 06864f7c-fa59-5a0d-8de3-16ab04e48f35
+	fromColumn: Stock.'Produit clé'
+	toColumn: Produits.'Produit clé'
+
+relationship 850dfebc-6f38-5e4c-bb42-512729852707
+	fromColumn: Stock.'Entrepôt clé'
+	toColumn: 'Entrepôts'.'Entrepôt clé'
+
+relationship 199db6cf-b280-5aca-8912-3ba7de87c40c
+	fromColumn: 'Contrôle dbt'.Date
+	toColumn: Calendrier.Date
+

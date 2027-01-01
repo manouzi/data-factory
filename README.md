@@ -20,6 +20,9 @@ Puis ouvrir http://127.0.0.1:8470/. `./check.sh` lance les tests et une simulati
 
 - `src/datafactory/sim` : le moteur de simulation ; `platform` : la plateforme de données ; `lab` : les expériences
 - `sql/` : les transformations, des sources aux indicateurs, exécutables aussi [avec dbt](sql/README.md)
+- `powerbi/` : [un modèle en étoile et un rapport Power BI](powerbi/README.md)
+- `snowflake/` : [le même projet dbt, traduit pour Snowflake](snowflake/README.md)
+- `analyses/` : [la ponctualité baisse, vrai problème ou hasard ?](analyses/ponctualite/README.md)
 - `companies/ostral/` : la description de l'entreprise
 - `web/` : l'interface et le livre
 

@@ -1,0 +1,34 @@
+/// Un canal de vente.
+table Canaux
+
+	column 'Canal clé'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Canal clé
+
+	column Canal
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Canal
+
+	column Commission
+		dataType: double
+		formatString: 0 %
+		summarizeBy: none
+		sourceColumn: Commission
+
+	column 'Délai promis (jours)'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Délai promis (jours)
+
+	partition Canaux = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "canaux.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Canal clé", type text}, {"Canal", type text}, {"Commission", type number}, {"Délai promis (jours)", Int64.Type}})
+				in
+					Types

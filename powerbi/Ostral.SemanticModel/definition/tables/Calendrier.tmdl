@@ -1,0 +1,52 @@
+/// Un jour de la simulation. Table de dates du modèle.
+table Calendrier
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Jour du run'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Jour du run
+
+	column 'Jour n°'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Jour n°
+
+	column Jour
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Jour
+		sortByColumn: 'Jour n°'
+
+	column Semaine
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Semaine
+
+	column Mois
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: Mois
+
+	column Dimanche
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Dimanche
+
+	partition Calendrier = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "calendrier.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Date", type date}, {"Jour du run", Int64.Type}, {"Jour n°", Int64.Type}, {"Jour", type text}, {"Semaine", Int64.Type}, {"Mois", type date}, {"Dimanche", type logical}})
+				in
+					Types

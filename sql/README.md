@@ -29,8 +29,8 @@ sql/dbt/run.sh ref-30j                                     # dbt build, puis com
 sql/dbt/run.sh ref-30j docs generate                       # documentation et lignage
 ```
 
-dbt construit 53 modèles et 4 tables de correspondance, puis lance 79 tests. Il écrit dans `var/dbt/`, sans toucher à
-l'entrepôt d'origine. `dbt/comparer.py` compare ensuite les 53 tables ligne à ligne. Sur le run de 30 jours, elles sont
+dbt construit 54 modèles et 4 tables de correspondance, puis lance 82 tests. Il écrit dans `var/dbt/`, sans toucher à
+l'entrepôt d'origine. `dbt/comparer.py` compare ensuite les 53 tables communes ligne à ligne. Sur le run de 30 jours, elles sont
 identiques (1 468 308 lignes). Une tolérance de 1e-9 ne s'applique qu'aux nombres flottants, dont la somme dépend de
 l'ordre de lecture.
 
@@ -43,8 +43,28 @@ livraison, car le fichier du transporteur pour le dernier jour arrive le lendema
 | `dbt/macros/` | nom du schéma selon le dossier, test générique `expression` |
 | `dbt/run.sh` | lit les dates du run, lance dbt, puis la comparaison |
 
-**Limites.** Tous les modèles sont des tables reconstruites en entier : aucun n'est incrémental. La fabrication des
-sources, l'ingestion et la réconciliation avec la vérité du simulateur restent en Python.
+**Limites.** Un seul modèle est incrémental, les autres sont reconstruits en entier. La fabrication des sources, l'ingestion et la
+réconciliation avec la vérité du simulateur restent en Python.
+
+### Charger seulement les nouveautés
+
+`dbt/models/suivi_colis.sql` met à jour le suivi des colis nuit après nuit. La difficulté : le transporteur envoie une partie de
+ses scans en retard. Filtrer sur la date du scan paraît naturel, mais les perdrait pour toujours. Le modèle se repère donc sur
+le lot de chargement, et recalcule en entier chaque colis cité dans un nouveau lot.
+
+```bash
+sql/dbt/run.sh ref-30j preuve-incremental
+```
+
+Cette commande rejoue les 30 nuits une par une, relance la dernière une seconde fois, puis compare au calcul complet : 39 581 colis,
+aucune différence. Un filtre sur la date du scan aurait perdu 504 livraisons.
+
+La limite : chaque nuit relit encore les scans bruts pour retrouver l'historique des colis touchés. Ce qui est économisé, c'est le calcul
+et l'écriture, pas la lecture.
+
+### Sur Snowflake
+
+Voir [`snowflake/`](../snowflake/).
 
 ## Quand Dagster deviendrait utile
 

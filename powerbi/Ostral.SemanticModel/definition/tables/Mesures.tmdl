@@ -1,0 +1,107 @@
+/// Toutes les mesures du modèle, rangées par dossier.
+table Mesures
+
+	/// Montant des lignes expédiées, hors taxes, après remise.
+	measure CA = SUM(Ventes[Montant])
+		formatString: #,0
+		displayFolder: Ventes
+
+	/// Chiffre d'affaires moins coût standard des articles à la date d'expédition.
+	measure 'Marge brute' = [CA] - SUM(Ventes[Coût])
+		formatString: #,0
+		displayFolder: Ventes
+
+	measure 'Taux de marge brute' = DIVIDE([Marge brute], [CA])
+		formatString: 0.0 %
+		displayFolder: Ventes
+
+	/// Lisse le creux du dimanche, jour sans expédition.
+	measure 'CA 7 jours glissants' = CALCULATE([CA], DATESINPERIOD(Calendrier[Date], MAX(Calendrier[Date]), -7, DAY))
+		formatString: #,0
+		displayFolder: Ventes
+
+	/// Commandes créées, y compris celles refusées ensuite au paiement.
+	measure 'Nb commandes' = COUNTROWS(Commandes)
+		formatString: #,0
+		displayFolder: Commandes
+
+	/// Valeur commandée par commande créée.
+	measure 'Panier moyen' = DIVIDE(SUM(Commandes[Valeur]), [Nb commandes])
+		formatString: #,0.00
+		displayFolder: Commandes
+
+	/// Commandes comptées à leur date de livraison : la relation inactive est activée ici.
+	measure 'Nb livraisons' =
+			CALCULATE(
+				COUNTROWS(Commandes),
+				USERELATIONSHIP(Commandes[Date livraison], Calendrier[Date]),
+				KEEPFILTERS(NOT ISBLANK(Commandes[Date livraison]))
+			)
+		formatString: #,0
+		displayFolder: Livraisons
+
+	measure 'Nb livraisons à l''heure' =
+			CALCULATE(
+				SUM(Commandes[À l'heure]),
+				USERELATIONSHIP(Commandes[Date livraison], Calendrier[Date]),
+				KEEPFILTERS(NOT ISBLANK(Commandes[Date livraison]))
+			)
+		formatString: #,0
+		displayFolder: Livraisons
+
+	/// Part des livraisons du jour arrivées au plus tard à la date promise.
+	measure 'Ponctualité' = DIVIDE([Nb livraisons à l'heure], [Nb livraisons])
+		formatString: 0.0 %
+		displayFolder: Livraisons
+
+	/// Ponctualité moyenne des mêmes jours de la semaine, sur toute la période. Le jeudi est toujours plus bas que le mercredi : comparer deux jours différents induit en erreur.
+	measure 'Ponctualité habituelle' = CALCULATE([Ponctualité], REMOVEFILTERS(Calendrier), VALUES(Calendrier[Jour n°]))
+		formatString: 0.0 %
+		displayFolder: Livraisons
+
+	/// En points de pourcentage.
+	measure 'Écart à l''habitude (pts)' = IF(NOT ISBLANK([Ponctualité]), 100 * ([Ponctualité] - [Ponctualité habituelle]))
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Livraisons
+
+	/// Mesure semi-additive : on prend le dernier jour, on ne somme pas les jours entre eux.
+	measure 'Valeur de stock fin de période' =
+			VAR DernierJour = MAX(Stock[Date])
+			RETURN
+				CALCULATE(SUM(Stock[Valeur de stock]), Calendrier[Date] = DernierJour)
+		formatString: #,0
+		displayFolder: Stock
+
+	/// Nombre moyen de couples entrepôt-article en rupture.
+	measure 'Ruptures par jour' = AVERAGEX(VALUES(Calendrier[Date]), CALCULATE(SUM(Stock[Rupture])))
+		formatString: 0.0
+		displayFolder: Stock
+
+	measure 'Écart CA avec dbt' = [CA] - CALCULATE(SUM('Contrôle dbt'[Valeur dbt]), 'Contrôle dbt'[Indicateur] = "revenue")
+		formatString: #,0.00
+		displayFolder: Contrôle
+
+	measure 'Écart commandes avec dbt' = [Nb commandes] - CALCULATE(SUM('Contrôle dbt'[Valeur dbt]), 'Contrôle dbt'[Indicateur] = "orders")
+		formatString: #,0
+		displayFolder: Contrôle
+
+	measure 'Écart livraisons à l''heure avec dbt' = [Nb livraisons à l'heure] - CALCULATE(SUM('Contrôle dbt'[Numérateur]), 'Contrôle dbt'[Indicateur] = "otd_rate")
+		formatString: #,0
+		displayFolder: Contrôle
+
+	/// OK si les mesures DAX retrouvent les chiffres de dbt. À lire sans filtre sur le produit, l'entrepôt ou le canal.
+	measure 'Contrôle des chiffres' =
+			VAR Ecart = ABS([Écart CA avec dbt]) + ABS([Écart commandes avec dbt]) + ABS([Écart livraisons à l'heure avec dbt])
+			RETURN
+				IF(Ecart < 1, "OK", "À vérifier")
+		displayFolder: Contrôle
+
+	column Vide
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Vide
+
+	partition Mesures = m
+		mode: import
+		source = #table(type table [Vide = text], {})

@@ -1,0 +1,55 @@
+/// Une commande, avec deux dates : création (relation active) et livraison (relation inactive).
+table Commandes
+
+	column 'Date commande'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date commande
+
+	column 'Date livraison'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date livraison
+
+	column 'Entrepôt clé'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Entrepôt clé
+
+	column 'Canal clé'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Canal clé
+
+	column Valeur
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Valeur
+
+	column 'À l''heure'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: À l'heure
+
+	column 'Jours de retard'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Jours de retard
+
+	partition Commandes = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "commandes.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Date commande", type date}, {"Date livraison", type date}, {"Entrepôt clé", type text}, {"Canal clé", type text}, {"Valeur", type number}, {"À l'heure", Int64.Type}, {"Jours de retard", Int64.Type}})
+				in
+					Types

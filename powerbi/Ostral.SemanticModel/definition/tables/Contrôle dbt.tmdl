@@ -1,0 +1,42 @@
+/// Chiffres calculés par dbt, un par indicateur et par jour. Sert à vérifier les mesures DAX.
+table 'Contrôle dbt'
+	isHidden
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Indicateur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Indicateur
+
+	column 'Numérateur'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Numérateur
+
+	column 'Dénominateur'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Dénominateur
+
+	column 'Valeur dbt'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Valeur dbt
+
+	partition 'Contrôle dbt' = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "controle.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Date", type date}, {"Indicateur", type text}, {"Numérateur", type number}, {"Dénominateur", type number}, {"Valeur dbt", type number}})
+				in
+					Types
