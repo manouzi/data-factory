@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goulots et théorie des contraintes — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .fig-g { width: 100%; height: auto; max-width: 860px; }
+  .fig-g text { fill: currentColor; font-size: 13px; font-family: inherit; }
+  .fig-cell { stroke: #5b647055; stroke-width: 1; }
+  .fig-goulot { fill: none; stroke: currentColor; stroke-width: 2.5; }
+  .fig-entete { font-weight: 700; }
+  .fig-note { font-size: 11.5px !important; opacity: .8; }
+  .fig-val { text-anchor: middle; font-variant-numeric: tabular-nums; }
+  table.fig-mesures { border-collapse: collapse; font-size: .92em; }
+  table.fig-mesures th, table.fig-mesures td { border-bottom: 1px solid #5b647055; padding: .3em .6em; text-align: right; }
+  table.fig-mesures th:first-child, table.fig-mesures td:first-child { text-align: left; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 18 — Pensée systémique</p>
+  <h1>Goulots : la contrainte décide pour tout le monde</h1>
+  <p class="doc-chapo">Le débit d'une chaîne est celui de son maillon le plus lent. Cette leçon montre, avec trois simulations d'Ostral, comment le goulot passe de la préparation au transport puis au stock quand on le soulage, et pourquoi le chiffre d'affaires plafonne à 18,5 M ƒ par mois quelle que soit la demande.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : moteur (préparation, transporteur, approvisionnement), WMS, TMS</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<aside class="encadre encadre-limite version-moteur"><h3>Version du moteur</h3><p>Les chiffres de cette leçon ont été mesurés avec le moteur 1.0.0 (commit 5561fff) ; le moteur actuel (1.3.0) a été recalibré deux fois depuis, à la suite des revues critiques : en 1.2.0 (capacités, satisfaction, plan de charge actif par défaut), puis en 1.3.0 (stock de sécurité z = 1,0 avec des couvertures graduées par fournisseur, intérimaires, personnel de soutien, frais fixes détaillés ; <code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>). Lisez chaque chiffre comme « mesuré avec le moteur 1.0.0 » : les ordres de grandeur ont pu changer. Les mécanismes décrits restent ceux du code, sauf mention ci-après. Expérience correspondante dans l'application : <a href="../../index.html#/laboratoire/goulot">laboratoire, « goulot »</a> (serveur requis).</p></aside>
+
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'idée en une minute</h2>
+  <p>Dans une chaîne de ressources successives, une seule limite le débit à un moment donné : le <strong>goulot</strong>. Une heure gagnée ailleurs qu'au goulot est un mirage ; une heure perdue au goulot est perdue pour toute l'entreprise. La <strong>théorie des contraintes</strong> (Goldratt) en tire une méthode en cinq temps : identifier la contrainte, l'exploiter au mieux, y subordonner tout le reste, l'élever (ajouter de la capacité), puis recommencer, car <strong>le goulot se déplace</strong>.</p>
+  <p>Chiffres Ostral (30 jours, graine 42) : avec une demande accrue de 30 %, la préparation tourne à 100 % et la ponctualité tombe à 58,8 %. Augmenter la préparation de 50 % fait remonter la ponctualité à 82,6 %… et déplace la saturation vers le transporteur. Augmenter aussi le transport la porte à 86,3 %… et la contrainte devient le stock : 21,4 % des commandes attendent désormais de la marchandise. Chaque investissement est utile, mais son rendement s'épuise dès que la contrainte change de place.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Dans Ostral</h2>
+  <p>Une commande traverse, dans l'ordre : l'affectation à un entrepôt qui a tout le stock (<code>_allocate</code>), la file de préparation limitée en lignes par heure (<code>_pick</code>), l'enlèvement quotidien par le transporteur à l'heure de coupure, limité en colis par jour (<code>_carrier_pickup</code>), le transport. En amont, la réception des fournisseurs (<code>_receive</code>) alimente le stock. Chacune de ces ressources a une capacité explicite dans <code>company.yaml</code>.</p>
+
+  <figure class="schema">
+  <svg class="fig-g" viewBox="0 0 860 380" role="img" aria-labelledby="g-t g-d">
+    <title id="g-t">Le goulot se déplace : taux d'utilisation des ressources dans trois scénarios</title>
+    <desc id="g-d">Tableau coloré. Scénario 1, demande plus 30 % : préparation à 100 % à Brévine et Port-Sauge. Scénario 2, préparation plus 50 % : transport à 98,6 % à Port-Sauge et 100 % à Calmeterre. Scénario 3, préparation plus 50 % et transport plus 40 % : le goulot devient le stock, 21,4 % des commandes mises en attente.</desc>
+    <!-- en-têtes -->
+    <text x="20" y="40" class="fig-entete">Ressource</text>
+    <text x="410" y="30" class="fig-entete fig-val">① Demande × 1,3</text>
+    <text x="580" y="30" class="fig-entete fig-val">② + préparation × 1,5</text>
+    <text x="750" y="30" class="fig-entete fig-val">③ + transport × 1,4</text>
+    <text x="410" y="48" class="fig-note fig-val">ponctualité 58,8 %</text>
+    <text x="580" y="48" class="fig-note fig-val">ponctualité 82,6 %</text>
+    <text x="750" y="48" class="fig-note fig-val">ponctualité 86,3 %</text>
+    <!-- lignes -->
+    <text x="20" y="88">Préparation — Brévine</text>
+    <text x="20" y="128">Préparation — Port-Sauge</text>
+    <text x="20" y="168">Préparation — Calmeterre</text>
+    <text x="20" y="208">Transport — Brévine</text>
+    <text x="20" y="248">Transport — Port-Sauge</text>
+    <text x="20" y="288">Transport — Calmeterre</text>
+    <text x="20" y="328">Commandes en attente de stock</text>
+    <!-- col 1 -->
+    <rect class="fig-cell" x="340" y="65" width="140" height="34" fill="#b5542c" fill-opacity="1.0"/><text class="fig-val" x="410" y="88">100 %</text>
+    <rect class="fig-cell" x="340" y="105" width="140" height="34" fill="#b5542c" fill-opacity="1.0"/><text class="fig-val" x="410" y="128">100 %</text>
+    <rect class="fig-cell" x="340" y="145" width="140" height="34" fill="#b5542c" fill-opacity="0.75"/><text class="fig-val" x="410" y="168">93,7 %</text>
+    <rect class="fig-cell" x="340" y="185" width="140" height="34" fill="#b5542c" fill-opacity="0.25"/><text class="fig-val" x="410" y="208">74,5 %</text>
+    <rect class="fig-cell" x="340" y="225" width="140" height="34" fill="#b5542c" fill-opacity="0.5"/><text class="fig-val" x="410" y="248">87,3 %</text>
+    <rect class="fig-cell" x="340" y="265" width="140" height="34" fill="#b5542c" fill-opacity="1.0"/><text class="fig-val" x="410" y="288">100 %</text>
+    <rect class="fig-cell" x="340" y="305" width="140" height="34" fill="#2d6a8a" fill-opacity="0.3"/><text class="fig-val" x="410" y="328">15,2 %</text>
+    <rect class="fig-goulot" x="336" y="61" width="148" height="82" rx="3"/>
+    <!-- col 2 -->
+    <rect class="fig-cell" x="510" y="65" width="140" height="34" fill="#b5542c" fill-opacity="0.15"/><text class="fig-val" x="580" y="88">72,0 %</text>
+    <rect class="fig-cell" x="510" y="105" width="140" height="34" fill="#b5542c" fill-opacity="0.17"/><text class="fig-val" x="580" y="128">73,2 %</text>
+    <rect class="fig-cell" x="510" y="145" width="140" height="34" fill="#b5542c" fill-opacity="0.05"/><text class="fig-val" x="580" y="168">56,9 %</text>
+    <rect class="fig-cell" x="510" y="185" width="140" height="34" fill="#b5542c" fill-opacity="0.5"/><text class="fig-val" x="580" y="208">86,8 %</text>
+    <rect class="fig-cell" x="510" y="225" width="140" height="34" fill="#b5542c" fill-opacity="0.95"/><text class="fig-val" x="580" y="248">98,6 %</text>
+    <rect class="fig-cell" x="510" y="265" width="140" height="34" fill="#b5542c" fill-opacity="1.0"/><text class="fig-val" x="580" y="288">100 %</text>
+    <rect class="fig-cell" x="510" y="305" width="140" height="34" fill="#2d6a8a" fill-opacity="0.4"/><text class="fig-val" x="580" y="328">17,2 %</text>
+    <rect class="fig-goulot" x="506" y="221" width="148" height="82" rx="3"/>
+    <!-- col 3 -->
+    <rect class="fig-cell" x="680" y="65" width="140" height="34" fill="#b5542c" fill-opacity="0.12"/><text class="fig-val" x="750" y="88">68,3 %</text>
+    <rect class="fig-cell" x="680" y="105" width="140" height="34" fill="#b5542c" fill-opacity="0.13"/><text class="fig-val" x="750" y="128">69,0 %</text>
+    <rect class="fig-cell" x="680" y="145" width="140" height="34" fill="#b5542c" fill-opacity="0.1"/><text class="fig-val" x="750" y="168">65,7 %</text>
+    <rect class="fig-cell" x="680" y="185" width="140" height="34" fill="#b5542c" fill-opacity="0.08"/><text class="fig-val" x="750" y="208">60,2 %</text>
+    <rect class="fig-cell" x="680" y="225" width="140" height="34" fill="#b5542c" fill-opacity="0.12"/><text class="fig-val" x="750" y="248">69,8 %</text>
+    <rect class="fig-cell" x="680" y="265" width="140" height="34" fill="#b5542c" fill-opacity="0.4"/><text class="fig-val" x="750" y="288">83,2 %</text>
+    <rect class="fig-cell" x="680" y="305" width="140" height="34" fill="#2d6a8a" fill-opacity="0.7"/><text class="fig-val" x="750" y="328">21,4 %</text>
+    <rect class="fig-goulot" x="676" y="301" width="148" height="42" rx="3"/>
+    <text x="20" y="368" class="fig-note">Cadre : goulot. Utilisations moyennes des jours 10 à 30 ; attente de stock = commandes mises en attente / commandes créées. Mesure A5, lot 2 « goulot », graine 42, 30 jours.</text>
+  </svg>
+  <figcaption>Le goulot se déplace : préparation → transport → stock. La réception fournisseur, elle, n'est jamais saturée (41 à 55 % d'utilisation dans les trois scénarios).</figcaption>
+  </figure>
+
+  <h3>Les cinq temps appliqués à Ostral</h3>
+  <ol>
+    <li><strong>Identifier.</strong> Le goulot n'est pas la ressource la plus chargée en moyenne, c'est celle devant laquelle l'encours s'accumule. Dans le scénario ①, la file de préparation de Brévine termine le mois à 9 682 lignes ; celle des colis prêts n'est que de 380 colis.</li>
+    <li><strong>Exploiter.</strong> Ne jamais laisser le goulot inactif : le moteur reporte la capacité non consommée d'une heure sur la suivante (<code>W["carry"]</code>, plafonnée à une ligne) mais aucune préparation n'a lieu la nuit. Une équipe de nuit serait une exploitation du goulot.</li>
+    <li><strong>Subordonner.</strong> Inutile d'accepter plus de commandes que le goulot ne peut en traiter : au-delà, la file s'allonge, les retards créent des tickets et des départs. Une promotion est l'inverse d'une subordination (voir <a href="boucles.html">R1</a>).</li>
+    <li><strong>Élever.</strong> Le scénario ② ajoute 50 % de préparateurs : +1,53 M ƒ de chiffre d'affaires et +0,43 M ƒ de résultat sur le mois.</li>
+    <li><strong>Recommencer.</strong> Le goulot est désormais le transporteur (Port-Sauge 98,6 %, Calmeterre 100 %), puis, en ③, le stock. Le gain de ③ sur ② n'est plus que de +0,23 M ƒ de chiffre d'affaires.</li>
+  </ol>
+
+  <aside class="encadre encadre-experience">
+    <h3>Expérience : suivre le goulot</h3>
+    <p><strong>Avant de lancer, prédisez</strong> : en partant du scénario ③, quelle ressource faudrait-il élever ensuite, et de combien la ponctualité peut-elle encore monter ?</p>
+    <pre><code>uv run datafactory run --days 30 --seed 42 --set demand_multiplier=1.3 --id goulot-1
+uv run datafactory run --days 30 --seed 42 --set demand_multiplier=1.3 \
+  --set 'pick_capacity={"W-BRV":1.5,"W-PSG":1.5,"W-CLM":1.5}' --id goulot-2
+uv run datafactory run --days 30 --seed 42 --set demand_multiplier=1.3 \
+  --set 'pick_capacity={"W-BRV":1.5,"W-PSG":1.5,"W-CLM":1.5}' \
+  --set 'carrier_capacity={"W-BRV":1.4,"W-PSG":1.4,"W-CLM":1.4}' --id goulot-3</code></pre>
+    <p>Dans <code>truth/daily.parquet</code> : <code>pick_util_&lt;entrepôt&gt;</code>, <code>backlog_lines_&lt;entrepôt&gt;</code>, <code>ready_&lt;entrepôt&gt;</code> (colis prêts non enlevés), <code>recv_util_&lt;entrepôt&gt;</code>, <code>backordered</code>, <code>fill_rate</code>. Pour le transport, comptez dans <code>truth/shipments.parquet</code> les colis par entrepôt et par jour et comparez-les à <code>carrier_capacity_d</code> de <code>truth/warehouses.parquet</code>. Pour la suite, essayez <code>safety_z</code> (stock de sécurité) plutôt qu'une nouvelle capacité. Le laboratoire (<code>web/portal/laboratoire/</code>) consacre son expérience 2 au goulot qui se déplace.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Mécanique, mesures et limites</h2>
+  <table class="fig-mesures">
+    <caption>Trois scénarios, graine 42, 30 jours, profil standard (lot 2 « goulot »)</caption>
+    <thead><tr><th>Indicateur</th><th>①</th><th>②</th><th>③</th></tr></thead>
+    <tbody>
+      <tr><td>Ponctualité</td><td>58,8 %</td><td>82,6 %</td><td>86,3 %</td></tr>
+      <tr><td>Chiffre d'affaires (M ƒ)</td><td>18,52</td><td>20,05</td><td>20,28</td></tr>
+      <tr><td>Résultat opérationnel (M ƒ)</td><td>1,28</td><td>1,71</td><td>1,74</td></tr>
+      <tr><td>Taux de service à la commande (<code>fill_rate</code>)</td><td>84,6 %</td><td>82,6 %</td><td>78,3 %</td></tr>
+      <tr><td>Commandes mises en attente de stock</td><td>8 225</td><td>9 260</td><td>11 571</td></tr>
+      <tr><td>Commandes annulées faute de stock</td><td>71</td><td>115</td><td>207</td></tr>
+      <tr><td>Tickets / délai de réponse moyen</td><td>6 048 / 35,1 h</td><td>3 216 / 9,9 h</td><td>2 791 / 8,7 h</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Le plafond de chiffre d'affaires</h3>
+  <p>La demande n'est pas le chiffre d'affaires : le moteur reconnaît le revenu à l'<strong>expédition</strong> (<code>_carrier_pickup</code>), donc au rythme du goulot. Sur 30 jours, en moyenne de deux graines (42 et 7, lot 2 « seuil ») : 16,46 M ƒ à demande × 1,0, 18,22 M ƒ à × 1,1, puis 18,46 / 18,52 / 18,61 / 18,37 / 18,64 M ƒ pour × 1,15 / 1,2 / 1,25 / 1,3 / 1,4. Au-delà de 1,15, toute demande supplémentaire ne produit plus de revenu, seulement des files, des tickets (1 550 → 9 420) et des départs de clients (2 193 → 3 132).</p>
+
+  <h3>Pourquoi le stock devient la contrainte</h3>
+  <p>Un goulot protège le reste de la chaîne : tant que la préparation est lente, le stock s'écoule lentement et l'approvisionnement suit. En libérant la préparation et le transport, on consomme le stock plus vite que la politique d'approvisionnement ne l'anticipe : la prévision lissée (α = 0,25) rattrape la demande avec retard, et les fournisseurs importateurs ont des délais de 8 à 14 jours. C'est un déplacement du goulot de l'<em>aval physique</em> vers l'<em>amont informationnel</em>.</p>
+  <p>Réserve de méthode : les trois scénarios partagent la graine, mais les tirages divergent dès que le comportement diffère (nombres aléatoires communs imparfaits). La baisse du <code>fill_rate</code> de ② à ③ est cohérente avec le mécanisme ci-dessus, mais une seule graine ne permet pas d'en chiffrer précisément l'ampleur.</p>
+
+  <aside class="encadre encadre-limite">
+    <h3>Limites du modèle</h3>
+    <ul>
+      <li>Une commande n'est jamais scindée entre entrepôts, ni expédiée partiellement : une seule ligne manquante bloque toute la commande. Cela amplifie le goulot « stock ».</li>
+      <li>La capacité de préparation se règle par un multiplicateur instantané ; dans la réalité, recruter et former prend des semaines, et un intérimaire est moins productif (le moteur applique 75 % de productivité à l'intérim, mais pas aux hausses de <code>pick_capacity</code>).</li>
+      <li>Un seul transporteur, sans capacité négociable ni coût de dépassement : le goulot transport est dur et gratuit à élever dans le scénario ③ (aucun surcoût n'est compté pour +40 % de capacité).</li>
+      <li>La réception accroît la capacité sans coût : le coût des réceptionnaires ne dépend pas de <code>receive_capacity</code> (défaut signalé à l'ingénieur simulation). Élever ce goulot-là paraît gratuit à tort.</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <ul>
+    <li><strong>Bloc opératoire.</strong> Ajouter des salles ne sert à rien si le goulot est le nombre d'anesthésistes, puis, une fois ceux-ci recrutés, les lits de réanimation en aval : les opérations sont déprogrammées faute de lit de sortie, exactement comme les colis prêts qu'aucun camion n'enlève.</li>
+    <li><strong>Usine.</strong> Une machine goulot qui s'arrête à la pause déjeuner coûte une heure de production de toute l'usine ; les ateliers en amont, eux, peuvent s'arrêter sans perte. D'où les pauses décalées au goulot (l'« exploiter ») et des stocks tampons placés juste devant lui.</li>
+    <li><strong>Chaîne de livraison logicielle.</strong> Accélérer le développement quand le goulot est la revue de code ou l'environnement de recette ne fait qu'allonger la file des modifications en attente ; le délai de mise en production augmente même si la productivité « locale » a progressé.</li>
+  </ul>
+</section>
+
+<section class="questions">
+  <h2>Questions de réflexion</h2>
+  <ol>
+    <li>Dans le scénario ①, la préparation de Calmeterre est à 93,7 % et son transport à 100 %. Quel est le goulot de ce dépôt ? Pourquoi la réponse dépend-elle de l'entrepôt et non de l'entreprise ?</li>
+    <li>Le gain d'un investissement diminue à chaque déplacement du goulot (+1,53 M ƒ puis +0,23 M ƒ de chiffre d'affaires). Comment un directeur financier devrait-il en tenir compte dans un dossier d'investissement ?</li>
+    <li>Proposez une manière d'« exploiter » le goulot de préparation sans ajouter de personnel, en modifiant une règle du moteur. Quel effet secondaire prévoyez-vous ?</li>
+    <li>Pourquoi un goulot en aval peut-il protéger un maillon fragile en amont ? Donnez un exemple hors logistique.</li>
+    <li>Le taux d'utilisation est-il un bon indicateur de performance pour une ressource qui n'est pas le goulot ?</li>
+  </ol>
+</section>
+
+<nav class="lecon-suite" aria-label="Suite du parcours">
+  <a href="delais.html">← Précédent : Délais</a> · <a href="index.html">Sommaire</a> · <a href="seuils.html">Suivant : Seuils et non-linéarités →</a>
+</nav>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a></footer>
+</body>
+</html>

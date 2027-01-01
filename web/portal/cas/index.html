@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Études de cas — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<link rel="stylesheet" href="cas.css">
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 16 — Études de cas</p>
+  <h1>Trois problèmes d'Ostral, de bout en bout</h1>
+  <p class="doc-chapo">Une étude de cas part d'un symptôme, mène l'enquête et s'arrête sur un mécanisme qu'on retrouvera ailleurs. Les trois cas de cette collection ne sont pas inventés : chacun est tiré d'une exécution réelle du moteur 1.3.0, et chaque chiffre renvoie à une commande qui le reproduit.</p>
+  <ul class="doc-meta"><li>Trois études · 20 min chacune</li><li>Moteur 1.3.0</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Les trois cas</h2>
+  <ol class="collections">
+    <li class="collection"><span class="num">1</span><div><h3><a href="cas-1-stock-a-quai.html">La marchandise était à quai, les clients attendaient</a></h3>
+      <p class="question">Un bon Kestrel arrive un dimanche à Brévine. Il est réceptionné 22 heures plus tard, et 15 commandes attendent un stock qui est déjà dans l'entrepôt.</p>
+      <p>Mécanismes : stock caché entre deux comptes, calendriers incompatibles, interaction de deux causes. Sources : « La vie d'une rupture », relevé horaire de la file de réception.</p></div></li>
+    <li class="collection"><span class="num">2</span><div><h3><a href="cas-2-panne-tms.html">Dix heures sans TMS, dix-sept jours de rattrapage</a></h3>
+      <p class="question">Une panne applicative de dix heures, quatre événements dans le journal, −25 points de ponctualité. La même panne de six heures a un effet nul ou identique selon l'heure où elle commence.</p>
+      <p>Mécanismes : seuil temporel, file résorbée par la seule marge, causalité qui quitte le journal. Source : laboratoire des incidents, trois pannes comparées à un futur sans panne.</p></div></li>
+    <li class="collection"><span class="num">3</span><div><h3><a href="cas-3-donnee-fausse.html">Le chiffre flatteur : une donnée fausse qui change la décision</a></h3>
+      <p class="question">La ponctualité publiée gagne environ huit points sans que rien ne change. La direction cesse de renforcer. Ce que l'on peut prouver, et ce que l'on ne peut pas.</p>
+      <p>Mécanismes : boucle de régulation aveuglée, asymétrie des erreurs, décision évitée sans trace. Source : expérience 10, 10 réplications.</p></div></li>
+  </ol>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Comment lire une étude</h2>
+  <p>Chaque étude suit le même plan, qui est aussi une méthode d'enquête :</p>
+  <dl class="cas-fiche">
+    <dt>Situation</dt><dd>l'entreprise avant le problème, et les règles qui comptent ;</dd>
+    <dt>Symptômes</dt><dd>ce que chaque département voit, et quand ;</dd>
+    <dt>Enquête</dt><dd>les étapes, dans l'ordre, avec les vues de l'application qui les permettent ;</dd>
+    <dt>Cause</dt><dd>souvent deux causes qui n'agissent qu'ensemble ;</dd>
+    <dt>Mécanisme</dt><dd>la structure qui produit le problème, reliée à une leçon de la collection 18 ;</dd>
+    <dt>À voir</dt><dd>ce qu'un directeur aurait dû regarder, et qui n'était sur aucun tableau de bord ;</dd>
+    <dt>Transfert</dt><dd>le même mécanisme dans un autre secteur ;</dd>
+    <dt>Reproduire</dt><dd>la commande, la graine et les paramètres.</dd>
+  </dl>
+  <p>Conseil : lisez le symptôme, fermez la page, et cherchez vous-même la cause dans l'application avant de lire l'enquête. Le <a href="../../index.html#/incidents">mode enquête du laboratoire des incidents</a> propose le même exercice sur un incident tiré au hasard.</p>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>D'où viennent les chiffres</h2>
+  <p>Les scripts de <code>web/portal/cas/donnees/</code> appellent directement le moteur (<code>datafactory.sim</code>), la session de l'API (<code>LiveSession</code>, la même que celle du serveur) et le laboratoire (<code>datafactory.lab</code>). Ils écrivent des fichiers JSON. <code>gen_figs.py</code> calcule les figures à partir de ces fichiers et les insère dans les pages. Aucune valeur de figure n'est saisie à la main.</p>
+  <table class="cas-mesures">
+    <thead><tr><th>Cas</th><th>Script</th><th>Profil, graine, durée</th><th>Durée mesurée</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>cas1_quai.py</code>, <code>cas1_focus.py</code></td><td>standard, 42, 90 j et 45 j</td><td>≈ 65 s (90 j)</td></tr>
+      <tr><td>2</td><td><code>cas2_tms.py</code></td><td>standard, 42, 45 j, 3 × 2 simulations</td><td>≈ 32 s</td></tr>
+      <tr><td>3</td><td><code>cas3_donnee.py</code> + <code>datafactory.lab run donnee-fausse</code></td><td>découverte, 42 (42-51), 75 et 120 j</td><td>≈ 15 s et ≈ 1 min</td></tr>
+    </tbody>
+  </table>
+  <p>Les numéros d'événement cités (par exemple la rupture n° 356743) sont déterministes pour un moteur, un profil et une graine donnés. Si le moteur change de version, il faut relancer les scripts : les mécanismes décrits devraient subsister, mais les chiffres bougeront.</p>
+</section>
+
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a> · <a href="../systemique/index.html">Pensée systémique</a> · <a href="../musee-des-erreurs.html">Musée des erreurs</a></footer>
+</body>
+</html>

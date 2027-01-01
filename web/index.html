@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Factory — Ostral</title>
+<link rel="icon" href="assets/ostral-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/df.css">
+<script type="module" src="app/main.js"></script>
+</head>
+<body class="df-app">
+<div class="app">
+  <aside class="rail" aria-label="Navigation principale">
+    <a class="logo-ostral" href="#/controle" aria-label="Ostral — Data Factory, accueil">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M24.6 9.2A11 11 0 1 0 24.6 22.8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M10.5 16H29" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M25 11.8 29.3 16 25 20.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="16" r="2.4" fill="currentColor"/></svg>
+      <span><span class="mot">OSTRAL</span><br><span class="logo-df">Data Factory</span></span>
+    </a>
+    <nav>
+      <p class="rail-groupe">Conduire</p>
+      <ol>
+        <li><a href="#/controle" data-route="controle"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-controle"/></svg><span>Centre de contrôle</span></a></li>
+        <li><a href="#/jumeau" data-route="jumeau"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-carte"/></svg><span>Jumeau numérique</span></a></li>
+        <li><a href="#/commande" data-route="commande"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-commande"/></svg><span>La vie d'une commande</span></a></li>
+        <li><a href="#/vie" data-route="vie"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-flux-causal"/></svg><span>La vie de…</span></a></li>
+      </ol>
+      <p class="rail-groupe">Comprendre</p>
+      <ol>
+        <li><a href="#/laboratoire" data-route="laboratoire"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-labo"/></svg><span>Laboratoire</span></a></li>
+        <li><a href="#/incidents" data-route="incidents"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-incident"/></svg><span>Laboratoire des incidents</span></a></li>
+        <li><a href="#/kpi/otd_rate" data-route="kpi"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-kpi"/></svg><span>D'où vient un chiffre</span></a></li>
+        <li><a href="#/plateforme" data-route="plateforme"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-plateforme"/></svg><span>Plateforme data</span></a></li>
+        <li><a href="portal/index.html"><svg class="ico" aria-hidden="true"><use href="assets/icones.svg#i-livre"/></svg><span>Le livre (portail)</span></a></li>
+      </ol>
+    </nav>
+    <p class="rail-pied">Entreprise entièrement fictive. Les résultats illustrent des mécanismes ; ce ne sont pas des vérités économiques.</p>
+  </aside>
+  <header class="bandeau" id="bandeau" aria-label="Conduite de la simulation"></header>
+  <main class="vue" id="vue" tabindex="-1"></main>
+</div>
+<noscript><p style="padding:2rem">Data Factory nécessite JavaScript. Le portail documentaire reste lisible sans : <a href="portal/index.html">portal/index.html</a>.</p></noscript>
+</body>
+</html>

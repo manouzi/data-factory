@@ -1,0 +1,169 @@
+# ---------------------------------------------------------------------------
+# OSTRAL — Comptoir omnicanal des Marches d'Ilvane
+# Entreprise ENTIÈREMENT FICTIVE. Aucun lieu, fournisseur ou client réel.
+# Format : datafactory.company/1 (voir docs/portal/contrats/company-format.html)
+# ---------------------------------------------------------------------------
+format: datafactory.company/1
+id: ostral
+name: Ostral
+tagline: "Des objets qui durent, livrés sans détour."
+founded: 2011
+currency: "ƒ"          # le florin d'Ilvane, monnaie fictive
+start_date: "2026-03-02"  # lundi : début du calendrier virtuel par défaut
+
+story: >
+  Fondée en 2011 sur le port de Port-Sauge par une ancienne quincaillière et un
+  logisticien de la coopérative portuaire, Ostral vend des équipements durables
+  pour la maison, la cuisine, le jardin et le plein air. D'abord comptoir physique,
+  elle s'est transformée en distributeur omnicanal : site web, application,
+  place de marché partenaire et comptoir professionnel pour l'hôtellerie et les gîtes.
+  Sa promesse — « livré sans détour » — l'oblige à tenir des délais courts alors que
+  la moitié de son assortiment est importée par la mer avec des délais longs et variables.
+  C'est cette tension qui fait l'intérêt du modèle.
+
+strategy:
+  objectives:
+    - {id: croissance, label: "Croître de 15 % par an", kpi: revenue, target: "+15 %/an"}
+    - {id: promesse, label: "Livrer 92 % des commandes à la date promise", kpi: otd_rate, target: 0.92}
+    - {id: marge, label: "Maintenir une marge opérationnelle de 8 %", kpi: op_margin, target: 0.08}
+    - {id: stock, label: "Ne pas dépasser 15 jours de stock", kpi: stock_days, target: 15}
+  tensions:
+    - "La promesse de délai pousse à stocker davantage ; l'objectif de stock pousse à stocker moins."
+    - "Les promotions dopent le chiffre d'affaires mais saturent les entrepôts et dégradent la promesse."
+    - "Réduire les effectifs améliore le coût par colis mais allonge les files de préparation."
+
+zones:
+  - {id: PSG, name: "Port-Sauge",  kind: "ville portuaire dense", share: 0.24, x: 0.18, y: 0.62}
+  - {id: BRV, name: "Brévine",     kind: "ville moyenne, carrefour", share: 0.18, x: 0.50, y: 0.48}
+  - {id: CLM, name: "Calmeterre",  kind: "métropole", share: 0.32, x: 0.80, y: 0.30}
+  - {id: LIS, name: "Les Lisières", kind: "périurbain", share: 0.16, x: 0.66, y: 0.70}
+  - {id: HCT, name: "Haute-Comté", kind: "rural montagneux", share: 0.10, x: 0.36, y: 0.16}
+
+warehouses:
+  - id: W-BRV
+    name: "Entrepôt central de Brévine"
+    zone: BRV
+    role: "Stock principal, tout l'assortiment"
+    assortment: all
+    pickers_per_shift: 7.4        # préparateurs (ETP) par équipe — 2 équipes : 6-14 h, 14-22 h
+    pick_rate: 26                 # lignes préparées par personne et par heure
+    receivers_per_shift: 2.4
+    receive_rate: 12              # unités de manutention (1 ligne + 1 par tranche de 40 articles) par personne et par heure
+    storage_capacity: 130000      # unités (1.2.0 : dimensionné pour 15-30 jours de stock ; 34 000 auparavant)
+    carrier_cutoff_hour: 17
+    open_days: [0, 1, 2, 3, 4, 5] # lundi à samedi
+  - id: W-PSG
+    name: "Plateforme portuaire de Port-Sauge"
+    zone: PSG
+    role: "Réception des importations, stock avancé de l'ouest"
+    assortment: all
+    pickers_per_shift: 4.0
+    pick_rate: 24
+    receivers_per_shift: 1.8
+    receive_rate: 12
+    storage_capacity: 70000
+    carrier_cutoff_hour: 16
+    open_days: [0, 1, 2, 3, 4, 5]
+  - id: W-CLM
+    name: "Dépôt urbain de Calmeterre"
+    zone: CLM
+    role: "Livraison rapide de la métropole, assortiment réduit aux meilleures ventes"
+    assortment: top            # seulement les références de rotation A
+    pickers_per_shift: 2.0
+    pick_rate: 22
+    receivers_per_shift: 0.6
+    receive_rate: 12
+    storage_capacity: 22000
+    carrier_cutoff_hour: 18
+    open_days: [0, 1, 2, 3, 4, 5, 6]
+
+# délai de transport en jours ouvrés (entrepôt → zone), avant aléa
+transit_days:
+  W-BRV: {PSG: 2, BRV: 1, CLM: 2, LIS: 1, HCT: 2}
+  W-PSG: {PSG: 1, BRV: 2, CLM: 3, LIS: 2, HCT: 3}
+  W-CLM: {PSG: 3, BRV: 2, CLM: 1, LIS: 1, HCT: 3}
+
+# ordre de préférence d'affectation des commandes
+allocation_preference:
+  PSG: [W-PSG, W-BRV, W-CLM]
+  BRV: [W-BRV, W-PSG, W-CLM]
+  CLM: [W-CLM, W-BRV, W-PSG]
+  LIS: [W-BRV, W-CLM, W-PSG]
+  HCT: [W-BRV, W-PSG, W-CLM]
+
+carriers:
+  - {id: C-RAPIDE, name: "Messageries Ravel", daily_capacity: {W-BRV: 1250, W-PSG: 560, W-CLM: 280}, cost_per_parcel: 6.4, fail_rate: 0.04}
+
+categories:
+  - {id: CUI, name: "Cuisine",               supplier: SUP-FER, price: [12, 140], margin: 0.42, weight: [0.3, 4.0], season: flat,   share: 0.20}
+  - {id: MAI, name: "Maison & textile",      supplier: SUP-NOR, price: [9, 120],  margin: 0.48, weight: [0.2, 3.0], season: autumn, share: 0.20}
+  - {id: JAR, name: "Jardin",                supplier: SUP-VER, price: [6, 220],  margin: 0.38, weight: [0.5, 12],  season: spring, share: 0.16}
+  - {id: PLA, name: "Plein air",             supplier: SUP-KES, price: [15, 260], margin: 0.40, weight: [0.3, 6.0], season: summer, share: 0.16}
+  - {id: ELE, name: "Petit électroménager",  supplier: SUP-LUM, price: [25, 320], margin: 0.30, weight: [1.0, 7.0], season: winter, share: 0.14}
+  - {id: PAP, name: "Cadeaux & papeterie",   supplier: SUP-BRU, price: [3, 45],   margin: 0.55, weight: [0.1, 1.0], season: gifts,  share: 0.14}
+
+suppliers:
+  - {id: SUP-FER, name: "Atelier Ferrand",     origin: "Brévine (local)",        lead_days: 3,  lead_cv: 0.15, reliability: 0.97, weekly_capacity: 20000,  moq: 10, review_days: 2, review_offset: 0, safety_days: 2, po_fixed_cost: 30}
+  - {id: SUP-NOR, name: "Nordhalle Textiles",  origin: "import maritime",        lead_days: 14, lead_cv: 0.30, reliability: 0.88, weekly_capacity: 22000, moq: 40, review_days: 7, review_offset: 0, safety_days: 10, po_fixed_cost: 1200}
+  - {id: SUP-VER, name: "Verdane Jardin",      origin: "Les Lisières",           lead_days: 6,  lead_cv: 0.20, reliability: 0.93, weekly_capacity: 18000,  moq: 20, review_days: 3, review_offset: 1, safety_days: 5, po_fixed_cost: 90}
+  - {id: SUP-KES, name: "Kestrel Outdoor",     origin: "import maritime",        lead_days: 10, lead_cv: 0.40, reliability: 0.82, weekly_capacity: 16000,  moq: 30, review_days: 7, review_offset: 3, safety_days: 12, po_fixed_cost: 1200}
+  - {id: SUP-LUM, name: "Lumio Électro",       origin: "import terrestre",       lead_days: 8,  lead_cv: 0.25, reliability: 0.90, weekly_capacity: 15000,  moq: 50, review_days: 3, review_offset: 2, safety_days: 5, po_fixed_cost: 250}
+  - {id: SUP-BRU, name: "Papeterie Brune",     origin: "Port-Sauge (local)",     lead_days: 4,  lead_cv: 0.15, reliability: 0.96, weekly_capacity: 16000,  moq: 25, review_days: 2, review_offset: 1, safety_days: 2, po_fixed_cost: 30}
+
+segments:
+  - {id: URB, name: "Foyers urbains",        share: 0.34, freq_per_month: 0.55, lines: 2.0, delay_sensitivity: 1.4, promo_sensitivity: 1.0, prefs: {CUI: 1.3, MAI: 1.3, ELE: 1.1, PAP: 1.0, JAR: 0.4, PLA: 0.7}}
+  - {id: FAM, name: "Familles périurbaines", share: 0.30, freq_per_month: 0.45, lines: 2.6, delay_sensitivity: 1.0, promo_sensitivity: 1.3, prefs: {CUI: 1.0, MAI: 1.1, ELE: 1.0, PAP: 1.1, JAR: 1.3, PLA: 1.0}}
+  - {id: OUT, name: "Amateurs de plein air", share: 0.14, freq_per_month: 0.40, lines: 1.8, delay_sensitivity: 0.9, promo_sensitivity: 0.8, prefs: {CUI: 0.5, MAI: 0.5, ELE: 0.4, PAP: 0.4, JAR: 1.0, PLA: 3.0}}
+  - {id: PRO, name: "Professionnels de l'hébergement", share: 0.04, freq_per_month: 1.6, lines: 5.5, delay_sensitivity: 1.8, promo_sensitivity: 0.3, qty_factor: 1.8, prefs: {CUI: 1.6, MAI: 2.0, ELE: 1.2, PAP: 0.5, JAR: 0.8, PLA: 0.6}}
+  - {id: OCC, name: "Clients occasionnels",  share: 0.18, freq_per_month: 0.12, lines: 1.3, delay_sensitivity: 1.1, promo_sensitivity: 2.2, prefs: {CUI: 1.0, MAI: 1.0, ELE: 1.2, PAP: 1.6, JAR: 0.8, PLA: 0.8}}
+
+channels:
+  - {id: WEB, name: "Site web",               promise_days: 3, commission: 0.00, segments: {URB: 0.45, FAM: 0.50, OUT: 0.50, PRO: 0.10, OCC: 0.40}}
+  - {id: APP, name: "Application mobile",     promise_days: 3, commission: 0.00, segments: {URB: 0.35, FAM: 0.25, OUT: 0.25, PRO: 0.00, OCC: 0.10}}
+  - {id: MKP, name: "Place de marché Halvo",  promise_days: 3, commission: 0.12, segments: {URB: 0.20, FAM: 0.25, OUT: 0.25, PRO: 0.00, OCC: 0.50}}
+  - {id: B2B, name: "Comptoir professionnel", promise_days: 4, commission: 0.00, segments: {URB: 0.00, FAM: 0.00, OUT: 0.00, PRO: 0.90, OCC: 0.00}}
+
+# approvisionnement (1.2.0) : période de revue par fournisseur (review_days, décalage review_offset),
+# couverture de sécurité en jours (safety_days) graduée selon le risque fournisseur (1.3.0, A1-R1) :
+# le stock de sécurité statistique ne couvre que la variabilité de la demande ; la couverture fixe couvre le
+# risque de délai (locaux 2 j, régionaux 5 j, importateurs 10-14 j). Coût fixe d'un bon par fournisseur
+# (po_fixed_cost, A1-R4) : quelques dizaines de florins en local, fret et dédouanement pour un import.
+purchasing:
+  po_fixed_cost: 60          # ƒ par bon, valeur par défaut si le fournisseur n'en précise pas (profil standard)
+
+marketing:
+  acquisition_cost: 60       # ƒ par client acquis (1.2.0 ; 0 auparavant : croissance gratuite)
+
+# frais fixes décomposés en postes lisibles (1.3.0, A1-R3) ; la marge en résulte, elle n'est pas visée.
+# 1.2.0 : un poste unique de 88 000 ƒ/jour, réglé pour obtenir ≈ 6 % de marge.
+fixed_costs:
+  rent_per_storage_unit_day: 0.12   # loyer et charges des entrepôts, par unité de capacité de stockage (≈ 44 ƒ/an)
+  it_per_day: 9000                  # licences, hébergement et équipe informatique (OMS, WMS, TMS, ERP, CRM, HDK, BI)
+  headquarters_per_day: 38000       # siège : direction, finance, RH, achats, marketing, commerce (salaires et locaux)
+  other_per_day: 8000               # assurances, énergie, honoraires
+
+customer_service:
+  agents: 6                  # conseillers, 8 h-19 h, lundi-samedi
+  tickets_per_agent_hour: 3.2
+  target_response_hours: 24
+
+departments:
+  - {id: DG,   name: "Direction générale",      head: "Directrice générale",          apps: [BI],          kpis: [revenue, op_margin, otd_rate]}
+  - {id: COM,  name: "Commerce",                head: "Directeur commercial",         apps: [OMS, CRM],    kpis: [revenue, orders, avg_basket]}
+  - {id: MKT,  name: "Marketing",               head: "Responsable marketing",        apps: [CRM],         kpis: [active_customers, conversion, campaign_roi]}
+  - {id: APR,  name: "Approvisionnement",       head: "Responsable approvisionnement", apps: [ERP],        kpis: [stock_days, fill_rate, supplier_otd]}
+  - {id: LOG,  name: "Logistique",              head: "Directeur des opérations",     apps: [WMS, TMS],    kpis: [backlog_lines, cost_per_parcel, pick_utilization]}
+  - {id: SAV,  name: "Service client",          head: "Responsable relation client",  apps: [HDK],         kpis: [tickets_open, response_hours, satisfaction]}
+  - {id: RH,   name: "Ressources humaines",     head: "Responsable RH",               apps: [ERP],         kpis: [absenteeism, temp_staff]}
+  - {id: DSI,  name: "Informatique",            head: "DSI",                          apps: [OMS, WMS, ERP, CRM, TMS, HDK], kpis: [availability, incidents]}
+  - {id: DATA, name: "Data",                    head: "Responsable data",             apps: [DWH, BI],     kpis: [freshness, quality_score]}
+
+applications:
+  - {id: OMS, name: "Gestion des commandes (OMS)",     owner: DSI, kind: transactionnel, store: "PostgreSQL (simulé)", feeds: [WMS, CRM, DWH]}
+  - {id: WMS, name: "Gestion d'entrepôt (WMS)",        owner: DSI, kind: transactionnel, store: "base WMS (simulée)",  feeds: [TMS, ERP, DWH]}
+  - {id: ERP, name: "Progiciel de gestion (ERP)",      owner: DSI, kind: transactionnel, store: "base ERP (simulée)",  feeds: [WMS, DWH]}
+  - {id: CRM, name: "Relation client (CRM)",           owner: DSI, kind: SaaS,          store: "API REST (simulée)",  feeds: [DWH]}
+  - {id: TMS, name: "Transport (TMS)",                 owner: DSI, kind: transactionnel, store: "fichiers transporteur", feeds: [OMS, DWH]}
+  - {id: HDK, name: "Service client (Helpdesk)",       owner: DSI, kind: SaaS,          store: "export CSV",          feeds: [CRM, DWH]}
+  - {id: DWH, name: "Entrepôt de données",             owner: DATA, kind: analytique,   store: "DuckDB + Parquet",     feeds: [BI]}
+  - {id: BI,  name: "Tableaux de bord",                owner: DATA, kind: restitution,  store: "—",                    feeds: []}

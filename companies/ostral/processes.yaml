@@ -1,0 +1,1792 @@
+# ---------------------------------------------------------------------------
+# OSTRAL — Carte des processus, systèmes sources et types d'événements
+# Entreprise ENTIÈREMENT FICTIVE. Propriétaire : A1 (architecte d'entreprise).
+# Format : datafactory.processes/1 — schéma de référence : docs/CONTRATS.md §9.
+#
+# Ce fichier décrit Ostral telle qu'un architecte d'entreprise la cartographierait :
+#   source_systems  les applications et leurs tables (les « systèmes sources » que la
+#                   plateforme data ingère), avec leurs particularités réalistes ;
+#   processes       le niveau 3 de la carte : qui fait quoi, avec quels outils,
+#                   quelles entrées, quelles sorties, quels indicateurs, quels risques ;
+#   steps           les étapes des processus, reliées aux types d'événements ;
+#   interactions    les dépendances entre départements, et si le moteur les modélise ;
+#   event_types     une fiche par type d'événement émis par le moteur (engine.py),
+#                   vue métier, vue SI, données produites, dépendances, leçon.
+#
+# Règle d'honnêteté : chaque fiche décrit ce que fait RÉELLEMENT le moteur
+# (ENGINE_VERSION 1.2.0). Ce qu'une vraie entreprise ferait en plus est signalé
+# par « Non modélisé » dans la leçon ou par modeled: false dans les interactions.
+# Les noms de tables sont des propositions pour la plateforme data (A3).
+# ---------------------------------------------------------------------------
+format: datafactory.processes/1
+company: ostral
+engine_version: "1.2.0"   # fiches écrites pour 1.0.0, relues pour 1.2.0 (cycle 2)
+
+# ===========================================================================
+# 1. SYSTÈMES SOURCES
+# ===========================================================================
+source_systems:
+  OMS:
+    name: "Gestion des commandes"
+    owner_dept: DSI
+    business_owner: COM
+    technology: "PostgreSQL (simulé), transactionnel, écrit en continu"
+    tables:
+      oms.orders: "En-tête de commande : client, canal, zone, montant, date promise, statut courant (écrasé à chaque étape)."
+      oms.order_lines: "Lignes : article, quantité, prix unitaire remisé au moment de la commande."
+      oms.order_status_history: "Historique des changements de statut, alimenté par déclencheur ; c'est lui qui permet de reconstituer la vie d'une commande."
+      oms.payments: "Autorisations de paiement (acceptée / refusée), référence du prestataire."
+      oms.allocations: "Affectation commande → entrepôt et réservation de stock (une ligne par tentative)."
+      oms.demand_log: "Journal des tentatives de commande échouées (service indisponible) ; souvent absent dans la réalité."
+    quirks:
+      - "Le statut de oms.orders est écrasé : sans l'historique, on ne sait pas qu'une commande a été en rupture avant d'être servie."
+      - "Horodatages en heure locale sans fuseau ; le changement d'heure de mars crée une heure ambiguë."
+      - "Une commande modifiée après validation garde le même identifiant : les montants « à la création » et « facturés » diffèrent."
+      - "La date promise est calculée à la création et n'est jamais recalculée, même si la commande part en rupture."
+  WMS:
+    name: "Gestion d'entrepôt"
+    owner_dept: DSI
+    business_owner: LOG
+    technology: "Base du progiciel d'entrepôt (simulée), une instance par site, export de nuit"
+    tables:
+      wms.pick_tasks: "Tâches de préparation : commande, entrepôt, lignes, début, fin, préparateur, anomalie constatée."
+      wms.backorders: "Commandes en attente de stock : articles manquants, date de mise en attente, date de déblocage."
+      wms.stock_levels: "Photographie du stock par entrepôt et article : physique, réservé, disponible (instantané de fin de journée)."
+      wms.stock_movements: "Mouvements unitaires : réception, expédition, retour remis en stock, inventaire. Somme = variation du stock."
+      wms.receipts: "Réceptions fournisseurs ligne à ligne, rattachées au bon de commande ERP."
+      wms.returns: "Retours clients reçus au quai, avec décision de remise en stock."
+    quirks:
+      - "Trois entrepôts, trois instances : les codes articles peuvent diverger (zéros de tête, casse) entre sites."
+      - "wms.stock_levels est un instantané : le stock à 14 h n'existe nulle part, il faut le recalculer depuis les mouvements."
+      - "La tâche de préparation est close quand le colis est fermé, pas quand le dernier article est prélevé : la durée mesurée inclut l'emballage."
+      - "Les erreurs de préparation ne sont presque jamais saisies dans le WMS : on les découvre par les réclamations."
+  ERP:
+    name: "Progiciel de gestion intégré"
+    owner_dept: DSI
+    business_owner: APR
+    technology: "Base de l'ERP (simulée), traitements par lots, clôtures mensuelles"
+    tables:
+      erp.items: "Référentiel articles : catégorie, fournisseur, prix de vente, coût d'achat, poids, classe ABC."
+      erp.suppliers: "Référentiel fournisseurs : délai contractuel, minimum de commande, capacité."
+      erp.replenishment_proposals: "Propositions de réapprovisionnement calculées chaque matin : position, cible, quantité proposée."
+      erp.purchase_orders: "Bons de commande : fournisseur, entrepôt destinataire, date d'envoi, date confirmée, statut."
+      erp.po_lines: "Lignes de bon de commande, quantités commandées et reçues."
+      erp.credit_notes: "Avoirs et remboursements clients (gestes commerciaux, remboursements totaux ou partiels)."
+      erp.hr_temp_contracts: "Missions d'intérim : entrepôt, effectif, dates de début et de fin, coût horaire."
+    quirks:
+      - "La date « attendue » d'un bon de commande est souvent remise à jour par l'acheteur quand le fournisseur prévient : le retard disparaît de l'historique."
+      - "Les coûts d'achat sont mis à jour en début de mois : une marge calculée à cheval sur deux mois mélange deux barèmes."
+      - "Les avoirs sont saisis par le service client mais comptabilisés par la finance : le délai entre les deux crée des écarts de fin de mois."
+  CRM:
+    name: "Relation client"
+    owner_dept: DSI
+    business_owner: MKT
+    technology: "Logiciel en ligne (SaaS, simulé), accessible par API REST paginée"
+    tables:
+      crm.customers: "Fiche client : segment, zone, canal préféré, date d'acquisition, statut actif / perdu, score de satisfaction."
+      crm.customer_status_history: "Changements de statut (acquisition, attrition) avec motif."
+      crm.campaigns: "Campagnes : dates, remise, segments et catégories ciblés, coût, hausse de demande attendue."
+    quirks:
+      - "L'API ne renvoie que l'état courant avec un champ updated_at : l'historique se reconstruit par captures successives."
+      - "Doublons de clients (même personne, deux adresses électroniques) ; fusion manuelle tardive."
+      - "L'attrition n'est jamais déclarée par le client : elle est inférée (pas de commande depuis N mois) et sa date est donc conventionnelle."
+  TMS:
+    name: "Transport"
+    owner_dept: DSI
+    business_owner: LOG
+    technology: "Fichiers échangés avec le transporteur Messageries Ravel (CSV, dépôt quotidien)"
+    tables:
+      tms.shipments: "Expéditions : colis, commande, entrepôt, poids, date d'enlèvement."
+      tms.pickups: "Manifeste d'enlèvement par entrepôt et par jour : colis remis au transporteur."
+      tms.tracking_events: "Événements de suivi transmis par le transporteur : livré, absent, avarie."
+    quirks:
+      - "Les statuts de suivi arrivent le lendemain (fichier de nuit) : la ponctualité de la veille est toujours incomplète."
+      - "Le transporteur horodate en heure de dépôt, pas en heure de remise au client."
+      - "Codes de statut propres au transporteur (LIV, ABS, AVA…) à traduire ; un code inconnu apparaît de temps en temps."
+  HDK:
+    name: "Service client (helpdesk)"
+    owner_dept: DSI
+    business_owner: SAV
+    technology: "Logiciel en ligne (SaaS, simulé), export CSV quotidien"
+    tables:
+      hdk.tickets: "Tickets : commande, client, motif, dates d'ouverture, de réponse, de résolution, issue."
+      hdk.return_requests: "Autorisations de retour émises par le conseiller."
+    quirks:
+      - "Le motif est choisi par le conseiller dans une liste : un même problème est classé différemment selon les personnes."
+      - "Le numéro de commande est saisi à la main : fautes de frappe, commandes introuvables."
+      - "L'export CSV change de colonnes quand l'éditeur met à jour son produit."
+  DWH:
+    name: "Entrepôt de données"
+    owner_dept: DATA
+    business_owner: DATA
+    technology: "DuckDB + Parquet (réel, construit par la plateforme data)"
+    tables:
+      dwh.raw_*: "Copies brutes des sources, horodatées à l'ingestion."
+      dwh.fct_* / dwh.dim_*: "Faits et dimensions standardisés, puis agrégats et indicateurs."
+    quirks:
+      - "Il ne voit les sources qu'à travers leurs défauts : retards, doublons, écrasements."
+  BI:
+    name: "Tableaux de bord"
+    owner_dept: DATA
+    business_owner: DG
+    technology: "Restitution des indicateurs (portail et centre de contrôle)"
+    tables:
+      bi.kpi_daily: "Indicateurs quotidiens publiés à la direction."
+      bi.decision_log: "Journal des décisions de pilotage prises au vu des indicateurs (rarement tenu dans la réalité)."
+    quirks:
+      - "Un indicateur publié le matin porte sur la veille, avec des données de livraison encore incomplètes."
+  SIM:
+    name: "Laboratoire (hors entreprise)"
+    owner_dept: DATA
+    business_owner: DATA
+    technology: "Moteur de simulation Data Factory"
+    tables:
+      runs.manifest: "Manifeste du run : version du moteur, paramètres, graine, empreinte des événements."
+      runs.events: "Journal causal complet (truth/events.parquet) — la vérité, inaccessible à l'entreprise elle-même."
+    quirks:
+      - "N'existe pas dans une vraie entreprise : c'est l'œil du laboratoire, qui voit ce qu'aucun système ne voit."
+
+# ===========================================================================
+# 2. PROCESSUS (niveau 3 de la carte)
+# ===========================================================================
+processes:
+  - id: P-O2C
+    name: "De la commande à l'encaissement (Order-to-Cash)"
+    dept: COM
+    apps: [OMS, CRM, WMS, TMS, ERP]
+    steps: [o2c.saisie, o2c.validation, o2c.affectation, o2c.attente, o2c.annulation, o2c.facturation]
+    inputs: ["Demande des clients (site, application, place de marché, comptoir professionnel)", "Catalogue et prix (ERP)", "Stock disponible par entrepôt (WMS)", "Règle de promesse de délai par canal"]
+    outputs: ["Commande validée et réservée", "Chiffre d'affaires reconnu à l'expédition", "Commissions de place de marché", "Date promise au client"]
+    kpis: [orders, revenue, avg_basket, fill_rate, otd_rate]
+    risks: ["Promesse de délai identique pour toutes les zones alors que le transit varie de 1 à 3 jours", "Affectation tout-ou-rien : une seule ligne manquante bloque toute la commande", "Paiement refusé sans relance : vente perdue silencieusement"]
+    description: >
+      Le processus qui transforme une intention d'achat en argent. Il traverse presque
+      toute l'entreprise : le commerce prend la commande, la logistique la sert, le service
+      client en gère les suites, la finance constate le chiffre d'affaires. C'est le fil
+      conducteur de « La vie d'une commande ».
+  - id: P-P2P
+    name: "De l'achat au paiement (Procure-to-Pay)"
+    dept: APR
+    apps: [ERP, WMS]
+    steps: [p2p.emission, p2p.suivi, p2p.arrivee, p2p.reception]
+    inputs: ["Propositions de réapprovisionnement", "Délais, fiabilité, minimums et capacités des six fournisseurs", "Capacité de réception des quais"]
+    outputs: ["Bons de commande fournisseurs", "Marchandises reçues et mises en stock", "Alertes de retard"]
+    kpis: [supplier_otd, stock_days, fill_rate]
+    risks: ["Fournisseurs maritimes à délai long et variable (Nordhalle 14 j, Kestrel 10 j, coefficient de variation 0,3 à 0,4)", "Capacité hebdomadaire fournisseur saturée en cas de commandes groupées", "Quai de réception saturé : la marchandise est arrivée mais n'est pas disponible"]
+    description: >
+      Le processus qui fait entrer la marchandise. Son horizon (3 à 14 jours de délai
+      fournisseur) est beaucoup plus long que celui de la promesse client (3 jours) :
+      toute la difficulté d'Ostral tient dans cet écart, comblé par le stock.
+  - id: P-STK
+    name: "Gestion des stocks et réapprovisionnement"
+    dept: APR
+    apps: [ERP, WMS]
+    steps: [stk.prevision, stk.decision]
+    inputs: ["Demande servie et en attente par article et entrepôt", "Stock physique, réservé, en commande, en attente", "Facteur de sécurité z", "Délais fournisseurs"]
+    outputs: ["Prévision lissée par article", "Quantités à commander", "Niveau de service théorique"]
+    kpis: [stock_days, fill_rate]
+    risks: ["Prévision qui apprend avec retard (lissage exponentiel) : elle suit les pics au lieu de les anticiper", "Réduction du stock de sécurité décidée pour un indicateur de stock, payée en ruptures", "ERP indisponible à 7 h : pas de réapprovisionnement ce jour-là"]
+    description: >
+      Chaque matin à 7 h, l'approvisionnement compare pour chaque article et chaque
+      entrepôt la position de stock (physique − réservé + en commande − en attente) à une
+      cible, et commande l'écart. C'est la boucle de régulation la plus importante
+      de l'entreprise, et la plus sujette aux oscillations.
+  - id: P-PREP
+    name: "Préparation et expédition"
+    dept: LOG
+    apps: [WMS, TMS]
+    steps: [prep.prelevement, prep.enlevement, prep.blocage]
+    inputs: ["Commandes affectées (file FIFO par entrepôt)", "Préparateurs présents (effectif − absentéisme + intérim)", "Heure de coupure et capacité du transporteur"]
+    outputs: ["Colis prêts", "Colis remis au transporteur", "Sortie de stock et chiffre d'affaires"]
+    kpis: [backlog_lines, pick_utilization, cost_per_parcel, otd_rate]
+    risks: ["File de préparation qui déborde : les commandes ratent la coupure et perdent un jour", "Erreurs de préparation qui augmentent avec la pression et l'intérim", "Capacité transporteur insuffisante les lendemains de pic", "TMS indisponible à l'heure de coupure : aucune étiquette, aucun enlèvement"]
+    description: >
+      Le cœur physique d'Ostral : trois entrepôts, deux équipes de 8 h (6 h-22 h),
+      un enlèvement par jour à heure fixe. Chaque heure de retard de préparation peut
+      coûter un jour de livraison si elle fait rater la coupure.
+  - id: P-LIV
+    name: "Transport et livraison"
+    dept: LOG
+    apps: [TMS]
+    steps: [liv.tentative, liv.remise]
+    inputs: ["Colis enlevés", "Délais de transit entrepôt → zone (1 à 3 jours ouvrés)", "Aléas de transport"]
+    outputs: ["Commande livrée, à l'heure ou en retard", "Avaries", "Échecs de livraison et nouvelles tentatives"]
+    kpis: [otd_rate, cost_per_parcel]
+    risks: ["Zone rurale (Haute-Comté) servie depuis un entrepôt à 2-3 jours pour une promesse de 3 jours", "Pas de livraison le dimanche", "Destinataire absent : un jour perdu par tentative"]
+    description: >
+      Sous-traitée aux Messageries Ravel. Ostral ne maîtrise ni le transit ni ses aléas,
+      mais c'est elle que le client juge : la ponctualité est un indicateur d'Ostral
+      produit en grande partie par un tiers.
+  - id: P-SAV
+    name: "Service client, réclamations et retours"
+    dept: SAV
+    apps: [HDK, WMS, ERP, CRM]
+    steps: [sav.ouverture, sav.reponse, sav.resolution, sav.retour, sav.remboursement]
+    inputs: ["Livraisons en retard, colis endommagés, erreurs de préparation", "Conseillers disponibles (8 h-19 h, lundi-samedi)"]
+    outputs: ["Tickets traités", "Gestes commerciaux et remboursements", "Retours remis en stock", "Satisfaction client modifiée"]
+    kpis: [tickets_open, response_hours, satisfaction]
+    risks: ["Le service client reçoit la facture des défauts des autres départements", "Temps de réponse qui s'allonge après un pic de retards : double peine pour la satisfaction", "Retours qui encombrent le quai de réception au détriment des achats"]
+    description: >
+      Le processus où l'entreprise répare ses erreurs. Il ne crée pas de valeur au sens
+      comptable, mais il décide si un incident devient une perte de client. C'est aussi
+      la meilleure source d'information sur les défauts des autres processus.
+  - id: P-MKT
+    name: "Marketing, acquisition et campagnes"
+    dept: MKT
+    apps: [CRM]
+    steps: [mkt.acquisition, mkt.attrition, mkt.campagne]
+    inputs: ["Satisfaction moyenne des clients (bouche-à-oreille)", "Calendrier et paramètres des campagnes", "Budget marketing"]
+    outputs: ["Nouveaux clients", "Hausse temporaire de la demande", "Remises accordées"]
+    kpis: [active_customers, conversion, campaign_roi]
+    risks: ["Campagne lancée sans prévenir la logistique ni l'approvisionnement", "Remise qui détruit plus de marge qu'elle ne crée de volume", "Acquisition qui ne compense plus l'attrition quand la satisfaction baisse"]
+    description: >
+      Le marketing agit sur l'entrée du système (la demande) sans en maîtriser la
+      capacité de traitement. C'est le département le plus exposé aux effets de second
+      ordre : ses succès se paient ailleurs.
+  - id: P-PIL
+    name: "Pilotage et arbitrages de direction"
+    dept: DG
+    apps: [BI]
+    steps: [pil.mesure, pil.decision]
+    inputs: ["Indicateurs des 7 derniers jours (ponctualité, taux de service, stock, coût par colis, utilisation, marge)", "Objectifs de chaque responsable"]
+    outputs: ["Décisions : effectifs de préparation, stock de sécurité, promotions réactives", "Arbitrages de la direction générale"]
+    kpis: [revenue, op_margin, otd_rate]
+    risks: ["Délai entre la mesure et l'action qui transforme une correction en oscillation", "Objectifs locaux contradictoires (coût par colis contre ponctualité, stock contre taux de service)", "Indicateurs devenus cibles"]
+    description: >
+      Les responsables observent, décident, et leurs décisions modifient les capacités
+      ou les règles. Dans le moteur, ces comportements sont désactivés par défaut et
+      s'activent par le paramètre managers : c'est un choix pédagogique pour isoler
+      l'effet de chaque politique.
+  - id: P-RH
+    name: "Gestion des capacités humaines"
+    dept: RH
+    apps: [ERP]
+    steps: [rh.absence, rh.demande_interim, rh.arrivee_interim, rh.fin_interim]
+    inputs: ["Absentéisme quotidien (5 % en moyenne)", "File de préparation", "Délai de l'agence d'intérim (3 jours)"]
+    outputs: ["Effectif présent par entrepôt", "Renfort intérimaire temporaire"]
+    kpis: [absenteeism, temp_staff]
+    risks: ["Renfort qui arrive quand le pic est passé", "Intérimaires moins productifs (75 %) et plus sujets aux erreurs (+50 %)"]
+    description: >
+      Les RH ne préparent pas de colis, mais elles décident combien de personnes en
+      préparent. Leur levier (l'intérim) est lent : c'est un exemple pur de délai de
+      réaction dans une boucle de régulation.
+  - id: P-RUN
+    name: "Exploitation du SI et gestion des incidents"
+    dept: DSI
+    apps: [OMS, WMS, ERP, CRM, TMS, HDK]
+    steps: [run.incident, run.retablissement]
+    inputs: ["Disponibilité des six applications transactionnelles", "Dépendances entre applications"]
+    outputs: ["Incidents ouverts et clos", "Capacités dégradées pendant l'incident"]
+    kpis: [availability, incidents]
+    risks: ["OMS indisponible : demande perdue sans trace dans les ventes", "WMS indisponible : entrepôt à l'arrêt", "TMS indisponible à la coupure : une journée d'expédition perdue", "ERP indisponible à 7 h : réapprovisionnement sauté"]
+    description: >
+      La DSI ne voit pas les commandes, elle voit des services. Une panne de deux heures
+      n'a pas le même coût selon l'heure : la même indisponibilité du TMS est sans effet
+      à 10 h et coûte une journée d'expéditions à 17 h.
+  - id: P-DATA
+    name: "Chaîne data : de la collecte aux indicateurs"
+    dept: DATA
+    apps: [DWH, BI]
+    steps: [data.collecte, data.indicateur]
+    inputs: ["Tables des systèmes sources (OMS, WMS, ERP, CRM, TMS, HDK)", "Définitions des indicateurs"]
+    outputs: ["Entrepôt de données historisé", "Indicateurs quotidiens", "Traçabilité d'un chiffre jusqu'aux événements"]
+    kpis: [freshness, quality_score]
+    risks: ["Données de livraison arrivées le lendemain : ponctualité de la veille sous-estimée", "Statuts écrasés dans l'OMS : ruptures invisibles", "Définitions divergentes d'un même indicateur entre départements"]
+    description: >
+      Tous les événements de l'entreprise finissent ici, avec retard et déformations.
+      Le processus est réalisé par la plateforme data (A3) ; le moteur ne produit que la
+      vérité de référence qui sert à la réconciliation.
+
+# ===========================================================================
+# 3. ÉTAPES (identifiants utilisés par processes[].steps et event_types[].step_id)
+# ===========================================================================
+steps:
+  o2c.saisie: {name: "Prise de commande", process: P-O2C, dept: COM, app: OMS}
+  o2c.validation: {name: "Contrôle et paiement", process: P-O2C, dept: COM, app: OMS}
+  o2c.affectation: {name: "Affectation et réservation", process: P-O2C, dept: LOG, app: WMS}
+  o2c.attente: {name: "Attente de stock", process: P-O2C, dept: LOG, app: WMS}
+  o2c.annulation: {name: "Annulation", process: P-O2C, dept: COM, app: OMS}
+  o2c.facturation: {name: "Reconnaissance du chiffre d'affaires", process: P-O2C, dept: COM, app: ERP}
+  p2p.emission: {name: "Émission du bon de commande", process: P-P2P, dept: APR, app: ERP}
+  p2p.suivi: {name: "Suivi fournisseur", process: P-P2P, dept: APR, app: ERP}
+  p2p.arrivee: {name: "Arrivée au quai", process: P-P2P, dept: LOG, app: WMS}
+  p2p.reception: {name: "Réception et mise en stock", process: P-P2P, dept: LOG, app: WMS}
+  stk.prevision: {name: "Mise à jour de la prévision", process: P-STK, dept: APR, app: ERP}
+  stk.decision: {name: "Décision de réapprovisionnement", process: P-STK, dept: APR, app: ERP}
+  prep.prelevement: {name: "Préparation", process: P-PREP, dept: LOG, app: WMS}
+  prep.enlevement: {name: "Enlèvement transporteur", process: P-PREP, dept: LOG, app: TMS}
+  prep.blocage: {name: "Enlèvement manqué", process: P-PREP, dept: LOG, app: TMS}
+  liv.tentative: {name: "Tentative de livraison", process: P-LIV, dept: LOG, app: TMS}
+  liv.remise: {name: "Livraison", process: P-LIV, dept: LOG, app: TMS}
+  sav.ouverture: {name: "Réclamation", process: P-SAV, dept: SAV, app: HDK}
+  sav.reponse: {name: "Réponse du conseiller", process: P-SAV, dept: SAV, app: HDK}
+  sav.resolution: {name: "Résolution", process: P-SAV, dept: SAV, app: HDK}
+  sav.retour: {name: "Retour de marchandise", process: P-SAV, dept: LOG, app: WMS}
+  sav.remboursement: {name: "Remboursement", process: P-SAV, dept: SAV, app: ERP}
+  mkt.acquisition: {name: "Acquisition de clients", process: P-MKT, dept: MKT, app: CRM}
+  mkt.attrition: {name: "Perte de clients", process: P-MKT, dept: MKT, app: CRM}
+  mkt.campagne: {name: "Campagne", process: P-MKT, dept: MKT, app: CRM}
+  pil.mesure: {name: "Mesure des indicateurs", process: P-PIL, dept: DG, app: BI}
+  pil.decision: {name: "Décision de pilotage", process: P-PIL, dept: DG, app: BI}
+  rh.absence: {name: "Absentéisme du jour", process: P-RH, dept: RH, app: ERP}
+  rh.demande_interim: {name: "Demande d'intérim", process: P-RH, dept: RH, app: ERP}
+  rh.arrivee_interim: {name: "Arrivée des intérimaires", process: P-RH, dept: RH, app: ERP}
+  rh.fin_interim: {name: "Fin de mission", process: P-RH, dept: RH, app: ERP}
+  run.incident: {name: "Incident", process: P-RUN, dept: DSI, app: OMS}
+  run.retablissement: {name: "Rétablissement", process: P-RUN, dept: DSI, app: OMS}
+  data.collecte: {name: "Collecte et journalisation", process: P-DATA, dept: DATA, app: DWH}
+  data.indicateur: {name: "Calcul des indicateurs", process: P-DATA, dept: DATA, app: BI}
+  data.demande_perdue: {name: "Demande perdue", process: P-O2C, dept: COM, app: OMS}
+
+# ===========================================================================
+# 4. INTERACTIONS ENTRE DÉPARTEMENTS
+# kind : physique | information | decision | contrainte | financier
+# modeled : true si le moteur 1.0.0 produit réellement cet effet.
+# ===========================================================================
+interactions:
+  - {id: I01, from: MKT, to: COM, kind: information, via: CRM, what: "Une campagne augmente la fréquence d'achat des segments ciblés (hausse × sensibilité promo).", modeled: true}
+  - {id: I02, from: COM, to: LOG, kind: physique, via: OMS, what: "Chaque commande validée entre dans la file de préparation de l'entrepôt affecté.", modeled: true}
+  - {id: I03, from: COM, to: APR, kind: information, via: OMS, what: "La demande affectée ou en attente alimente la prévision de l'approvisionnement, le soir même.", modeled: true}
+  - {id: I04, from: APR, to: LOG, kind: physique, via: ERP, what: "Les bons de commande arrivent au quai et consomment la capacité de réception.", modeled: true}
+  - {id: I05, from: APR, to: COM, kind: contrainte, via: WMS, what: "Une rupture met la commande en attente ; passé la date promise, le client annule (6 %/jour × sensibilité).", modeled: true}
+  - {id: I06, from: LOG, to: SAV, kind: information, via: TMS, what: "Retards, avaries et erreurs de préparation deviennent des réclamations après la livraison.", modeled: true}
+  - {id: I07, from: SAV, to: LOG, kind: physique, via: HDK, what: "Les retours clients repassent par le quai de réception, en concurrence avec les achats.", modeled: true}
+  - {id: I08, from: SAV, to: MKT, kind: information, via: CRM, what: "Une expérience dégradée baisse la satisfaction, qui réduit la fréquence d'achat, le bouche-à-oreille et augmente l'attrition.", modeled: true}
+  - {id: I09, from: RH, to: LOG, kind: contrainte, via: ERP, what: "Absentéisme et intérim fixent la capacité réelle de préparation.", modeled: true}
+  - {id: I10, from: DSI, to: COM, kind: contrainte, via: OMS, what: "OMS indisponible : la demande est perdue.", modeled: true}
+  - {id: I11, from: DSI, to: LOG, kind: contrainte, via: WMS, what: "WMS ou TMS indisponibles : préparation ou enlèvement bloqués.", modeled: true}
+  - {id: I12, from: DG, to: LOG, kind: decision, via: BI, what: "Arbitrages sur les effectifs de préparation au vu de la ponctualité et de la marge.", modeled: true}
+  - {id: I13, from: DG, to: APR, kind: decision, via: BI, what: "Arbitrages sur le stock de sécurité au vu du taux de service et des jours de stock.", modeled: true}
+  - {id: I14, from: SAV, to: DG, kind: financier, via: ERP, what: "Gestes commerciaux et remboursements réduisent la marge opérationnelle.", modeled: true}
+  - {id: I22, from: LOG, to: COM, kind: financier, via: ERP, what: "Pénalités contractuelles de retard versées aux professionnels (3 % par jour, plafond 15 %).", modeled: true}
+  - {id: I15, from: MKT, to: LOG, kind: information, via: CRM, what: "Prévenir la logistique et l'approvisionnement avant une campagne (plan de charge).", modeled: false}
+  - {id: I16, from: LOG, to: COM, kind: information, via: OMS, what: "Promesse de délai recalculée selon la zone, la charge de l'entrepôt et le stock réel.", modeled: false}
+  - {id: I17, from: APR, to: COM, kind: contrainte, via: OMS, what: "Article affiché indisponible sur le site : 60 % des clients grand public renoncent (ligne ou commande perdue) ; le comptoir professionnel attend (moteur 1.2.0).", modeled: true}
+  - {id: I18, from: LOG, to: LOG, kind: physique, via: WMS, what: "Transferts de stock de l'entrepôt central vers le dépôt urbain et expéditions fractionnées.", modeled: false}
+  - {id: I19, from: LOG, to: SAV, kind: information, via: HDK, what: "Contacts « où est ma commande ? » avant livraison quand la commande est en attente ou en retard.", modeled: false}
+  - {id: I20, from: COM, to: SAV, kind: physique, via: HDK, what: "Retours de rétractation (produit qui ne convient pas), indépendants de toute erreur.", modeled: false}
+  - {id: I21, from: DATA, to: DG, kind: information, via: BI, what: "Les indicateurs vus par la direction sont ceux de la plateforme data, avec leurs retards et défauts, et non la vérité du moteur. Modélisé depuis 1.3.0 mais inactif dans la référence : decision_source = observed et data_incidents (événement data.distorted).", modeled: true}
+
+# ===========================================================================
+# 5. TYPES D'ÉVÉNEMENTS (un par type émis par engine.py)
+# ===========================================================================
+event_types:
+
+  # ----------------------------------------------------------- Order-to-Cash
+  order.created:
+    step: "Prise de commande"
+    step_id: o2c.saisie
+    process: P-O2C
+    dept: COM
+    app: OMS
+    business: >
+      Un client du segment et de la zone tirés passe commande sur son canal habituel
+      (site, application, place de marché Halvo ou comptoir professionnel). Le panier
+      est composé de lignes choisies selon ses préférences de catégories, la saison et
+      une éventuelle campagne, et la date de livraison lui est promise immédiatement.
+    it: >
+      Transaction OMS : INSERT de l'en-tête et des lignes, prix remisé figé sur la ligne,
+      calcul de la date promise (délai du canal + modification de règle éventuelle, en
+      jours ouvrés hors dimanche). Si une campagne ou un pic de demande explique la
+      commande, l'événement porte leur identifiant comme cause.
+    data_produced: ["oms.orders (INSERT, statut created)", "oms.order_lines (INSERT)", "oms.order_status_history (INSERT)"]
+    depends_on: ["CRM : client actif, segment, zone, canal", "ERP : catalogue, prix et coûts (erp.items)", "OMS disponible (sinon demand.lost)", "MKT : campagne active éventuelle"]
+    risks: ["Promesse identique quelle que soit la zone : intenable pour la Haute-Comté", "Prix figé à la commande alors que la campagne se termine : écarts de marge difficiles à expliquer"]
+    consequences: ["order.validated ou order.rejected dans les 1 à 4 minutes", "La demande alimente la prévision d'approvisionnement (via l'affectation)"]
+    lesson: >
+      La création de commande est l'instant où l'entreprise prend un engagement qu'elle
+      ne contrôle pas encore. La date promise est calculée à partir d'une règle simple —
+      trois jours ouvrés pour les canaux grand public, quatre pour le comptoir
+      professionnel — sans regarder ni le stock, ni la charge de l'entrepôt, ni la
+      distance de livraison. C'est un choix fréquent dans la réalité, parce qu'une
+      promesse stable est plus facile à afficher et à vendre. Mais il transfère le risque
+      vers l'aval : si l'article manque, si la file de préparation déborde ou si le client
+      habite loin, c'est la logistique qui « rate » une promesse qu'elle n'a pas faite.
+      Observez aussi la cause portée par l'événement : une commande attribuée à une
+      campagne permet, plus tard, de mesurer ce que la campagne a réellement coûté en
+      retards et en réclamations. Sans ce lien, l'analyse s'arrête au chiffre d'affaires.
+
+  order.validated:
+    step: "Contrôle et paiement"
+    step_id: o2c.validation
+    process: P-O2C
+    dept: COM
+    app: OMS
+    business: >
+      Le paiement est autorisé et la commande est acceptée. Elle devient un engagement
+      ferme que l'entreprise doit servir.
+    it: >
+      Réponse du prestataire de paiement reçue en 1 à 4 minutes ; UPDATE du statut dans
+      oms.orders, INSERT dans oms.payments et dans l'historique de statut. L'OMS demande
+      immédiatement une affectation au WMS.
+    data_produced: ["oms.payments (INSERT, acceptée)", "oms.orders (UPDATE statut validated)", "oms.order_status_history (INSERT)"]
+    depends_on: ["order.created", "Prestataire de paiement (hors modèle)"]
+    risks: ["Le statut écrasé fait disparaître l'heure de création si l'historique n'est pas ingéré"]
+    consequences: ["order.allocated (stock disponible) ou order.backordered (rupture), une minute plus tard"]
+    lesson: >
+      La validation paraît anodine : 98,8 % des commandes passent. Elle illustre pourtant
+      une distinction fondamentale pour un architecte de données, celle entre l'état et
+      l'événement. Dans l'OMS, la commande n'a qu'un statut, qui est écrasé à chaque
+      étape ; seule la table d'historique garde la trace du passage par « validée ». Une
+      plateforme data qui ne capte que l'état courant (une copie de oms.orders chaque
+      nuit) ne saura jamais combien de temps s'est écoulé entre la validation et
+      l'affectation, ni combien de commandes ont transité par une rupture. C'est la
+      raison d'être des techniques de capture de changements (CDC) et des journaux
+      d'événements : conserver le film, et non la dernière image. Dans le moteur, le
+      journal d'événements joue ce rôle de film complet.
+
+  order.rejected:
+    step: "Contrôle et paiement"
+    step_id: o2c.validation
+    process: P-O2C
+    dept: COM
+    app: OMS
+    business: >
+      Le paiement est refusé (1,2 % des commandes). La vente est perdue ; le client n'est
+      pas relancé.
+    it: >
+      UPDATE du statut rejected dans oms.orders, INSERT dans oms.payments avec le motif.
+      Aucune réservation de stock n'est faite.
+    data_produced: ["oms.payments (INSERT, refusée)", "oms.orders (UPDATE statut rejected)"]
+    depends_on: ["order.created"]
+    risks: ["Chiffre d'affaires perdu invisible si l'on ne suit que les commandes validées", "Refus en rafale = symptôme d'un incident chez le prestataire, pas d'un comportement client"]
+    consequences: ["Fin de vie de la commande", "Exclue du dénominateur du taux de service (fill_rate)"]
+    lesson: >
+      Un refus de paiement est une vente perdue qui ne laisse presque pas de trace dans
+      les indicateurs habituels : elle n'est ni un retard, ni une rupture, ni une
+      réclamation. Le taux de service du moteur l'exclut d'ailleurs de son dénominateur
+      (commandes − refusées), ce qui est une convention raisonnable mais qu'il faut
+      connaître avant de comparer deux chiffres. Dans une entreprise réelle, on relance
+      le client (nouvelle tentative, autre moyen de paiement) et l'on surveille le taux
+      de refus comme un indicateur technique : une hausse brutale signale plus souvent une
+      panne chez le prestataire qu'un changement de comportement. Non modélisé : la
+      relance, et l'effet d'un refus sur la satisfaction du client.
+
+  order.allocated:
+    step: "Affectation et réservation"
+    step_id: o2c.affectation
+    process: P-O2C
+    dept: LOG
+    app: WMS
+    business: >
+      La commande est confiée à un entrepôt qui possède tout le stock nécessaire, selon
+      l'ordre de préférence de la zone du client ; les quantités sont réservées et la
+      commande entre dans la file de préparation. Après une rupture, l'affectation se fait
+      quand une réception (fournisseur ou retour) a rendu tout le stock disponible.
+    it: >
+      Message OMS → WMS ; INSERT dans oms.allocations, UPDATE du stock réservé dans le WMS,
+      création de la tâche de préparation. Le champ after_backorder distingue une
+      affectation immédiate d'un déblocage de rupture, dont la cause est alors une
+      réception (stock.received ou return.received).
+    data_produced: ["oms.allocations (INSERT)", "oms.orders (UPDATE statut allocated, entrepôt)", "wms.stock_levels (réservé +q)", "wms.pick_tasks (INSERT, en file)", "wms.backorders (UPDATE date de déblocage)"]
+    depends_on: ["order.validated ou stock.received / return.received", "WMS : stock physique − réservé ≥ quantité, pour TOUTES les lignes", "company.yaml : allocation_preference par zone"]
+    risks: ["Règle tout-ou-rien : une seule ligne manquante envoie la commande vers un entrepôt plus lointain ou en rupture", "Le dépôt urbain de Calmeterre ne détient que les meilleures ventes : les paniers mixtes de la métropole partent de Brévine, à 2 jours"]
+    consequences: ["order.picked après passage dans la file FIFO", "La quantité entre dans la demande du jour utilisée par la prévision"]
+    lesson: >
+      L'affectation est une décision d'optimisation cachée dans une règle. Ostral applique
+      la plus simple : le premier entrepôt de la liste de préférence qui peut servir toute
+      la commande. Cette règle est locale et rationnelle — un seul colis, un seul
+      transport — mais elle a des effets globaux. Un client de Calmeterre qui ajoute un
+      article peu vendu à son panier est servi par Brévine, à deux jours de transit au lieu
+      d'un, et sa commande consomme la capacité de préparation de l'entrepôt central au
+      lieu de celle du dépôt urbain. La charge des entrepôts n'est donc pas décidée par la
+      logistique mais par la composition des paniers et par l'assortiment. Les vraies
+      entreprises arbitrent entre fractionner la commande (deux colis, coût plus élevé),
+      transférer du stock entre sites, ou attendre. Non modélisé : fractionnement et
+      transferts ; ils sont demandés au moteur.
+
+  order.backordered:
+    step: "Attente de stock"
+    step_id: o2c.attente
+    process: P-O2C
+    dept: LOG
+    app: WMS
+    business: >
+      Aucun entrepôt ne peut servir toute la commande. Elle est mise en attente dans le
+      premier entrepôt qui référence tous les articles, avec la liste des articles
+      manquants. Le client n'est pas prévenu et sa date promise ne change pas.
+    it: >
+      INSERT dans wms.backorders avec les articles manquants ; la quantité est ajoutée au
+      « en attente » de l'article, que le réapprovisionnement déduit de sa position de
+      stock. Chaque article manquant compte comme un événement de rupture du jour.
+    data_produced: ["wms.backorders (INSERT, articles manquants)", "oms.orders (UPDATE statut backordered)", "oms.order_status_history (INSERT)"]
+    depends_on: ["order.validated", "WMS : stock disponible insuffisant dans tous les entrepôts de la liste"]
+    risks: ["Le client n'est pas informé : il découvre le retard à la date promise", "La demande en attente gonfle la prévision (double comptage possible si la commande est annulée)"]
+    consequences: ["order.allocated après une réception suffisante", "order.cancelled si la date promise est dépassée", "Dégradation quasi certaine de la ponctualité"]
+    lesson: >
+      La rupture est le point de contact entre deux horloges : celle du client (trois
+      jours) et celle du fournisseur (trois à quatorze jours). Quand le stock ne suffit
+      plus à amortir l'écart, la commande attend. Le moteur fait un choix réaliste pour un
+      distributeur qui vend sur catalogue : la demande n'est pas perdue mais mise en
+      attente, et le réapprovisionnement la voit dès le soir, puisque la position de stock
+      retranche les quantités en attente. Remarquez le coût caché : une commande en
+      attente immobilise aussi les articles disponibles de la même commande, qui restent
+      en rayon sans être réservés, et peuvent être vendus à d'autres entre-temps. Depuis
+      le moteur 1.2.0, la mise en attente concerne surtout les professionnels : sur le site,
+      60 % des clients qui voient un article indisponible renoncent (demand.lost), et la
+      rupture devient invisible dans les commandes.
+
+  order.cancelled:
+    step: "Annulation"
+    step_id: o2c.annulation
+    process: P-O2C
+    dept: COM
+    app: OMS
+    business: >
+      Le client d'une commande en attente de stock, dont la date promise est dépassée,
+      renonce. Sa probabilité quotidienne d'annuler est de 6 % multipliée par la
+      sensibilité au délai de son segment (1,8 pour les professionnels).
+    it: >
+      UPDATE du statut cancelled dans oms.orders, suppression de la quantité en attente
+      dans wms.backorders. L'expérience client est notée très bas (0,15), ce qui peut
+      déclencher son départ.
+    data_produced: ["oms.orders (UPDATE statut cancelled)", "wms.backorders (DELETE)", "crm.customers (UPDATE satisfaction)"]
+    depends_on: ["order.backordered", "Date promise dépassée"]
+    risks: ["La prévision a déjà compté cette demande : le réapprovisionnement commande pour une vente qui n'aura pas lieu", "Perte de client après une seule mauvaise expérience"]
+    consequences: ["customer.churned possible (expérience dégradée, annulation)", "Chiffre d'affaires jamais reconnu"]
+    lesson: >
+      L'annulation montre qu'une rupture n'est pas seulement un retard : c'est une vente
+      qui s'évapore avec un délai. Avant la date promise, le client attend sans le savoir ;
+      après, chaque jour augmente le risque qu'il renonce. Deux effets de second ordre
+      s'enchaînent. D'abord, la prévision d'approvisionnement a déjà intégré cette demande
+      le jour de la commande : l'entreprise continue donc de commander pour une vente
+      perdue, ce qui contribue à fabriquer du surstock après les ruptures. Ensuite,
+      l'expérience notée 0,15 fait baisser la satisfaction du client, donc sa fréquence
+      d'achat et sa probabilité de rester. Le coût réel d'une rupture se lit ainsi dans
+      trois départements : commerce (vente perdue), approvisionnement (surstock),
+      marketing (client perdu).
+
+  demand.lost:
+    step: "Demande perdue"
+    step_id: data.demande_perdue
+    process: P-O2C
+    dept: COM
+    app: OMS
+    business: >
+      Deux situations. (1) Un client voulait commander pendant une indisponibilité de l'OMS :
+      il abandonne, aucune commande n'est créée. (2) Depuis le moteur 1.2.0, un client grand
+      public (site, application, place de marché) trouve un article indisponible dans tous
+      les entrepôts : avec une probabilité de 60 %, il renonce à la ligne, ou à toute la
+      commande si plus rien ne reste. Le comptoir professionnel, lui, attend.
+    it: >
+      Aucune transaction métier n'a lieu : le service est injoignable. L'événement porte
+      la cause (l'incident app_down sur l'OMS). Pour une rupture, l'événement porte les
+      articles perdus (skus), whole_order et la valeur perdue. Dans une entreprise réelle,
+      seuls les journaux du site web (clics sur un article indisponible, paniers abandonnés)
+      en gardent une trace.
+    data_produced: ["oms.demand_log (INSERT, souvent inexistant en réalité)", "journaux d'accès web (hors modèle)"]
+    depends_on: ["incident.started (app_down, OMS)", "ou stock disponible insuffisant partout, canal WEB/APP/MKP (paramètre stockout_loss_prob)"]
+    risks: ["Perte invisible dans les ventes : le chiffre d'affaires baisse sans qu'aucune commande ne l'explique", "Sous-estimation de la demande par la prévision, qui ne voit que les commandes"]
+    consequences: ["Moins de demande apprise par la prévision", "Chiffre d'affaires manquant, sans ligne correspondante"]
+    lesson: >
+      C'est l'événement le plus instructif pour un data engineer, parce qu'il décrit ce
+      que les données ne contiennent pas. Pendant une panne de l'OMS, la demande existe,
+      mais elle n'atteint jamais le système qui l'enregistrerait. Les tableaux de bord
+      montrent alors une baisse des ventes sans cause apparente, et la prévision
+      d'approvisionnement, qui n'apprend que des commandes, sous-estime la demande des
+      jours suivants. Le moteur, lui, voit tout : c'est l'intérêt d'un laboratoire. La
+      leçon transférable est celle du biais de survie : on ne mesure que ce qui a réussi
+      à entrer dans le système. Pour la corriger, une entreprise instrumente l'amont
+      (visites, paniers abandonnés, erreurs du site) et réconcilie ces signaux avec les
+      ventes.
+
+  # -------------------------------------------------- Préparation-expédition
+  order.picked:
+    step: "Préparation"
+    step_id: prep.prelevement
+    process: P-PREP
+    dept: LOG
+    app: WMS
+    business: >
+      Un préparateur prélève les articles et ferme le colis. Les commandes sont servies
+      dans l'ordre d'arrivée, dans la limite des lignes préparables par heure (effectif
+      présent × productivité). Une erreur de préparation peut se glisser sans être vue.
+    it: >
+      Clôture de la tâche dans wms.pick_tasks. Le drapeau pick_error est la vérité du
+      simulateur ; le WMS réel, lui, ne saurait rien de l'erreur. Une commande affectée
+      dans l'heure n'est préparable qu'à partir de l'heure suivante.
+    data_produced: ["wms.pick_tasks (UPDATE fin, préparateur)", "oms.orders (UPDATE statut picked)"]
+    depends_on: ["order.allocated", "WMS disponible", "Capacité de préparation : effectif, absentéisme, intérim, leviers de pilotage", "Entrepôt ouvert (6 h-22 h ; Brévine et Port-Sauge fermés le dimanche)"]
+    risks: ["Erreur de préparation : probabilité de base 0,6 % par ligne (1 − (1 − e)^lignes par commande), accrue quand la file dépasse 8 heures de capacité et de 50 % en présence d'intérimaires", "Congestion : entre 85 et 100 % d'occupation du stockage, la productivité baisse progressivement jusqu'à −30 %"]
+    consequences: ["Colis prêt pour la prochaine coupure transporteur", "Réclamation et retour différés si erreur"]
+    lesson: >
+      La préparation est une file d'attente, et c'est la meilleure introduction à la
+      théorie des files : tant que la charge reste sous la capacité, l'attente est
+      courte ; quand elle s'en approche, l'attente explose de façon non linéaire, parce
+      que chaque heure de retard s'ajoute à la suivante. Le moteur ajoute deux mécanismes
+      réalistes. La pression dégrade la qualité : au-delà de huit heures de travail en
+      attente, le taux d'erreur augmente, et l'erreur ne sera découverte que plusieurs
+      jours plus tard, par une réclamation. L'intérim soulage la capacité mais à 75 % de
+      productivité et avec 50 % d'erreurs en plus. Ainsi, une décision qui améliore
+      l'indicateur de la logistique (la file) dégrade celui du service client (les
+      réclamations) avec un délai qui rend le lien difficile à voir.
+
+  order.shipped:
+    step: "Enlèvement transporteur"
+    step_id: prep.enlevement
+    process: P-PREP
+    dept: LOG
+    app: TMS
+    business: >
+      À l'heure de coupure de l'entrepôt (16 h à Port-Sauge, 17 h à Brévine, 18 h à
+      Calmeterre), le transporteur enlève les colis prêts, dans la limite de sa capacité
+      journalière. Le stock sort, le chiffre d'affaires est reconnu, le transport et la
+      commission de place de marché sont comptabilisés.
+    it: >
+      INSERT dans tms.shipments et dans le manifeste tms.pickups ; mouvements de sortie
+      dans wms.stock_movements (stock physique et réservé −q). Depuis 1.2.0, une commande
+      part en autant de colis que de tranches de 30 kg, payés et comptés dans la capacité
+      du transporteur. Le délai de transit est tiré
+      (délai de base de la zone, +1 jour dans 11 % des cas, +2 jours dans 4 %).
+    data_produced: ["tms.shipments (INSERT)", "tms.pickups (INSERT manifeste)", "wms.stock_movements (INSERT expédition, −q)", "wms.stock_levels (physique et réservé −q)", "oms.orders (UPDATE statut shipped)"]
+    depends_on: ["order.picked avant l'heure de coupure", "TMS disponible (étiquettes)", "Capacité du transporteur (colis/jour par entrepôt)", "Entrepôt ouvert ce jour-là"]
+    risks: ["Colis fermé cinq minutes après la coupure : un jour perdu", "Samedi soir à Brévine : colis bloqué jusqu'au lundi", "Capacité transporteur dépassée les lendemains de pic"]
+    consequences: ["order.delivered ou delivery.failed après le transit", "Chiffre d'affaires, coût de transport (6,4 ƒ par colis de 30 kg au plus + 0,35 ƒ/kg) et commission reconnus"]
+    lesson: >
+      L'heure de coupure transforme un temps continu en un temps discret. Une commande
+      préparée à 16 h 55 à Brévine part le jour même ; préparée à 17 h 05, elle part le
+      lendemain, et le samedi soir elle attend le lundi. La ponctualité dépend donc moins
+      de la durée moyenne de préparation que de la position de la file par rapport à
+      la coupure, d'où l'intérêt de suivre la part des commandes prêtes avant l'enlèvement.
+      L'événement marque aussi un choix comptable : le chiffre d'affaires est reconnu à
+      l'expédition, pas à la commande ni à la livraison. Un pic de commandes que les
+      entrepôts n'arrivent pas à expédier n'apparaît donc pas dans le chiffre d'affaires
+      du jour : le commerce voit des commandes, la finance n'en voit pas encore la valeur.
+
+  shipment.missed_pickup:
+    step: "Enlèvement manqué"
+    step_id: prep.blocage
+    process: P-PREP
+    dept: LOG
+    app: TMS
+    business: >
+      À l'heure de coupure, le TMS est indisponible : aucune étiquette ne peut être
+      imprimée et le transporteur repart sans les colis prêts. Ils attendront l'enlèvement
+      du jour ouvré suivant.
+    it: >
+      Aucun INSERT dans tms.shipments ; l'événement porte le nombre de colis en attente et
+      la cause (incident app_down sur le TMS). Les colis restent dans la zone d'expédition.
+    data_produced: ["tms.pickups (manifeste vide ou absent)", "journal d'exploitation DSI (hors modèle)"]
+    depends_on: ["incident.started (app_down, TMS) actif à l'heure de coupure", "Colis prêts dans l'entrepôt"]
+    risks: ["Une panne courte au mauvais moment coûte une journée entière d'expéditions", "Saturation du transporteur le lendemain (double volume)"]
+    consequences: ["Retard d'au moins un jour pour tous les colis prêts", "Réclamations « retard de livraison » quelques jours plus tard"]
+    lesson: >
+      Cet événement enseigne qu'une disponibilité moyenne ne dit rien du coût d'une panne.
+      Une indisponibilité du TMS de deux heures le matin est sans conséquence : rien n'est
+      enlevé à ce moment-là. La même panne à l'heure de coupure bloque la totalité des colis
+      du jour, qui partent le lendemain en concurrence avec ceux du lendemain, dans la
+      limite de la capacité du transporteur. Le coût d'une panne se calcule donc sur le
+      processus métier, pas sur le service informatique : c'est pourquoi les équipes
+      d'exploitation définissent des fenêtres critiques et des engagements de service
+      différenciés selon l'heure. C'est aussi un exemple de dépendance cachée : la
+      logistique possède le processus, la DSI possède l'application, et personne ne
+      possède la coïncidence des deux horaires.
+
+  # ----------------------------------------------------------------- Livraison
+  delivery.failed:
+    step: "Tentative de livraison"
+    step_id: liv.tentative
+    process: P-LIV
+    dept: LOG
+    app: TMS
+    business: >
+      Le livreur ne trouve personne (4 % des tentatives). Une nouvelle tentative est
+      programmée le jour ouvré suivant ; au bout de deux échecs, la troisième tentative
+      réussit toujours.
+    it: >
+      Événement de suivi transmis par le transporteur dans son fichier de nuit (code
+      d'absence), chargé dans tms.tracking_events le lendemain.
+    data_produced: ["tms.tracking_events (INSERT statut absent, J+1)"]
+    depends_on: ["order.shipped (ou delivery.failed précédent)"]
+    risks: ["Un jour de retard par échec, facturé à la ponctualité d'Ostral"]
+    consequences: ["Nouvelle tentative le jour ouvré suivant", "Livraison probablement en retard"]
+    lesson: >
+      L'échec de livraison rappelle qu'un indicateur d'entreprise peut être produit par un
+      acteur extérieur. Ostral ne choisit ni le livreur, ni l'heure de passage, ni la
+      présence du client ; pourtant, chaque échec ajoute un jour ouvré et peut rendre une
+      commande tardive. Dans l'analyse d'un retard, cet événement doit donc être isolé :
+      imputer tous les retards à l'entrepôt conduirait à corriger le mauvais processus.
+      Remarquez aussi la latence de l'information : dans la réalité, l'échec n'est connu
+      d'Ostral que le lendemain, par le fichier du transporteur. Le taux de ponctualité
+      calculé le matin sur la veille est donc provisoire, et se dégrade les jours suivants
+      à mesure que les statuts arrivent. Non modélisé : points relais, créneaux de
+      livraison, retour à l'expéditeur.
+
+  order.delivered:
+    step: "Livraison"
+    step_id: liv.remise
+    process: P-LIV
+    dept: LOG
+    app: TMS
+    business: >
+      Le colis est remis au client. La livraison est à l'heure si elle a lieu au plus tard
+      le jour promis, sinon en retard d'un nombre de jours. Un colis sur quatre-vingts
+      environ (1,2 %) arrive endommagé.
+    it: >
+      Statut « livré » dans le fichier de suivi du transporteur, chargé le lendemain dans
+      tms.tracking_events ; UPDATE du statut dans oms.orders. C'est l'événement qui
+      alimente le numérateur et le dénominateur du taux de ponctualité.
+    data_produced: ["tms.tracking_events (INSERT statut livré, J+1)", "oms.orders (UPDATE statut delivered)"]
+    depends_on: ["order.shipped, délai de transit de la zone, aléas", "Pas de livraison le dimanche"]
+    risks: ["Retard, avarie ou erreur de préparation découverts à ce moment par le client", "Fichier du transporteur en retard : ponctualité de la veille incomplète"]
+    consequences: ["refund.issued (pénalité contractuelle de 3 % par jour de retard, plafond 15 %) pour une commande professionnelle en retard", "ticket.opened si retard, avarie ou erreur de préparation (avec une probabilité qui croît avec le retard et la sensibilité du segment)", "Sinon, mise à jour de la satisfaction (livraison conforme notée 0,82 depuis 1.2.0, moins une pénalité par jour de retard)"]
+    lesson: >
+      La livraison est le moment de vérité : c'est là que les décisions prises en amont
+      — promesse, affectation, effectifs, stock — se traduisent en expérience client.
+      L'indicateur de ponctualité (otd_rate) se calcule ici, sur les commandes livrées du
+      jour. Cette convention a une conséquence piège : une commande très en retard, encore
+      en attente de stock, n'entre pas dans l'indicateur tant qu'elle n'est pas livrée.
+      Un entrepôt saturé peut donc afficher une ponctualité correcte pendant quelques
+      jours, parce que ses pires commandes ne sont pas encore livrées. L'indicateur est en
+      retard sur la réalité qu'il mesure. Pour piloter, on le complète par un indicateur
+      de stock de commandes en retard (commandes dont la date promise est dépassée et qui
+      ne sont pas livrées), qui voit le problème dès qu'il apparaît.
+
+  # ------------------------------------------------- Service client & retours
+  ticket.opened:
+    step: "Réclamation"
+    step_id: sav.ouverture
+    process: P-SAV
+    dept: SAV
+    app: HDK
+    business: >
+      Entre 1 et 30 heures après la livraison, le client se plaint : erreur de préparation
+      (dans 85 % des cas où il y en a eu une), colis endommagé (80 % des avaries), ou
+      retard (probabilité croissante avec le nombre de jours et la sensibilité du
+      segment, plafonnée à 60 %).
+    it: >
+      INSERT dans hdk.tickets avec le motif choisi et le numéro de commande ; le ticket
+      rejoint la file des conseillers. L'export CSV du helpdesk ne le fera apparaître dans
+      l'entrepôt de données que le lendemain.
+    data_produced: ["hdk.tickets (INSERT, statut ouvert)"]
+    depends_on: ["order.delivered avec retard, avarie ou erreur de préparation"]
+    risks: ["Pic de tickets plusieurs jours après un pic logistique, quand le service client n'est pas renforcé", "Motif mal classé : l'analyse des causes devient fausse"]
+    consequences: ["ticket.answered quand un conseiller se libère (8 h-19 h, lundi-samedi)"]
+    lesson: >
+      Le service client est l'aval de toutes les défaillances : il ne crée pas les
+      problèmes, il les reçoit. Son activité est donc un indicateur retardé de la qualité
+      des autres processus. Dans le moteur, une erreur de préparation commise un lundi
+      peut devenir une réclamation le jeudi, après deux jours de transit et une journée de
+      réflexion du client. Ce décalage empêche les responsables de relier spontanément la
+      cause (pression sur l'entrepôt) et l'effet (pic de tickets) : chacun voit son propre
+      indicateur se dégrader à un moment différent. La leçon est double. Pour le pilotage,
+      un renfort du service client se planifie quelques jours après un pic logistique,
+      pas pendant. Pour la donnée, le motif du ticket est une information précieuse mais
+      fragile, saisie par un humain, qu'il faut croiser avec les faits (retard mesuré,
+      avarie déclarée par le transporteur).
+
+  ticket.answered:
+    step: "Réponse du conseiller"
+    step_id: sav.reponse
+    process: P-SAV
+    dept: SAV
+    app: HDK
+    business: >
+      Un conseiller prend le ticket le plus ancien et y répond. Six conseillers traitent
+      chacun 3,2 tickets par heure, de 8 h à 19 h, du lundi au samedi. Plus la réponse est
+      lente, plus la satisfaction du client baisse (−0,012 par heure d'attente, au plus
+      −0,35).
+    it: >
+      UPDATE de hdk.tickets (date de première réponse) ; le temps de réponse est l'écart
+      entre ouverture et réponse, nuits et dimanches compris.
+    data_produced: ["hdk.tickets (UPDATE date de réponse, conseiller)"]
+    depends_on: ["ticket.opened", "HDK disponible", "Conseillers en poste"]
+    risks: ["Réponse lente après un week-end : le temps de réponse du lundi mesure surtout le dimanche", "Double peine : le client déjà mécontent attend plus longtemps quand les réclamations sont nombreuses"]
+    consequences: ["Décision immédiate : geste commercial, remboursement ou retour", "ticket.resolved cinq minutes plus tard"]
+    lesson: >
+      Le temps de réponse illustre la relation entre capacité et délai dans un service.
+      Avec six conseillers, le service client d'Ostral absorbe environ 211 tickets par jour
+      ouvré ; tant que le flux reste en dessous, la réponse arrive en quelques heures,
+      surtout limitée par la nuit et le dimanche. Si un incident logistique double le
+      nombre de réclamations, la file s'allonge et le temps de réponse croît de jour en
+      jour. Or le moteur fait dépendre la satisfaction à la fois du problème initial et de
+      l'attente : un retard de livraison suivi d'une réponse lente coûte plus que la somme
+      des deux. C'est un mécanisme d'amplification classique, où les défaillances d'un
+      département consomment la capacité d'un autre, qui à son tour dégrade l'expérience.
+      Observez l'indicateur response_hours après un pic de demande.
+
+  ticket.resolved:
+    step: "Résolution"
+    step_id: sav.resolution
+    process: P-SAV
+    dept: SAV
+    app: HDK
+    business: >
+      Le ticket est clos avec son issue : geste commercial de 10 % pour un retard,
+      remboursement total pour un colis endommagé, retour de l'article erroné pour une
+      erreur de préparation. La satisfaction du client est mise à jour (0,55 ; 0,50 ou
+      0,45 selon le cas, moins la pénalité d'attente).
+    it: >
+      UPDATE de hdk.tickets (statut résolu, issue) ; création de l'autorisation de retour
+      (hdk.return_requests) ou de l'avoir (erp.credit_notes) selon l'issue.
+    data_produced: ["hdk.tickets (UPDATE statut résolu, issue)", "crm.customers (UPDATE satisfaction)"]
+    depends_on: ["ticket.answered"]
+    risks: ["Un ticket résolu n'est pas un client satisfait : la note d'expérience reste basse", "Départ du client malgré la résolution"]
+    consequences: ["refund.issued ou return.requested", "customer.churned possible (expérience dégradée, réclamation)"]
+    lesson: >
+      Un ticket résolu est un succès pour l'indicateur du service client, pas
+      nécessairement pour l'entreprise. Dans le moteur, même bien traitée, une réclamation
+      laisse une expérience notée autour de 0,5, bien en dessous de la satisfaction moyenne
+      (environ 0,75 à 0,80). La probabilité de départ qui en résulte — jusqu'à 45 % ×
+      (0,6 − note) × sensibilité — explique pourquoi la grande majorité des départs pour
+      expérience dégradée suivent une réclamation. C'est un cas d'école d'indicateur qui
+      devient cible : mesurer le service client au nombre de tickets clos l'incite à clore
+      vite, alors que l'enjeu est ce que le client fera ensuite. Un bon tableau de bord
+      relie le ticket au comportement d'achat du client dans les semaines suivantes.
+
+  return.requested:
+    step: "Retour de marchandise"
+    step_id: sav.retour
+    process: P-SAV
+    dept: SAV
+    app: HDK
+    business: >
+      Après une erreur de préparation, le conseiller autorise le retour du premier article
+      de la commande. Le client le renvoie ; le colis arrivera à l'entrepôt d'origine deux
+      à cinq jours plus tard.
+    it: >
+      INSERT dans hdk.return_requests ; un retour attendu est annoncé au WMS de l'entrepôt
+      qui avait préparé la commande.
+    data_produced: ["hdk.return_requests (INSERT)", "wms.returns (retour attendu)"]
+    depends_on: ["ticket.answered avec le motif erreur de préparation"]
+    risks: ["Le retour consomme la capacité de réception (1,5 unité de travail) au détriment des achats fournisseurs"]
+    consequences: ["return.received à l'entrepôt", "refund.issued après réception"]
+    lesson: >
+      Le retour est un flux physique inverse, et ce type de flux est souvent oublié dans
+      le dimensionnement des entrepôts. Dans le moteur, il rejoint la même file de
+      réception que les livraisons des fournisseurs : un pic d'erreurs de préparation, né
+      d'une file de préparation saturée, finit donc par ralentir la mise en stock des
+      achats, ce qui peut prolonger des ruptures et recharger la file de préparation. La
+      boucle est complète : la pression produit des erreurs, les erreurs produisent des
+      retours, les retours retardent le stock. Simplification assumée : seul le premier
+      article est retourné et l'article correct n'est pas réexpédié au client. Non
+      modélisé : les retours de rétractation, qui représentent dans la réalité l'essentiel
+      des retours du commerce en ligne et qui sont demandés au moteur.
+
+  return.received:
+    step: "Retour de marchandise"
+    step_id: sav.retour
+    process: P-SAV
+    dept: LOG
+    app: WMS
+    business: >
+      Le colis retourné est réceptionné au quai, contrôlé et remis en stock. La réception
+      déclenche le remboursement et peut débloquer des commandes en attente du même
+      article.
+    it: >
+      INSERT dans wms.returns et dans wms.stock_movements (motif retour client remis en
+      stock, +q) ; l'événement devient la cause des affectations qu'il débloque.
+    data_produced: ["wms.returns (INSERT reçu, remis en stock)", "wms.stock_movements (INSERT +q)", "wms.stock_levels (physique +q)"]
+    depends_on: ["return.requested", "Capacité de réception disponible", "WMS disponible"]
+    risks: ["File de réception saturée : retour reçu tardivement, remboursement retardé, client relançant le service client"]
+    consequences: ["refund.issued 30 minutes plus tard", "order.allocated possible pour des commandes en attente"]
+    lesson: >
+      Un retour reçu est à la fois un coût (le remboursement) et une ressource (un article
+      remis en stock). Cette double nature oblige à le tracer dans deux systèmes qui ne
+      se parlent pas au même rythme : le WMS enregistre le mouvement de stock dès le
+      contrôle, l'ERP enregistre l'avoir quand le remboursement est émis. Entre les deux,
+      une réconciliation de fin de mois peut trouver un stock augmenté sans avoir
+      correspondant, ou l'inverse. Le moteur garantit l'ordre (réception, puis
+      remboursement trente minutes plus tard), ce qui permet à la plateforme data de
+      vérifier que chaque remboursement de retour a bien une réception. C'est un contrôle
+      de cohérence inter-systèmes typique, que l'on retrouve partout où un flux physique
+      et un flux financier doivent se correspondre.
+
+  refund.issued:
+    step: "Remboursement"
+    step_id: sav.remboursement
+    process: P-SAV
+    dept: SAV
+    app: ERP
+    business: >
+      Ostral rend de l'argent au client : geste commercial de 10 % de la commande pour un
+      retard, remboursement total pour un colis endommagé, remboursement de l'article
+      retourné après une erreur de préparation, et depuis 1.2.0 pénalité contractuelle de
+      retard aux professionnels (3 % par jour, plafond 15 %, champ penalty).
+    it: >
+      INSERT dans erp.credit_notes avec le montant et le motif ; le montant est déduit du
+      résultat opérationnel du jour.
+    data_produced: ["erp.credit_notes (INSERT montant, motif)"]
+    depends_on: ["ticket.answered (geste, avarie), return.received (retour) ou order.delivered en retard (pénalité B2B)"]
+    risks: ["Remboursement total d'une commande professionnelle endommagée : plusieurs milliers de florins pour un seul colis", "Avoir saisi dans un mois, comptabilisé dans le suivant"]
+    consequences: ["Baisse du résultat opérationnel (refunds)", "Fin du cycle financier de la commande"]
+    lesson: >
+      Le remboursement rend visible en florins le coût de la non-qualité. Chaque motif
+      renvoie à un département différent : le retard à la logistique ou à la promesse
+      commerciale, l'avarie au transporteur, l'erreur à la préparation. Pourtant, le coût
+      est saisi par le service client et comptabilisé dans un poste unique. C'est un
+      exemple d'externalité interne : le département qui cause le coût n'est pas celui qui
+      le paie dans son budget, et il n'a donc aucune incitation directe à le réduire.
+      L'analyse systémique consiste ici à réaffecter ce coût à sa cause — ce que permet le
+      journal causal, puisque chaque remboursement remonte jusqu'à la livraison, à la
+      préparation ou à la rupture qui l'a provoqué. Remarque de réalisme : le remboursement
+      total sans retour des colis endommagés est généreux ; il est signalé au moteur.
+
+  # ----------------------------------------------- Stocks & approvisionnement
+  replenishment.decided:
+    step: "Décision de réapprovisionnement"
+    step_id: stk.decision
+    process: P-STK
+    dept: APR
+    app: ERP
+    business: >
+      À 7 h, les jours de revue de chaque fournisseur (tous les 7 jours pour les
+      importateurs, tous les 2 à 3 jours pour les autres, décalés dans la semaine),
+      l'approvisionnement compare pour chaque article et chaque entrepôt la position de stock
+      (physique − réservé + en commande − en attente) à une cible : prévision × (délai +
+      revue) + stock de sécurité (z, variabilité de la demande et du délai) + une couverture
+      fixe en jours (safety_days). Il commande l'écart, arrondi au minimum de commande, en un
+      bon par fournisseur et par entrepôt (moteur 1.2.0).
+    it: >
+      Calcul par lot dans l'ERP : INSERT dans erp.replenishment_proposals avec, par ligne,
+      la position, la cible et la quantité (l'événement en porte les douze premières).
+      La règle appliquée et la valeur de z sont enregistrées, ce qui rend la décision
+      explicable.
+    data_produced: ["erp.replenishment_proposals (INSERT position, cible, quantité)"]
+    depends_on: ["Prévision lissée par article (mise à jour chaque soir)", "wms.stock_levels, erp.po_lines en cours, wms.backorders", "erp.suppliers : délai, minimum de commande", "ERP disponible à 7 h"]
+    risks: ["Prévision en retard sur un pic : commandes trop faibles pendant la montée, trop fortes après", "z abaissé par un responsable pour réduire les jours de stock", "Biais de prévision (incident forecast_bias)"]
+    consequences: ["po.sent deux minutes plus tard, un bon par couple fournisseur-entrepôt"]
+    lesson: >
+      Cette décision est une boucle de rétroaction négative : plus la position est basse,
+      plus on commande. Elle serait parfaitement stable si l'information et la
+      marchandise circulaient instantanément. Elles ne le font pas. La prévision apprend
+      la demande par lissage exponentiel (α = 0,25) : elle ne rattrape un changement qu'en
+      plusieurs jours. La marchandise arrive après le délai fournisseur, jusqu'à quatorze
+      jours pour Nordhalle. Entre les deux, la position de stock inclut ce qui est en
+      commande : oublier ce terme, comme le font souvent les humains sous pression,
+      conduit à recommander ce qui est déjà en route. C'est le mécanisme de l'effet coup
+      de fouet (expérience 3 du laboratoire) : de petites variations de la demande finale
+      deviennent de grandes variations des commandes fournisseurs. Le paramètre
+      adjust_days permet de lisser la correction et d'observer l'effet.
+
+  po.sent:
+    step: "Émission du bon de commande"
+    step_id: p2p.emission
+    process: P-P2P
+    dept: APR
+    app: ERP
+    business: >
+      Le bon de commande part chez le fournisseur. Le délai réel est tiré selon une loi
+      log-normale autour du délai contractuel ; le fournisseur peut être en retard
+      (selon sa fiabilité), saturé (capacité hebdomadaire) ou bloqué par un incident.
+      Au démarrage de la simulation, des bons « initiaux » représentent la marchandise
+      déjà en route.
+    it: >
+      INSERT dans erp.purchase_orders et erp.po_lines ; le stock « en commande » de chaque
+      article augmente. Les bons initiaux portent initial = true et n'ont pas de décision
+      de réapprovisionnement pour cause.
+    data_produced: ["erp.purchase_orders (INSERT statut envoyé)", "erp.po_lines (INSERT)"]
+    depends_on: ["replenishment.decided", "erp.suppliers : délai, variabilité, fiabilité, capacité"]
+    risks: ["Capacité hebdomadaire atteinte : le bon glisse d'une semaine entière", "Import maritime à forte variabilité (Kestrel : coefficient de variation 0,4)"]
+    consequences: ["po.delayed si un retard est connu", "po.arrived après le délai réel"]
+    lesson: >
+      Un bon de commande est une promesse faite à Ostral, symétrique de celle qu'Ostral
+      fait à ses clients, et tout aussi fragile. Le moteur tire le délai réel d'une loi
+      log-normale, choisie parce qu'un délai ne peut pas être négatif et que les retards
+      sont plus fréquents et plus longs que les avances : la distribution est asymétrique.
+      La variabilité compte autant que la moyenne : le stock de sécurité croît avec la
+      racine du délai, mais un fournisseur irrégulier oblige à relever z ou à accepter des
+      ruptures. Depuis le moteur 1.2.0, chaque fournisseur a sa période de revue (une
+      semaine pour les importateurs maritimes, deux ou trois jours pour les autres) et
+      chaque bon coûte 60 ƒ : le stock de cycle apparaît. Restent simplifiés le minimum de
+      commande des importateurs (un conteneur, pas 40 unités) et le coût d'un bon maritime.
+
+  po.delayed:
+    step: "Suivi fournisseur"
+    step_id: p2p.suivi
+    process: P-P2P
+    dept: APR
+    app: ERP
+    business: >
+      Le fournisseur annonce un retard : aléa de production, capacité saturée, incident
+      (grève portuaire, par exemple). Un bon déjà en route peut aussi être bloqué à
+      l'arrivée par un incident et reprogrammé après sa fin.
+    it: >
+      UPDATE de erp.purchase_orders : motif du retard et nouveau délai. Dans l'ERP réel, la
+      date attendue est souvent écrasée, ce qui efface la trace du retard.
+    data_produced: ["erp.purchase_orders (UPDATE motif, délai révisé)"]
+    depends_on: ["po.sent", "incident.started (supplier_delay) le cas échéant", "occupation du stockage (motif « réception différée : entrepôt plein »)"]
+    risks: ["Retard annoncé sans que la position de stock soit corrigée : la rupture est prévisible mais pas anticipée", "Date attendue écrasée : le taux de ponctualité fournisseur devient incalculable"]
+    consequences: ["Arrivée plus tardive", "Ruptures possibles sur les articles du fournisseur"]
+    lesson: >
+      L'information de retard arrive avant la marchandise : c'est une occasion de réagir
+      que les entreprises exploitent mal. Dans le moteur, le retard est connu dès l'émission
+      (aléa fournisseur ou capacité) ou à l'arrivée prévue (incident en cours), mais la
+      décision de réapprovisionnement ne le prend pas en compte : elle ne voit que les
+      quantités en commande, pas leur date. C'est une limite réaliste de nombreux ERP. Pour
+      la donnée, l'événement pose un problème classique de gouvernance : si l'ERP ne garde
+      que la date attendue courante, on ne sait plus ce qui avait été promis, et
+      l'indicateur de ponctualité fournisseur (supplier_otd) devient impossible à
+      calculer. Depuis le moteur 1.2.0, le bon porte une date confirmée (délai nominal et
+      report de capacité connu à la commande) distincte de l'arrivée réelle ; un nouveau
+      motif apparaît aussi : réception différée parce que l'entrepôt est plein.
+
+  po.arrived:
+    step: "Arrivée au quai"
+    step_id: p2p.arrivee
+    process: P-P2P
+    dept: LOG
+    app: WMS
+    business: >
+      Le camion du fournisseur arrive entre 8 h et 14 h. La marchandise est sur le quai,
+      mais pas encore disponible : elle attend d'être contrôlée et rangée par l'équipe de
+      réception, dans l'ordre d'arrivée.
+    it: >
+      INSERT d'un avis de réception dans wms.receipts (attendu) ; chaque ligne rejoint la
+      file de réception avec une charge de 1 + quantité / 40 unités de manutention.
+    data_produced: ["erp.purchase_orders (UPDATE statut arrivé, date)", "wms.receipts (INSERT lignes attendues)"]
+    depends_on: ["po.sent, délai réel écoulé", "Absence d'incident bloquant le fournisseur"]
+    risks: ["Plusieurs camions le même jour : file de réception saturée", "Marchandise « arrivée » considérée à tort comme disponible par le commerce"]
+    consequences: ["stock.received ligne à ligne, selon la capacité de réception"]
+    lesson: >
+      Arrivée ne veut pas dire disponible. Entre le quai et le rayon, il y a une capacité
+      de réception (2,4 personnes par équipe à Brévine, 0,6 à Calmeterre) et une file
+      d'attente. Cet écart est une source classique de malentendu entre départements :
+      l'approvisionnement considère sa mission accomplie quand le camion est arrivé, le
+      commerce constate que l'article est toujours en rupture, la logistique voit son
+      quai encombré. Chacun a raison selon son propre système. Le moteur distingue donc
+      deux événements, po.arrived et stock.received, et la plateforme data peut mesurer le
+      délai entre les deux. C'est un bon exemple de goulot qui se déplace (expérience 2) :
+      renforcer la préparation sans renforcer la réception ne fait que déplacer l'attente
+      vers le quai.
+
+  stock.received:
+    step: "Réception et mise en stock"
+    step_id: p2p.reception
+    process: P-P2P
+    dept: LOG
+    app: WMS
+    business: >
+      Une ligne du bon de commande est contrôlée et rangée : le stock physique augmente et
+      les commandes en attente que ce stock peut maintenant servir sont débloquées.
+    it: >
+      INSERT dans wms.receipts (reçu) et wms.stock_movements (réception fournisseur, +q) ;
+      UPDATE de erp.po_lines (quantité reçue). L'événement est la cause des affectations
+      qu'il déclenche.
+    data_produced: ["wms.receipts (UPDATE reçu)", "wms.stock_movements (INSERT +q)", "wms.stock_levels (physique +q)", "erp.po_lines (UPDATE quantité reçue)"]
+    depends_on: ["po.arrived", "Capacité de réception (effectif − absentéisme)", "WMS disponible", "Entrepôt ouvert"]
+    risks: ["Réception lente : ruptures prolongées alors que la marchandise est dans l'entrepôt", "Occupation du stockage au-delà de 92 % : congestion et baisse de productivité de préparation"]
+    consequences: ["order.allocated pour les commandes en attente couvertes", "Stock en jours qui remonte"]
+    lesson: >
+      La réception est l'instant où le flux d'achat rejoint le flux de vente. Elle clôt la
+      boucle de réapprovisionnement ouverte plusieurs jours plus tôt, et débloque des
+      commandes qui attendaient parfois depuis la veille ou davantage. Pour un architecte
+      de données, c'est aussi le meilleur point de contrôle de conservation des
+      quantités : la somme des mouvements du WMS (stock initial + réceptions + retours −
+      expéditions) doit égaler le stock photographié, et la quantité reçue doit égaler la
+      quantité commandée. Chaque écart révèle soit un défaut de la donnée, soit une vraie
+      perte physique. Depuis le moteur 1.2.0, la cause d'une affectation débloquée est bien
+      la réception d'un article qui manquait (en 1.0.0, c'était la dernière réception de
+      l'heure, fausse dans 87 % des cas) : le graphe causal est exploitable pour l'enquête.
+
+  # --------------------------------------------------------------- Marketing
+  customer.acquired:
+    step: "Acquisition de clients"
+    step_id: mkt.acquisition
+    process: P-MKT
+    dept: MKT
+    app: CRM
+    business: >
+      De nouveaux clients arrivent chaque jour. Leur nombre compense en moyenne
+      l'attrition de base (2 % par mois), multiplié par le bouche-à-oreille — le carré du
+      rapport entre la satisfaction moyenne du segment et 0,75 — et par l'effet des
+      campagnes d'acquisition.
+    it: >
+      INSERT dans crm.customers (segment, zone, canal préféré, satisfaction initiale tirée
+      autour de 0,75) et dans crm.customer_status_history.
+    data_produced: ["crm.customers (INSERT)", "crm.customer_status_history (INSERT acquisition)"]
+    depends_on: ["Satisfaction moyenne du segment", "campaign.started avec acquisition_boost éventuel"]
+    risks: ["Satisfaction en baisse : l'acquisition ralentit alors que l'attrition augmente — la base de clients décroît sans alerte immédiate", "Doublons dans le CRM (même client, deux comptes)"]
+    consequences: ["Nouvelle demande dès le lendemain", "La base active évolue lentement : effet retardé de la qualité de service sur le chiffre d'affaires"]
+    lesson: >
+      L'acquisition relie la qualité opérationnelle à la croissance, avec le plus long
+      délai de toute l'entreprise. Une semaine de retards ne change presque rien au
+      chiffre d'affaires de la semaine ; elle abaisse la satisfaction moyenne, donc le
+      bouche-à-oreille, donc les arrivées des mois suivants. Le choix d'une relation au
+      carré rend l'effet sensible : une satisfaction moyenne passée de 0,75 à 0,70 réduit
+      l'acquisition d'environ 13 %. C'est ce qui rend le stock de clients actifs si
+      difficile à piloter : il intègre des mois de décisions passées et réagit trop tard
+      pour servir d'alerte. Depuis le moteur 1.2.0, chaque client acquis coûte 60 ƒ au
+      marketing et les arrivées se répartissent dans la journée. Limite : ce coût frappe
+      aussi les clients venus par bouche-à-oreille, qui devraient être gratuits
+      (demande D22).
+
+  customer.churned:
+    step: "Perte de clients"
+    step_id: mkt.attrition
+    process: P-MKT
+    dept: MKT
+    app: CRM
+    business: >
+      Un client cesse d'acheter. Deux causes : l'attrition de base (2 % des clients par
+      mois, tirés au hasard) et une expérience dégradée — annulation, livraison très en
+      retard, réclamation — dont la probabilité de départ croît avec la gravité et la
+      sensibilité du segment au délai.
+    it: >
+      UPDATE de crm.customers (inactif) et INSERT dans crm.customer_status_history avec
+      le motif et la satisfaction. L'événement porte la cause : l'événement de l'expérience
+      (livraison, résolution de ticket, annulation) qui a provoqué le départ.
+    data_produced: ["crm.customers (UPDATE actif = faux)", "crm.customer_status_history (INSERT attrition, motif)"]
+    depends_on: ["Satisfaction du client", "order.cancelled, order.delivered ou ticket.resolved pour les départs liés à l'expérience"]
+    risks: ["Dans la réalité, le départ n'est jamais déclaré : il est inféré après des mois sans commande", "Les clients professionnels, les plus sensibles au délai (1,8), pèsent lourd dans le chiffre d'affaires"]
+    consequences: ["Moins de commandes futures", "Moins de bouche-à-oreille si la satisfaction moyenne baisse"]
+    lesson: >
+      Le moteur sait pourquoi un client part ; aucune entreprise réelle ne le sait. Dans la
+      réalité, un client ne résilie pas un site marchand : il cesse simplement de
+      commander, et l'on ne constate son départ qu'après une période d'inactivité choisie
+      par convention (par exemple six mois). La cause devient alors une hypothèse qu'on
+      teste en croisant l'historique des commandes, des retards et des tickets. Le journal
+      causal du moteur donne la réponse exacte et permet donc de mesurer la qualité de ces
+      inférences : une plateforme data peut estimer l'attrition comme le ferait une
+      entreprise, puis la comparer à la vérité. La leçon systémique tient dans les
+      proportions : sur un trimestre, la plupart des départs sont « naturels », mais la
+      part liée à l'expérience est celle que l'entreprise peut réduire, et elle frappe
+      surtout les segments les plus sensibles au délai.
+
+  campaign.started:
+    step: "Campagne"
+    step_id: mkt.campagne
+    process: P-MKT
+    dept: MKT
+    app: CRM
+    business: >
+      Le marketing lance une campagne : remise éventuelle, segments et catégories ciblés,
+      hausse de la fréquence d'achat (multipliée par la sensibilité promotionnelle de
+      chaque segment, de 0,3 pour les professionnels à 2,2 pour les occasionnels),
+      catégories ciblées surpondérées (× 1,6). Son coût est comptabilisé au premier jour.
+    it: >
+      INSERT dans crm.campaigns. Les commandes attribuées à la campagne portent son
+      identifiant (oms.orders.campaign_id) et l'événement de lancement comme cause.
+    data_produced: ["crm.campaigns (INSERT)", "oms.orders.campaign_id (sur les commandes attribuées)"]
+    depends_on: ["Paramètre campaigns du scénario, ou décision COM « promotion réactive » (manager.decision)"]
+    risks: ["Logistique et approvisionnement non prévenus : la hausse de la demande arrive sur des capacités inchangées", "Remise appliquée à des ventes qui auraient eu lieu sans elle (effet d'aubaine)"]
+    consequences: ["Hausse des commandes dès la première heure", "Files de préparation, ruptures et réclamations dans les jours suivants", "Baisse du prix moyen"]
+    lesson: >
+      La campagne est l'exemple canonique de l'optimisation locale (expérience 1). Pour le
+      marketing, elle réussit si les commandes augmentent, ce qu'elles font dès la
+      première heure. Mais le moteur ne prévient personne : l'approvisionnement ne
+      découvre la hausse qu'à travers sa prévision, qui l'apprend en plusieurs jours, et
+      la logistique la reçoit dans ses files de préparation sans renfort. La remise
+      s'applique en outre à des achats qui auraient eu lieu sans elle : le moteur
+      n'attribue une commande à la hausse qu'avec une probabilité égale à la part de la
+      hausse, ce qui permet d'estimer ce coût d'aubaine. Le vrai bilan d'une campagne se lit donc trois semaines plus tard,
+      en additionnant marge, ruptures, retards, remboursements et départs de clients.
+
+  campaign.ended:
+    step: "Campagne"
+    step_id: mkt.campagne
+    process: P-MKT
+    dept: MKT
+    app: CRM
+    business: >
+      La campagne se termine ; la demande revient à son niveau normal. Ses effets, eux,
+      continuent : commandes en préparation, ruptures, réclamations, prévision gonflée.
+    it: >
+      UPDATE de crm.campaigns (statut terminé). L'événement a pour cause le lancement.
+    data_produced: ["crm.campaigns (UPDATE statut terminé)"]
+    depends_on: ["campaign.started"]
+    risks: ["Prévision encore gonflée par la campagne : surstock après la fin", "Bilan tiré le jour de la fin, avant les effets différés"]
+    consequences: ["Creux post-promotionnel : une part des achats a seulement été avancée (pull_forward, 30 % par défaut depuis 1.2.0)", "Retour progressif de la demande à la normale", "Surstock possible à mesure que les commandes fournisseurs passées pendant la campagne arrivent"]
+    lesson: >
+      La fin d'une campagne est le moment où la boucle de réapprovisionnement se retourne.
+      Pendant la campagne, la prévision a appris une demande plus élevée et les commandes
+      fournisseurs ont suivi, avec leur délai. Elles arrivent maintenant, alors que la
+      demande est retombée : le stock monte au-dessus de sa cible, et les jours de stock
+      se dégradent après coup. C'est l'effet coup de fouet vu de l'aval. Pour l'analyse,
+      la leçon porte sur la fenêtre d'observation : un bilan de campagne arrêté le dernier
+      jour ignore les retards livrés la semaine suivante, les réclamations qui en
+      découlent et le surstock des semaines d'après. Choisir la fenêtre d'un indicateur,
+      c'est choisir quels effets on accepte de voir.
+
+  # -------------------------------------------------------------- RH
+  hr.temp_requested:
+    step: "Demande d'intérim"
+    step_id: rh.demande_interim
+    process: P-RH
+    dept: RH
+    app: ERP
+    business: >
+      Le matin, si la file de préparation d'un entrepôt dépasse un seuil (par défaut une
+      journée de capacité), les RH demandent des intérimaires à l'agence. Ils arriveront
+      après le délai de l'agence (3 jours par défaut). Politique désactivée par défaut.
+    it: >
+      INSERT d'une demande dans erp.hr_temp_contracts (statut demandé) avec la file
+      observée et l'effectif demandé (50 % de l'effectif d'une équipe par défaut).
+    data_produced: ["erp.hr_temp_contracts (INSERT statut demandé)"]
+    depends_on: ["Paramètre temp_staff.enabled", "File de préparation mesurée en début de journée"]
+    risks: ["Une seule demande à la fois par entrepôt", "Le pic est peut-être déjà résorbé quand les renforts arrivent"]
+    consequences: ["hr.temp_arrived après le délai de l'agence"]
+    lesson: >
+      La demande d'intérim est une décision prise sur une mesure d'aujourd'hui pour un
+      effet dans trois jours. C'est la forme la plus simple du délai de réaction
+      (expérience 4) : si le pic de charge dure moins que le délai de l'agence, le renfort
+      arrive quand il n'est plus utile et ne fait qu'ajouter du coût (39 ƒ de l'heure contre
+      28 ƒ pour un salarié) et des erreurs. Si le pic dure, le renfort arrive tard mais
+      sert. La bonne politique dépend donc de la durée typique des pics, qu'il faut
+      connaître avant de fixer le seuil. Dans la réalité, les entreprises réduisent ce
+      délai par des contrats-cadres avec les agences, des viviers d'intérimaires formés,
+      ou des heures supplémentaires, qui sont plus rapides mais plus limitées. Non modélisé
+      : les heures supplémentaires.
+
+  hr.temp_arrived:
+    step: "Arrivée des intérimaires"
+    step_id: rh.arrivee_interim
+    process: P-RH
+    dept: RH
+    app: ERP
+    business: >
+      Les intérimaires prennent leur poste à 6 h. Ils augmentent la capacité de
+      préparation, avec une productivité de 75 % et un taux d'erreur majoré de 50 % pour
+      tout l'entrepôt, pour la durée de la mission (10 jours par défaut).
+    it: >
+      UPDATE de erp.hr_temp_contracts (statut actif, date de début) ; le coût horaire de
+      l'intérim est comptabilisé chaque heure d'ouverture.
+    data_produced: ["erp.hr_temp_contracts (UPDATE statut actif)"]
+    depends_on: ["hr.temp_requested", "Délai de l'agence écoulé"]
+    risks: ["Hausse des erreurs de préparation, donc des réclamations quelques jours plus tard"]
+    consequences: ["Capacité de préparation accrue", "Coût de personnel accru", "hr.temp_ended à la fin de la mission"]
+    lesson: >
+      L'arrivée des renforts montre qu'une capacité n'est pas une quantité homogène. Un
+      intérimaire ne vaut pas un préparateur expérimenté : il connaît mal l'entrepôt et
+      se trompe plus souvent. Le moteur traduit cela par deux paramètres, la productivité
+      réduite et le taux d'erreur majoré, qui transforment un gain de capacité en un
+      compromis. La file de préparation se résorbe, la ponctualité s'améliore, mais une
+      partie des colis contient une erreur, qui reviendra sous forme de réclamation, de
+      retour et de remboursement. Pour juger la décision, il faut donc additionner des
+      effets mesurés par des départements différents et à des dates différentes, ce que
+      permet le journal causal.
+
+  hr.temp_ended:
+    step: "Fin de mission"
+    step_id: rh.fin_interim
+    process: P-RH
+    dept: RH
+    app: ERP
+    business: >
+      La mission d'intérim se termine : la capacité revient à l'effectif permanent, et une
+      nouvelle demande devient possible si la file est encore longue.
+    it: >
+      UPDATE de erp.hr_temp_contracts (statut terminé, date de fin).
+    data_produced: ["erp.hr_temp_contracts (UPDATE statut terminé)"]
+    depends_on: ["hr.temp_arrived", "Durée de mission écoulée"]
+    risks: ["Fin de mission au milieu d'un pic : la file remonte aussitôt"]
+    consequences: ["Retour à la capacité permanente", "Nouvelle demande possible (hr.temp_requested)"]
+    lesson: >
+      La fin de mission rappelle qu'une capacité temporaire crée une dépendance. Si le
+      besoin de renfort est structurel — une demande qui a durablement dépassé la capacité
+      permanente — l'entreprise enchaîne les missions, paie un surcoût horaire permanent
+      et vit avec un taux d'erreur majoré, sans jamais recruter. Observer la succession
+      des événements hr.temp_requested, hr.temp_arrived et hr.temp_ended sur plusieurs
+      mois révèle ce basculement : des missions qui s'enchaînent sans interruption
+      signalent un problème de dimensionnement, pas un pic. C'est un bon exemple de
+      symptôme traité à la place de la cause, un schéma que l'on retrouve dans tous les
+      secteurs (heures supplémentaires chroniques, sous-traitance permanente).
+
+  # ------------------------------------------------------ Exploitation SI
+  incident.started:
+    step: "Incident"
+    step_id: run.incident
+    process: P-RUN
+    dept: DSI
+    app: OMS
+    dept_varies: true
+    business: >
+      Un incident commence. Il peut être technique (application indisponible ou ralentie),
+      opérationnel (capacité d'entrepôt ou de transport réduite, stock bloqué en contrôle
+      qualité), fournisseur (retard, grève portuaire), commercial (pic de demande, campagne
+      lancée sans prévenir, règle de promesse modifiée) ou analytique (biais de prévision). Le département et l'application portés par
+      l'événement sont ceux du propriétaire de l'incident.
+    it: >
+      Ouverture d'un incident dans le journal d'exploitation. Selon son type, le moteur
+      coupe une application (app_down), réduit un débit (app_slow, warehouse_capacity,
+      carrier_capacity), rallonge des délais (supplier_delay), multiplie la demande
+      (demand_spike), modifie la promesse (rule_change) ou biaise la prévision
+      (forecast_bias). Propriétaires : DSI pour les applications, APR pour fournisseurs et
+      prévision, LOG pour entrepôt et transport, COM pour la demande, DG pour les règles.
+    data_produced: ["journal d'exploitation DSI (INSERT incident ouvert, hors applications métier)"]
+    depends_on: ["Paramètre incidents du scénario (incidents strictement simulés)"]
+    risks: ["Effets qui se propagent bien au-delà de la fin de l'incident", "Incident sans cause visible dans les données métier (mode enquête)"]
+    consequences: ["demand.lost (OMS), préparation arrêtée (WMS), shipment.missed_pickup (TMS), réapprovisionnement sauté (ERP), po.delayed (fournisseur), commandes causées par le pic de demande…"]
+    lesson: >
+      Un incident est une perturbation de durée finie dont les effets ne le sont pas. Une
+      panne du WMS de six heures arrête la préparation ; quand le système revient, la file
+      accumulée doit être résorbée avec la même capacité qu'avant, ce qui prend parfois
+      plusieurs jours si l'entrepôt était déjà chargé. La propagation suit les
+      dépendances : préparation, puis coupure transporteur, puis livraisons en retard, puis
+      réclamations, puis départs de clients, chacune avec son délai. Le journal causal
+      permet de remonter de n'importe quel effet jusqu'à l'incident, ce qu'aucun système
+      réel ne fait spontanément : en production, le lien entre une panne de mardi et une
+      hausse des réclamations de vendredi est une hypothèse d'enquêteur. C'est l'objet du
+      laboratoire des incidents et de son mode enquête à cause cachée.
+
+  incident.ended:
+    step: "Rétablissement"
+    step_id: run.retablissement
+    process: P-RUN
+    dept: DSI
+    app: OMS
+    dept_varies: true
+    business: >
+      L'incident prend fin : l'application revient, la capacité est rétablie, le
+      fournisseur reprend ses livraisons. Les files accumulées pendant l'incident
+      commencent à se résorber.
+    it: >
+      Clôture de l'incident dans le journal d'exploitation ; l'événement a pour cause
+      l'ouverture. La durée de l'incident est l'écart entre les deux.
+    data_produced: ["journal d'exploitation DSI (UPDATE incident clos, durée)"]
+    depends_on: ["incident.started"]
+    risks: ["Fin de l'incident confondue avec la fin de ses effets", "Délai de rétablissement (MTTR) mesuré côté système, pas côté métier"]
+    consequences: ["Reprise des traitements ; les effets différés continuent pendant des jours"]
+    lesson: >
+      Pour la DSI, l'incident est clos ; pour l'entreprise, il commence parfois à peine.
+      Cette différence de point de vue est au cœur de l'observabilité moderne : le délai
+      de rétablissement technique (le temps pendant lequel le service est indisponible)
+      n'est pas le délai de rétablissement métier (le temps pendant lequel les indicateurs
+      restent dégradés). Pour mesurer le second, il faut comparer la trajectoire réelle à
+      une trajectoire sans incident, ce que le laboratoire fait exactement en rejouant le
+      même scénario avec les mêmes tirages aléatoires (nombres aléatoires communs), avec et
+      sans l'incident. L'écart entre les deux courbes est le coût réel de la panne.
+
+  # ------------------------------------------------------------- Pilotage
+  manager.decision:
+    step: "Décision de pilotage"
+    step_id: pil.decision
+    process: P-PIL
+    dept: DG
+    app: BI
+    dept_varies: true
+    business: >
+      Chaque semaine, la logistique ajuste son effectif de préparation au volume prévu (plan
+      de charge, actif par défaut depuis 1.2.0). Tous les sept jours aussi, les responsables
+      dont le comportement est activé examinent les
+      indicateurs des sept derniers jours et agissent : la logistique ajuste ses effectifs
+      de préparation (politique « coût » ou « service »), l'approvisionnement son stock
+      de sécurité (« stock » ou « service »), le commerce lance une promotion réactive
+      s'il manque son objectif, la direction générale arbitre entre promesse client et
+      marge. La décision peut s'appliquer avec un retard paramétrable.
+    it: >
+      Lecture des indicateurs dans les tableaux de bord ; les décisions sont tracées dans
+      bi.decision_log avec le jour mesuré, le délai, l'action et la raison. Le département
+      porté par l'événement est celui du décideur (LOG, APR, COM ou DG).
+    data_produced: ["bi.decision_log (INSERT décision, raison, jour mesuré)"]
+    depends_on: ["Indicateurs de la fenêtre de 7 jours (truth/daily)", "Paramètres managers, decision_period_days, decision_delay_days"]
+    risks: ["Décision prise sur des indicateurs retardés : correction qui arrive après le problème", "Objectifs contradictoires : la logistique réduit ses effectifs pendant que la direction les augmente"]
+    consequences: ["Modification des leviers : effectif de préparation par entrepôt, facteur de sécurité z, campagnes réactives"]
+    lesson: >
+      Cet événement fait entrer les humains dans la boucle, avec leurs objectifs. Chaque
+      responsable suit une règle raisonnable pour son propre indicateur ; ensemble, ces
+      règles peuvent produire un résultat que personne n'a voulu. Un responsable
+      logistique jugé sur le coût par colis réduit ses équipes quand le coût monte ; mais
+      le coût monte justement quand le volume baisse, et la réduction arrive au moment où
+      la demande repart. Un responsable des achats jugé sur les jours de stock baisse son
+      stock de sécurité, et reçoit des ruptures. Ajoutez un délai entre la mesure et
+      l'action, et la correction devient oscillation. Seul le plan de charge hebdomadaire
+      de la logistique est actif par défaut depuis 1.2.0 (décisions marquées planned) ; les
+      autres comportements restent à activer, et le mode centralisé ajoute un arbitrage
+      (vetoed) et un délai : expériences 5 et 7.
+
+  # ------------------------------------------------------------ Laboratoire
+  simulation.started:
+    step: "Collecte et journalisation"
+    step_id: data.collecte
+    process: P-DATA
+    dept: DATA
+    app: DWH
+    business: >
+      Début du temps virtuel. Ce n'est pas un événement de l'entreprise mais du
+      laboratoire : il enregistre la version du moteur, la graine et le profil, qui suffisent
+      avec les paramètres à reproduire exactement toute la simulation.
+    it: >
+      Premier événement du journal (identifiant 1, minute 0). L'empreinte des paramètres
+      (fingerprint) identifie le scénario. Le run exporté en garde la trace dans
+      manifest.json.
+    data_produced: ["runs.manifest (version, graine, profil, paramètres, empreinte)", "runs.events (premier événement)"]
+    depends_on: ["company.yaml", "Paramètres du scénario", "ENGINE_VERSION"]
+    risks: ["Comparer deux runs de versions de moteur différentes comme s'ils étaient comparables"]
+    consequences: ["Création de l'entreprise : clients, stock initial, bons de commande déjà en route (po.sent initial)"]
+    lesson: >
+      La reproductibilité est la première propriété d'un laboratoire. Une simulation
+      d'Ostral est une fonction déterministe de quatre choses : la version du moteur,
+      l'entreprise décrite dans company.yaml, les paramètres et la graine. Relancer avec
+      les mêmes quatre éléments produit exactement le même journal, au bit près, ce que
+      vérifie un test automatique. Les tirages aléatoires sont de plus répartis en flux
+      indépendants (demande, opérations, approvisionnement, service, clients, pilotage) :
+      modifier un paramètre logistique ne change pas la demande tirée. Deux scénarios se
+      comparent donc toutes choses égales par ailleurs, ce qui est la condition pour
+      attribuer une différence de résultat à une différence de décision, et non au hasard.
+
+  simulation.branched:
+    step: "Collecte et journalisation"
+    step_id: data.collecte
+    process: P-DATA
+    dept: DATA
+    app: DWH
+    business: >
+      Le laboratoire crée un futur alternatif : une copie exacte de l'état de l'entreprise
+      à un instant, dont certains paramètres sont modifiés pour la suite. Comme
+      simulation.started, c'est un événement du laboratoire.
+    it: >
+      Instantané complet (snapshot) restauré puis modifié ; l'empreinte reçoit le suffixe
+      -br et l'événement porte les changements appliqués.
+    data_produced: ["runs.manifest (parent, changements)", "runs.events (événement de branchement)"]
+    depends_on: ["Instantané de la simulation parente"]
+    risks: ["Oublier que la branche partage tout le passé de la parente : seuls les effets postérieurs au branchement sont comparables"]
+    consequences: ["Deux trajectoires qui divergent à partir du même présent"]
+    lesson: >
+      Le branchement est l'outil qui manque à toute direction réelle : savoir ce qui se
+      serait passé si l'on avait décidé autrement. Dans une entreprise, on ne vit qu'un
+      seul futur, et l'on attribue ses résultats à ses décisions sans pouvoir le vérifier.
+      Le laboratoire, lui, peut figer l'état d'Ostral un lundi matin, avec ses files, ses
+      stocks et ses clients, puis faire vivre deux versions de la semaine qui ne diffèrent
+      que par une décision. L'écart entre les deux est l'effet de la décision, isolé du
+      hasard et du passé. C'est aussi une leçon d'humilité : beaucoup de décisions qu'on
+      croit efficaces ne changent presque rien, et certaines produisent leur effet
+      principal loin de l'endroit où l'on regardait.
+
+  data.distorted:
+    since_engine: "1.3.0"
+    step: "Décision de pilotage"
+    step_id: pil.decision
+    process: P-PIL
+    dept: DSI
+    app: BI
+    business: >
+      Un responsable s'apprête à décider sur un indicateur publié par la plateforme data, et ce
+      chiffre est faux : une définition incohérente, une erreur d'unité, un fichier arrivé en retard.
+    it: >
+      Fiche minimale (A2, autorisation du Lead). Émis seulement si decision_source vaut « observed »
+      et qu'un incident de données est actif ; porte le KPI, sa valeur vraie, la valeur publiée et
+      l'incident. La décision qui suit (manager.decision) a cet événement pour cause.
+    data_produced: ["bi.decision_log (valeur vraie, valeur publiée, incident)"]
+    depends_on: ["Paramètres decision_source et data_incidents (moteur 1.3.0)"]
+    risks: ["Décider sur un chiffre réconcilié mais faux"]
+    consequences: ["Une décision de pilotage prise, ou évitée, à cause du chiffre faux"]
+    lesson: >
+      Une erreur de données ne reste pas dans la plateforme : elle passe par une décision et
+      revient dans l'entreprise sous forme de file, de retard ou de clients perdus. Le cas le plus
+      instructif est celui où le chiffre faux est flatteur : une ponctualité qui compte comme « à
+      l'heure » les livraisons d'un jour en retard ne déclenche aucune alerte, personne ne la
+      conteste, et la direction renonce au renfort qu'elle aurait décidé. Le contrôle de
+      réconciliation peut être vert, car la plateforme reproduit fidèlement une définition erronée.
+      Pour remonter la chaîne, il faut comparer la valeur publiée à une seconde mesure
+      indépendante, par exemple les réclamations pour retard, et dater l'écart : le jour où les
+      deux mesures divergent désigne l'incident de données, pas un changement de l'entreprise.
+
+  scenario.intervention:
+    since_engine: "1.1.0"
+    step: "Décision de pilotage"
+    step_id: pil.decision
+    process: P-PIL
+    dept: DG
+    app: BI
+    dept_varies: true
+    business: >
+      Une décision programmée à l'avance dans le scénario s'applique un jour donné :
+      renfort d'un entrepôt, changement de stock de sécurité, nouvelle règle de promesse.
+      C'est la décision d'un responsable, datée et explicite, par opposition aux
+      comportements réactifs du paramètre managers.
+    it: >
+      Le laboratoire modifie les paramètres de la simulation en début de journée ;
+      l'événement porte l'étiquette de l'intervention et les changements appliqués. Le
+      département est celui déclaré dans l'intervention (direction générale par défaut).
+    data_produced: ["bi.decision_log (INSERT intervention, changements)", "runs.manifest (paramètres interventions)"]
+    depends_on: ["Paramètre interventions du scénario (moteur 1.1.0 et suivants)"]
+    risks: ["Juger l'intervention sur les jours qui suivent immédiatement, avant que les files et les stocks n'aient réagi"]
+    consequences: ["Nouvelles capacités ou nouvelles règles à partir du jour de l'intervention"]
+    lesson: >
+      L'intervention programmée est l'expérience contrôlée appliquée à l'entreprise.
+      Dans la réalité, une décision de direction — ouvrir une équipe de nuit, relever le
+      stock de sécurité — s'applique au milieu d'un flux d'autres changements, et son
+      effet se confond avec la saisonnalité, les campagnes et le hasard. Le laboratoire
+      isole cet effet en rejouant le même scénario, avec les mêmes tirages, avec et sans
+      l'intervention. Deux précautions de lecture s'imposent. D'abord, une intervention
+      n'agit pas sur l'état hérité : un renfort de préparation résorbe la file accumulée
+      en plusieurs jours, il ne la fait pas disparaître. Ensuite, elle peut déplacer le
+      goulot plutôt que le supprimer, vers la réception, le transporteur ou la promesse.
+      Il faut donc la juger sur une fenêtre assez longue et sur les indicateurs de
+      plusieurs départements.
+
+# ===========================================================================
+# 6. PARCOURS « LA VIE DE… » (cycle 2)
+# Une entrée par type d'entité suivie. Schéma proposé à A4 dans docs/demandes/A4.md.
+#   entity   : forme de l'identifiant d'une instance ({sku}, {warehouse}/{sku}…)
+#   pick     : comment choisir une instance intéressante dans un run
+#   find     : règles pour retrouver les événements d'une instance dans truth/events
+#              match = entity_id | data.<clé> (égalité) | data.<clé>[] (appartenance à une liste)
+#                      | descendants (événements dont la chaîne cause_id remonte à un événement trouvé)
+#                      | ancestors (événements situés sur la chaîne cause_id en amont d'un événement trouvé)
+#              value = partie de l'identifiant comparée ({id} par défaut)
+#   tables   : tables de vérité utiles (truth/*.parquet) et colonne de jointure
+#   stages   : étapes typiques, reliées aux fiches event_types
+# ===========================================================================
+journeys:
+  product:
+    title: "La vie d'un produit"
+    entity: "{sku}"
+    example: "JAR-001 (Tuyau Flanelle, jardin, classe A, Verdane Jardin) : en rupture à Brévine du 10 au 14 mars 2026 (run ref-30j, moteur 1.3.0)"
+    pick: "Un article de classe A d'une catégorie saisonnière (jardin ou plein air) sur 90 jours, ou un article qui apparaît dans order.backordered.missing ou demand.lost.skus."
+    find:
+      - {event_types: [stock.received], match: data.sku}
+      - {event_types: [order.backordered], match: "data.missing[]"}
+      - {event_types: [demand.lost], match: "data.skus[]"}
+      - {event_types: [return.requested, return.received], match: data.sku}
+    tables: ["truth/products (sku)", "truth/order_lines (sku) → truth/orders (order_id)", "truth/po_lines (sku) → truth/purchase_orders (po_id)", "truth/stock_movements (sku)"]
+    stages:
+      - {id: referencement, name: "Référencement et assortiment", dept: APR, app: ERP, event_types: [], question: "Dans quels entrepôts l'article est-il référencé ? Une classe C absente du dépôt urbain envoie tout panier qui la contient vers Brévine."}
+      - {id: prevision, name: "Prévision et décision d'achat", dept: APR, app: ERP, event_types: [replenishment.decided, po.sent], question: "La prévision suit-elle la saison ou court-elle derrière ?"}
+      - {id: arrivee, name: "Arrivée et mise en stock", dept: LOG, app: WMS, event_types: [po.arrived, stock.received], question: "Combien de temps entre l'arrivée au quai et la disponibilité ?"}
+      - {id: vente, name: "Vente et réservation", dept: COM, app: OMS, event_types: [order.created, order.allocated], question: "Avec quels autres articles est-il acheté ? Ces associations décident de l'entrepôt qui le sert."}
+      - {id: rupture, name: "Rupture éventuelle", dept: LOG, app: WMS, event_types: [order.backordered, demand.lost, order.cancelled], question: "La rupture a-t-elle été vue (attente) ou invisible (vente perdue sur le site) ?"}
+      - {id: sortie, name: "Expédition", dept: LOG, app: TMS, event_types: [order.shipped], question: "Quel poids, quel coût de transport, quelle marge nette par unité ?"}
+      - {id: retour, name: "Retour", dept: SAV, app: WMS, event_types: [return.requested, return.received], question: "Revient-il plus souvent que les autres, et pourquoi ?"}
+    departments: [APR, COM, LOG, SAV]
+    apps: [ERP, OMS, WMS, TMS]
+    questions:
+      - "Quel est son stock en jours, et combien de ce stock est de la sécurité plutôt que du cycle ?"
+      - "Sa marge brute couvre-t-elle son coût de transport (poids) et ses retours ?"
+      - "Qui décide de sa présence dans chaque entrepôt, et sur quel critère ?"
+      - "Sa demande observée est-elle sa demande réelle (ventes perdues en rupture) ?"
+    pitfalls:
+      - "Mesurer la demande par les ventes : en rupture, la demande grand public perdue n'apparaît pas dans les commandes (demande censurée)."
+      - "Juger l'article isolément : il est vendu dans des paniers ; sa rupture bloque aussi les autres lignes (affectation tout-ou-rien)."
+      - "Confondre marge brute et contribution : un article lourd et bon marché peut perdre de l'argent à chaque expédition."
+    lesson: >
+      Suivre un produit, c'est traverser l'entreprise dans le sens inverse de la commande.
+      L'article naît d'une décision d'assortiment (où le référencer), vit au rythme d'une
+      prévision qui apprend avec retard, arrive par paquets dont la taille dépend du
+      fournisseur, attend sur un quai, puis part dans des paniers qu'il ne choisit pas. Son
+      destin est fait de couplages. Couplage avec les autres articles : un pot en grès
+      manquant immobilise un grille-pain disponible dans la même commande, et un article
+      peu vendu absent du dépôt urbain fait partir toute la commande de l'entrepôt central.
+      Couplage avec la saison : une prévision par lissage exponentiel sous-estime pendant la
+      montée et surestime après le pic, d'où des ruptures en avril et du surstock en juin
+      sur le plein air. Couplage avec la logistique : le poids décide du coût de transport
+      et donc de la marge réelle. Enfin, le produit enseigne la demande censurée : quand il
+      est indisponible, une partie des clients renonce sans laisser de commande, et la
+      prévision, qui n'apprend que des ventes, conclut que la demande a baissé. Elle commande
+      moins, ce qui prolonge la rupture : une boucle qui s'auto-entretient et qu'aucune
+      moyenne ne montre.
+    elsewhere: {sector: "Pharmacie hospitalière", text: "Un médicament en rupture n'est pas « moins demandé » : les prescriptions sont reportées ou substituées. Lire la consommation comme une demande conduit à réduire les commandes au pire moment, exactement comme la prévision d'Ostral face à la demande censurée."}
+
+  supplier:
+    title: "La vie d'un fournisseur"
+    entity: "{supplier}"
+    example: "SUP-KES (Kestrel Outdoor, import maritime, délai 10 j, CV 0,4, fiabilité 0,82)"
+    pick: "Le fournisseur le moins fiable (SUP-KES) ou le plus lointain (SUP-NOR), sur au moins 60 jours pour couvrir plusieurs cycles de commande."
+    find:
+      - {event_types: [replenishment.decided, po.sent], match: data.supplier}
+      - {event_types: [po.delayed, po.arrived], match: descendants, note: "descendants des po.sent du fournisseur (même entity_id de bon)"}
+      - {event_types: [stock.received], match: descendants}
+      - {event_types: [incident.started, incident.ended], match: data.target}
+    tables: ["truth/purchase_orders (supplier_id)", "truth/po_lines (po_id)", "truth/products (supplier_id)"]
+    stages:
+      - {id: decision, name: "Décision de commande", dept: APR, app: ERP, event_types: [replenishment.decided], question: "Tous les combien commande-t-on, et pour quelle couverture ?"}
+      - {id: emission, name: "Bon de commande et date confirmée", dept: APR, app: ERP, event_types: [po.sent], question: "La date confirmée tient-elle compte de la capacité du fournisseur ?"}
+      - {id: aleas, name: "Retards annoncés", dept: APR, app: ERP, event_types: [po.delayed], question: "Le retard est-il connu avant l'arrivée ? Qui en est informé ?"}
+      - {id: arrivee, name: "Arrivée au quai", dept: LOG, app: WMS, event_types: [po.arrived], question: "À l'heure par rapport à la date confirmée, ou en retard de combien de jours ?"}
+      - {id: reception, name: "Réception ligne à ligne", dept: LOG, app: WMS, event_types: [stock.received], question: "Combien de temps pour ranger un bon de ce fournisseur ?"}
+      - {id: effets, name: "Effets en aval", dept: LOG, app: WMS, event_types: [order.allocated, order.backordered], question: "Quelles commandes ses retards ont-ils bloquées ou débloquées ?"}
+    departments: [APR, LOG, COM]
+    apps: [ERP, WMS]
+    questions:
+      - "Quel est son taux de ponctualité mesuré sur la date confirmée, et comment évolue-t-il ?"
+      - "Sa variabilité de délai coûte combien de jours de stock de sécurité ?"
+      - "Ses arrivées sont-elles régulières ou par paquets qui saturent le quai ?"
+      - "Ses commandes oscillent-elles plus que la demande finale de ses articles (coup de fouet) ?"
+    pitfalls:
+      - "Mesurer la ponctualité sur une date attendue que l'acheteur a mise à jour : le retard disparaît."
+      - "Juger un fournisseur sur son délai moyen : c'est la variabilité qui coûte du stock."
+      - "Attribuer au fournisseur un retard de réception dû au quai saturé d'Ostral."
+    lesson: >
+      Un fournisseur est une boîte noire qui répond avec retard à des signaux déjà en retard.
+      Ostral lui envoie des commandes calculées sur une prévision lissée, à une fréquence
+      fixée (toutes les semaines pour les importateurs), et il répond après un délai
+      aléatoire, asymétrique, parfois allongé par sa propre capacité. Du point de vue
+      systémique, c'est le maillon où l'effet coup de fouet devient visible : comparez la
+      série des unités commandées à ce fournisseur et celle des unités vendues de ses
+      articles, et vous verrez la première osciller davantage que la seconde. Trois causes se
+      cumulent : la revue périodique (on commande par paquets), la correction d'écart (on
+      rattrape le retard d'hier en plus de la demande de demain), et la variabilité du délai
+      (qu'on couvre par du stock de sécurité qui gonfle chaque commande après un retard). Du
+      point de vue des données, le fournisseur enseigne la différence entre date confirmée,
+      date attendue mise à jour et date réelle : trois dates pour un même bon, et trois
+      indicateurs de ponctualité différents selon celle que l'on retient. La gouvernance
+      consiste à décider laquelle fait foi, et à l'historiser.
+    elsewhere: {sector: "Construction automobile", text: "Un équipementier de rang 2 voit des commandes bien plus volatiles que les ventes de voitures : chaque rang ajoute sa revue périodique et sa couverture de sécurité. La réponse du secteur — partager la demande finale plutôt que les commandes — est exactement ce qui manque entre Ostral et Kestrel."}
+
+  stockout:
+    title: "La vie d'une rupture"
+    entity: "{warehouse}/{sku}"
+    example: "W-BRV/JAR-001 du 10 au 14 mars 2026 (run ref-30j, moteur 1.3.0) : 135 commandes en attente ; le bon BC-000149 de Verdane, attendu le 10, arrive le 14 et sa réception en débloque 85"
+    pick: "Un couple entrepôt/article apparaissant dans plusieurs order.backordered.missing d'affilée ; sinon provoquer une rupture (incident supplier_delay, campagne sur la catégorie, demand_multiplier)."
+    find:
+      - {event_types: [order.backordered], match: "data.missing[]", value: "{sku}", note: "et data.warehouse = {warehouse}"}
+      - {event_types: [demand.lost], match: "data.skus[]", value: "{sku}"}
+      - {event_types: [stock.received], match: entity_id}
+      - {event_types: [order.allocated, order.cancelled], match: descendants}
+    tables: ["truth/stock_movements (warehouse_id, sku)", "truth/orders (backordered_at)", "truth/daily (stockout_skus)"]
+    stages:
+      - {id: origine, name: "Origine", dept: APR, app: ERP, event_types: [replenishment.decided, po.delayed, incident.started], question: "La rupture vient-elle d'une prévision trop basse, d'un retard fournisseur, d'un pic de demande ou d'un quai saturé ?"}
+      - {id: apparition, name: "Apparition", dept: LOG, app: WMS, event_types: [order.backordered, demand.lost], question: "Premier client touché : quand, sur quel canal ? La rupture est-elle visible (attente) ou invisible (renoncement) ?"}
+      - {id: propagation, name: "Propagation", dept: COM, app: OMS, event_types: [order.cancelled, order.delivered], question: "Combien de commandes attendent, combien annulent, combien seront en retard ?"}
+      - {id: resorption, name: "Résorption", dept: LOG, app: WMS, event_types: [po.arrived, stock.received, order.allocated], question: "Quelle réception débloque quelles commandes, et dans quel ordre ?"}
+      - {id: sequelles, name: "Séquelles", dept: SAV, app: HDK, event_types: [ticket.opened, customer.churned], question: "Quels clients sont partis ? La prévision a-t-elle appris une demande fausse ?"}
+    departments: [APR, LOG, COM, SAV, MKT]
+    apps: [ERP, WMS, OMS, HDK, CRM]
+    questions:
+      - "Était-elle prévisible, et par qui ? (un po.delayed émis plusieurs jours avant ?)"
+      - "Quelle part de la demande a été perdue sans trace ?"
+      - "Après la résorption, le stock revient-il à la normale ou déborde-t-il (commandes de rattrapage) ?"
+    pitfalls:
+      - "Compter les ruptures par les commandes en attente seulement : les ventes perdues du site n'en sont pas."
+      - "Croire que la rupture finit à la réception : les retards, réclamations et départs suivent pendant des semaines."
+      - "Chercher un coupable : la cause est souvent la rencontre de deux règles raisonnables."
+    lesson: >
+      Une rupture est un événement étendu dans le temps, avec une naissance, une propagation et
+      des séquelles, pas un état ponctuel. Sa naissance se situe presque toujours plusieurs
+      jours avant son apparition : un retard fournisseur annoncé, une prévision qui n'a pas vu
+      la montée saisonnière, un quai trop lent, une campagne lancée sans prévenir. Son
+      apparition prend deux formes très différentes pour les données. Pour les professionnels,
+      la commande attend : la rupture est visible, mesurable, et elle alimente la prévision.
+      Pour le grand public, l'article affiché indisponible fait renoncer une partie des
+      clients : la rupture est invisible dans les ventes, et la prévision apprend une demande
+      trop basse. Sa propagation suit l'affectation tout-ou-rien : chaque commande bloquée
+      immobilise aussi ses autres articles. Sa résorption n'est pas un retour à la normale :
+      les commandes passées pendant la rupture pour rattraper le retard arrivent ensemble et
+      peuvent créer du surstock, tandis que les clients mécontents continuent de partir. La
+      leçon transférable est celle du délai : l'action corrective la plus efficace se situe à
+      la naissance, là où personne ne regarde encore.
+    elsewhere: {sector: "Énergie", text: "Une tension sur un réseau électrique se prépare des jours à l'avance (maintenance, météo, stock hydraulique) et laisse des séquelles (prix, délestages reportés). Les gestionnaires de réseau pilotent sur les signaux de naissance, pas sur la coupure."}
+
+  claim:
+    title: "La vie d'une réclamation"
+    entity: "{ticket}"
+    example: "TKT-000523 (run ref-30j, moteur 1.3.0) : retard de CMD-0012867, pénalité contractuelle de 23,65 ƒ puis geste commercial de 78,83 ƒ"
+    pick: "Un ticket dont la chaîne causale remonte au-delà de la livraison (attente de stock ou erreur de préparation) ; ou un ticket rouvert (data.reopened)."
+    find:
+      - {event_types: [ticket.opened, ticket.answered, ticket.resolved], match: entity_id}
+      - {event_types: [return.requested, return.received, refund.issued, customer.churned], match: descendants}
+      - {event_types: [order.delivered, order.picked, order.backordered], match: ancestors, note: "chaîne causale en amont du ticket (commande de data.order)"}
+    tables: ["truth/tickets (ticket_id, order_id)", "truth/orders (order_id)", "truth/customers (customer_id)"]
+    stages:
+      - {id: cause, name: "Défaut d'origine", dept: LOG, app: WMS, event_types: [order.picked, order.backordered, order.delivered], question: "Où le défaut est-il né : préparation, stock, transport ?"}
+      - {id: ouverture, name: "Ouverture", dept: SAV, app: HDK, event_types: [ticket.opened], question: "Combien de temps après la livraison, et avec quel motif saisi ?"}
+      - {id: reponse, name: "Réponse", dept: SAV, app: HDK, event_types: [ticket.answered], question: "Temps d'attente : combien vient de la nuit et du dimanche, combien de la file ?"}
+      - {id: reparation, name: "Réparation", dept: SAV, app: ERP, event_types: [ticket.resolved, refund.issued, return.requested], question: "Geste, remboursement, retour : combien coûte la réparation, et à quel budget ?"}
+      - {id: retour, name: "Retour physique", dept: LOG, app: WMS, event_types: [return.received], question: "Le retour passe par quel quai, en concurrence avec quoi ?"}
+      - {id: client, name: "Devenir du client", dept: MKT, app: CRM, event_types: [customer.churned], question: "Le client est-il resté ? A-t-il recommandé ?"}
+    departments: [LOG, SAV, MKT, COM]
+    apps: [WMS, TMS, HDK, ERP, CRM]
+    questions:
+      - "Le motif saisi correspond-il à la cause réelle remontée par le journal ?"
+      - "Quel département a causé le coût, lequel l'a payé ?"
+      - "La réponse rapide a-t-elle sauvé le client, ou la réclamation l'avait-elle déjà perdu ?"
+    pitfalls:
+      - "Juger le service client au nombre de tickets clos : la clôture n'est pas la satisfaction."
+      - "Imputer le coût au service client parce qu'il saisit l'avoir."
+      - "Analyser les réclamations du jour : elles décrivent les défauts de la semaine précédente."
+    lesson: >
+      Une réclamation est un signal retardé et déformé d'un défaut né ailleurs. Retardé, parce
+      qu'entre l'erreur de préparation et le ticket il y a le transport, la découverte par le
+      client et sa décision d'écrire : plusieurs jours. Déformé, parce que le motif est choisi
+      par un conseiller dans une liste et qu'un seul motif est retenu quand plusieurs défauts
+      se cumulent. Suivre une réclamation apprend donc à remonter la chaîne causale jusqu'à son
+      origine, puis à la redescendre jusqu'à ses conséquences : la réparation (geste,
+      remboursement, retour qui repasse par le quai), puis le comportement du client. C'est là
+      que se trouve la leçon systémique principale : le département qui cause le défaut
+      (logistique, approvisionnement, promesse commerciale) n'est pas celui qui en paie la
+      réparation (service client, finance), ni celui qui en subit la conséquence la plus
+      lourde (marketing, qui perd le client). Sans un journal qui relie les trois, chaque
+      département optimise sa part : la logistique sa productivité, le service client son
+      délai de réponse, le marketing son coût d'acquisition. Personne n'optimise le client.
+    elsewhere: {sector: "Logiciel en ligne", text: "Un ticket de support sur un bogue arrive des jours après le déploiement fautif, classé par un agent, et l'équipe qui a livré le code n'en voit ni le coût ni les résiliations. Les entreprises qui relient ticket, version et attrition corrigent d'abord ce qui fait partir les clients."}
+
+  campaign:
+    title: "La vie d'une campagne"
+    entity: "{campaign}"
+    example: "Une campagne paramétrée (campaigns[]) ou une « Promotion réactive » décidée par le commerce (PROMO-AUTO-…)"
+    pick: "Une campagne ciblant une catégorie saisonnière, observée au moins trois semaines après sa fin ; comparer avec le même run sans la campagne (nombres aléatoires communs)."
+    find:
+      - {event_types: [campaign.started, campaign.ended], match: entity_id}
+      - {event_types: [order.created], match: data.campaign}
+      - {event_types: [manager.decision], match: ancestors, note: "pour une promotion réactive : la décision COM qui cause campaign.started"}
+      - {event_types: [order.backordered, order.delivered, ticket.opened, customer.acquired], match: descendants}
+    tables: ["truth/orders (campaign_id)", "truth/daily (marketing, revenue, campaigns_active)"]
+    stages:
+      - {id: decision, name: "Décision", dept: MKT, app: CRM, event_types: [manager.decision, campaign.started], question: "Qui l'a décidée, sur quel indicateur, et qui a été prévenu ?"}
+      - {id: demande, name: "Hausse de la demande", dept: COM, app: OMS, event_types: [order.created, customer.acquired], question: "Quelle part des commandes est vraiment additionnelle, quelle part est de l'aubaine ou de l'achat avancé ?"}
+      - {id: charge, name: "Charge opérationnelle", dept: LOG, app: WMS, event_types: [order.backordered, order.picked, order.shipped], question: "Files, ruptures, coupures manquées : où la hausse a-t-elle buté ?"}
+      - {id: fin, name: "Fin et creux", dept: MKT, app: CRM, event_types: [campaign.ended], question: "Y a-t-il un creux après la fin (achats avancés) ?"}
+      - {id: sequelles, name: "Séquelles", dept: SAV, app: HDK, event_types: [order.delivered, ticket.opened, refund.issued, customer.churned], question: "Retards, réclamations, pénalités, départs : que reste-t-il trois semaines après ?"}
+      - {id: stock, name: "Surstock", dept: APR, app: ERP, event_types: [replenishment.decided, stock.received], question: "La prévision gonflée par la campagne a-t-elle fait commander trop ?"}
+    departments: [MKT, COM, LOG, APR, SAV]
+    apps: [CRM, OMS, WMS, ERP, HDK]
+    questions:
+      - "Quel est son bilan complet : marge additionnelle − remises sur ventes non additionnelles − coûts de campagne − retards, remboursements et départs ?"
+      - "Sur quelle fenêtre faut-il la juger ?"
+      - "Qu'aurait-il fallu prévenir, et qui ?"
+    pitfalls:
+      - "Juger la campagne sur le chiffre d'affaires pendant la campagne."
+      - "Oublier le creux post-promotionnel (achats avancés) et le surstock des semaines suivantes."
+      - "Comparer à la semaine précédente au lieu d'un scénario sans campagne."
+    lesson: >
+      Une campagne est l'intervention la plus visible d'une entreprise et la plus mal mesurée.
+      Pendant qu'elle dure, tout est positif pour le département qui l'a lancée : plus de
+      commandes, plus de clients. Les coûts arrivent ailleurs et plus tard. La remise
+      s'applique à toutes les commandes éligibles, y compris celles qui auraient eu lieu sans
+      elle. Une partie des achats est seulement avancée, et manquera la semaine suivante. La
+      hausse de la demande arrive dans des entrepôts dont la capacité a été planifiée sur la
+      semaine précédente, et chez un approvisionnement dont la prévision ne l'apprendra qu'en
+      plusieurs jours : files, coupures manquées, ruptures. Les retards produisent des
+      réclamations, des pénalités professionnelles et des départs de clients, pendant que les
+      commandes fournisseurs gonflées par la prévision arrivent après la fin de la campagne et
+      remplissent les entrepôts. Le laboratoire permet ce que l'entreprise réelle ne peut pas
+      faire : rejouer exactement le même mois sans la campagne, avec les mêmes clients et les
+      mêmes tirages, et mesurer la différence sur une fenêtre assez longue pour voir les
+      séquelles. La leçon transférable : un effet ne se mesure que par rapport à un
+      contrefactuel, sur une fenêtre qui contient ses conséquences.
+    elsewhere: {sector: "Santé publique", text: "Une campagne de dépistage augmente d'abord les diagnostics, donc la charge des services et les délais de prise en charge ; ses bénéfices apparaissent des années plus tard. Juger la campagne sur les premières semaines conduirait à l'arrêter."}
+
+  kpi:
+    title: "La vie d'un indicateur"
+    entity: "{kpi}"
+    example: "otd_rate (ponctualité) : part des commandes livrées un jour donné qui l'ont été au plus tard à la date promise"
+    pick: "Un indicateur suivi par la direction (otd_rate, fill_rate, op_margin, stock_days) un jour où il change nettement ; utiliser GET /api/platform/{run}/kpi/{kpi}/trace?day=… (A3)."
+    find:
+      - {event_types: [order.delivered], match: descendants, note: "pour otd_rate ; chaque indicateur a ses événements sources, listés par la traçabilité de la plateforme (event_ids)"}
+    tables: ["truth/daily (colonne de l'indicateur, vérité du moteur)", "warehouse DuckDB de la plateforme (couches brut → standardisé → faits → indicateurs)"]
+    stages:
+      - {id: evenement, name: "Événements", dept: LOG, app: TMS, event_types: [order.delivered], question: "Quels faits réels l'indicateur est-il censé résumer ?"}
+      - {id: source, name: "Systèmes sources", dept: DSI, app: TMS, event_types: [], question: "Quel système a enregistré ces faits, quand, avec quels défauts (fichier J+1, statut écrasé) ?"}
+      - {id: ingestion, name: "Ingestion et stockage brut", dept: DATA, app: DWH, event_types: [], question: "Tout est-il arrivé ? Doublons, retards, lignes rejetées ?"}
+      - {id: transformation, name: "Standardisation et faits", dept: DATA, app: DWH, event_types: [], question: "Quelles règles (fuseau, dédoublonnage, jointures) ont transformé la donnée ?"}
+      - {id: calcul, name: "Calcul", dept: DATA, app: BI, event_types: [], question: "Quelle définition exacte : numérateur, dénominateur, date de rattachement, exclusions ?"}
+      - {id: decision, name: "Lecture et décision", dept: DG, app: BI, event_types: [manager.decision], question: "Qui le lit, quand, et quelle décision déclenche-t-il ?"}
+    departments: [LOG, DSI, DATA, DG]
+    apps: [TMS, DWH, BI]
+    questions:
+      - "La valeur publiée est-elle égale à la vérité du moteur ? Sinon, d'où vient l'écart ?"
+      - "La valeur d'hier changera-t-elle demain (données tardives) ?"
+      - "Qui possède la définition, et qui possède le processus qui produit le chiffre ?"
+      - "L'indicateur est-il devenu une cible pour quelqu'un ?"
+    pitfalls:
+      - "Confondre la date de l'événement et la date de rattachement de l'indicateur (une livraison comptée le jour où le fichier arrive)."
+      - "Un dénominateur qui exclut les cas gênants (commandes encore en attente absentes de la ponctualité)."
+      - "Comparer deux valeurs calculées avec des définitions différentes selon les départements."
+    lesson: >
+      Un indicateur est un produit fabriqué, avec une chaîne d'approvisionnement aussi longue
+      que celle d'un pot en grès. Sa matière première est faite d'événements réels ; ils sont
+      enregistrés par des systèmes qui ne les voient pas tous, pas tout de suite, et pas
+      toujours correctement ; ils sont collectés, historisés, nettoyés, joints ; puis une
+      définition choisit un numérateur, un dénominateur et une date de rattachement. À chaque
+      étape, une décision humaine change la valeur. La ponctualité d'Ostral en est l'exemple
+      type : calculée sur les commandes livrées, elle ignore les commandes encore bloquées ;
+      calculée le matin sur la veille, elle ignore les livraisons dont le fichier transporteur
+      n'est pas arrivé ; calculée par la logistique, elle exclut peut-être les échecs de
+      livraison imputables au client. Le laboratoire offre un luxe rare : la vérité du moteur,
+      à laquelle comparer l'indicateur reconstruit par la plateforme. Suivre la vie d'un
+      indicateur, c'est apprendre à demander, devant tout chiffre présenté à une direction :
+      d'où vient-il, qu'exclut-il, quand sera-t-il définitif, et qui a intérêt à ce qu'il
+      monte ? C'est aussi comprendre la loi de Goodhart : dès qu'il devient une cible, ceux
+      qui le produisent apprennent à agir sur la définition plutôt que sur la réalité.
+    elsewhere: {sector: "Éducation", text: "Le taux de réussite d'un établissement dépend de qui se présente à l'examen : réorienter les élèves fragiles l'améliore sans qu'aucun élève n'apprenne davantage. Remonter la chaîne de fabrication du chiffre est la seule défense."}

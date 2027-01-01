@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le laboratoire d&#x27;expériences — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 15 — Le laboratoire d&#x27;expériences</p>
+  <h1>Le laboratoire d&#x27;expériences</h1>
+  <p class="doc-chapo">Onze expériences sur Ostral : une question, votre prédiction, des simulations répliquées, et ce qui s&#x27;est réellement produit.</p>
+  <ul class="doc-meta"><li>Moteur 1.3.0</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<main class="doc-body">
+  <section>
+    <h2>Comment lire une expérience</h2>
+    <p>Chaque expérience compare plusieurs futurs de la même entreprise. Chaque futur est simulé plusieurs fois
+    (graines 42 à 46) avec les <strong>mêmes nombres aléatoires</strong> : la différence entre deux futurs vient de la
+    décision comparée, pas du hasard. Un écart n'est déclaré que si son intervalle de confiance à 95 % exclut zéro.</p>
+    <p>Les textes « ce qui s'est produit » sont <strong>calculés</strong> à partir des résultats : si le phénomène
+    n'apparaît pas, la page le dit, et propose une explication à vérifier.</p>
+  </section>
+  <ol class="collections" start="0"><li class="collection"><span class="num">00</span><div>
+<h3><a href="demande-capacite.html">Demande +30 %, puis capacité modifiée</a></h3><p class="question">La demande augmente de 30 %. Sans rien changer d&#x27;autre, que devient le résultat opérationnel (comptable) sur la période ?</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/demande-capacite">dans l'application</a></small></p></div></li><li class="collection"><span class="num">01</span><div>
+<h3><a href="optimisation-locale.html">L&#x27;optimisation locale</a></h3><p class="question">La logistique doit baisser son coût par colis de 5 %. Sur la période, le résultat de l&#x27;entreprise :</p>
+<p><small>Phénomène observé dans la simulation de référence.
+ · <a class="vers-app" href="../../index.html#/laboratoire/optimisation-locale">dans l'application</a></small></p></div></li><li class="collection"><span class="num">02</span><div>
+<h3><a href="goulot.html">Le goulot qui se déplace</a></h3><p class="question">La demande a augmenté de 35 % et la préparation est saturée. On renforce la préparation de 45 %. De combien la ponctualité remonte-t-elle ?</p>
+<p><small>Phénomène observé dans la simulation de référence.
+ · <a class="vers-app" href="../../index.html#/laboratoire/goulot">dans l'application</a></small></p></div></li><li class="collection"><span class="num">03</span><div>
+<h3><a href="coup-de-fouet.html">L&#x27;effet coup de fouet</a></h3><p class="question">La demande des clients ne change pas. L&#x27;acheteur rend seulement sa prévision plus réactive (α = 0.6). La variabilité hebdomadaire des commandes aux fournisseurs :</p>
+<p><small>Phénomène observé dans la simulation de référence.
+ · <a class="vers-app" href="../../index.html#/laboratoire/coup-de-fouet">dans l'application</a></small></p></div></li><li class="collection"><span class="num">04</span><div>
+<h3><a href="delais.html">Les délais de réaction</a></h3><p class="question">Le responsable logistique décide avec 14 jours de retard au lieu de 0. L&#x27;amplitude de ses ajustements d&#x27;effectif (écart entre le plus haut et le plus bas) :</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/delais">dans l'application</a></small></p></div></li><li class="collection"><span class="num">05</span><div>
+<h3><a href="indicateurs-cibles.html">Les indicateurs devenus cibles</a></h3><p class="question">La logistique est jugée sur le taux de livraisons à l&#x27;heure (cible 97 %). Le retard total subi par les clients (jours de retard par commande livrée) :</p>
+<p><small>Phénomène observé dans la simulation de référence.
+ · <a class="vers-app" href="../../index.html#/laboratoire/indicateurs-cibles">dans l'application</a></small></p></div></li><li class="collection"><span class="num">06</span><div>
+<h3><a href="resilience.html">Résilience : optimisé ou avec marges</a></h3><p class="question">En période calme, la version optimisée gagne-t-elle plus d&#x27;argent que la version avec 20 % de marge de capacité ?</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/resilience">dans l'application</a></small></p></div></li><li class="collection"><span class="num">07</span><div>
+<h3><a href="centralisation.html">Centraliser ou décentraliser les décisions</a></h3><p class="question">Les départements ont des objectifs locaux (coût, stock, chiffre d&#x27;affaires). Centraliser les décisions (délai 3 j) change le résultat de :</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/centralisation">dans l'application</a></small></p></div></li><li class="collection"><span class="num">08</span><div>
+<h3><a href="second-ordre.html">Les effets de second ordre</a></h3><p class="question">Une promotion de −15 % pour tous fait bondir les commandes. Sur l&#x27;ensemble de la période, le résultat opérationnel :</p>
+<p><small>Phénomène observé dans la simulation de référence.
+ · <a class="vers-app" href="../../index.html#/laboratoire/second-ordre">dans l'application</a></small></p></div></li><li class="collection"><span class="num">09</span><div>
+<h3><a href="boucle.html">La boucle qui se referme</a></h3><p class="question">La préparation perd 30 % de capacité pendant 3 semaines, puis tout est rétabli. Deux à six semaines après le rétablissement, les commandes :</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/boucle">dans l'application</a></small></p></div></li><li class="collection"><span class="num">10</span><div>
+<h3><a href="donnee-fausse.html">Décider sur une donnée fausse</a></h3><p class="question">La ponctualité publiée devient meilleure que la réalité à partir du jour 21. La ponctualité réelle, elle :</p>
+<p><small>Phénomène attendu non observé ou partiel : lire la page.
+ · <a class="vers-app" href="../../index.html#/laboratoire/donnee-fausse">dans l'application</a></small></p></div></li></ol>
+  <section><h2>Avant de croire un résultat</h2>
+    <p>Lisez les <a href="hypotheses-du-modele.html">hypothèses du modèle</a> : ce que le moteur simule, ce qu'il
+    simplifie, et ce qu'il ignore.</p></section>
+</main>
+<footer class="doc-footer"><a href="index.html">Laboratoire</a> · <a href="hypotheses-du-modele.html">Hypothèses du modèle</a> · <a href="../index.html">Portail</a></footer>
+</body>
+</html>

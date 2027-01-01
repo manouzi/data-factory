@@ -1,0 +1,202 @@
+# Métadonnées des modèles (format inspiré du schema.yml de dbt) :
+# description, propriétaire (département responsable de la donnée), grain, colonnes documentées et tests.
+# Tests génériques disponibles : unique, not_null, accepted_values, relationships, expression (condition vraie pour chaque ligne).
+version: 2
+models:
+  # ------------------------------------------------------------------ staging
+  - name: stg_oms__order_changes
+    owner: COM
+    grain: "un changement d'état de commande (LSN)"
+    columns:
+      lsn: {description: "Numéro de séquence du journal de l'OMS, strictement croissant", tests: [unique, not_null]}
+      status: {description: "Statut après le changement", tests: [{accepted_values: [created, validated, rejected, backordered, allocated, picked, shipped, delivered, cancelled]}]}
+  - name: stg_oms__orders
+    owner: COM
+    grain: "une commande"
+    columns:
+      order_id: {description: "Identifiant de commande (CMD-nnnnnnn)", tests: [unique, not_null]}
+      customer_id: {description: "Client (identifiant CRM)", tests: [not_null]}
+      order_value: {description: "Valeur commandée en ƒ (centimes de l'OMS / 100)", tests: [not_null, {expression: "order_value >= 0"}]}
+      status: {description: "Dernier statut connu", tests: [not_null]}
+  - name: stg_oms__order_lines
+    owner: COM
+    grain: "une ligne de commande"
+    columns:
+      order_id: {tests: [not_null, {relationships: {to: stg_oms__orders, field: order_id}}]}
+      sku: {description: "Référence article", tests: [not_null, {relationships: {to: dim_product, field: sku}}]}
+      qty: {tests: [{expression: "qty > 0"}]}
+  - name: stg_wms__stock_movements
+    owner: LOG
+    grain: "un mouvement de stock"
+    columns:
+      movement_id: {tests: [unique, not_null]}
+      warehouse_id: {description: "Entrepôt (traduit du code de site WMS)", tests: [not_null]}
+      reason: {tests: [not_null]}
+  - name: stg_wms__pick_tasks
+    owner: LOG
+    grain: "une tâche de préparation"
+    columns:
+      task_id: {tests: [unique, not_null]}
+  - name: stg_erp__items
+    owner: APR
+    grain: "un article × un instantané quotidien"
+    columns:
+      sku: {tests: [not_null]}
+      unit_cost: {description: "Coût standard d'achat (ƒ)", tests: [not_null, {expression: "unit_cost > 0"}]}
+      list_price: {description: "Prix de vente catalogue (ƒ)", tests: [{expression: "list_price >= unit_cost"}]}
+  - name: stg_crm__customers
+    owner: MKT
+    grain: "une version de fiche client observée"
+    columns:
+      customer_id: {tests: [not_null]}
+      status: {tests: [{accepted_values: [actif, perdu]}]}
+  - name: stg_tms__tracking_events
+    owner: LOG
+    grain: "un scan transporteur"
+    columns:
+      event: {tests: [{accepted_values: [PICKUP, FAILED, DELIVERED]}]}
+      order_id: {tests: [not_null, {relationships: {to: stg_oms__orders, field: order_id}}]}
+  - name: stg_hdk__tickets
+    owner: SAV
+    grain: "un ticket (dernière version exportée)"
+    columns:
+      ticket_id: {tests: [unique, not_null]}
+      order_id: {tests: [{relationships: {to: stg_oms__orders, field: order_id}}]}
+  - name: stg_app__events
+    owner: DSI
+    grain: "un événement applicatif (dédoublonné)"
+    columns:
+      event_id: {tests: [unique, not_null]}
+  - name: stg_fin__targets
+    owner: DG
+    grain: "un mois"
+    columns:
+      month_start: {tests: [unique, not_null]}
+      revenue_target: {tests: [{expression: "revenue_target > 1000000"}]}
+  # ------------------------------------------------------------------ core
+  - name: dim_date
+    owner: DATA
+    grain: "un jour du run"
+    columns:
+      date_day: {description: "Jour calendaire", tests: [unique, not_null]}
+      day_index: {description: "Rang du jour depuis le début du run (0 = premier jour), même numérotation que le moteur"}
+  - name: dim_warehouse
+    owner: LOG
+    grain: "un entrepôt"
+    columns:
+      warehouse_id: {tests: [unique, not_null]}
+  - name: dim_supplier
+    owner: APR
+    grain: "un fournisseur"
+    columns:
+      supplier_id: {tests: [unique, not_null]}
+  - name: dim_channel
+    owner: COM
+    grain: "un canal de vente"
+    columns:
+      channel_id: {tests: [unique, not_null]}
+      commission_rate: {description: "Commission prélevée par le canal (place de marché)"}
+  - name: dim_product
+    owner: APR
+    grain: "une version d'article (SCD2)"
+    columns:
+      product_sk: {description: "Clé de substitution : référence#version", tests: [unique, not_null]}
+      sku: {description: "Clé métier (référence article ERP)", tests: [not_null]}
+      valid_from: {description: "Premier jour de validité de la version (inclus)"}
+      valid_to: {description: "Dernier jour de validité (inclus) ; 9999-12-31 pour la version courante"}
+      is_current: {description: "Vrai pour la version en vigueur"}
+      abc_class: {description: "Classe de rotation, revue chaque lundi sur 28 jours glissants", tests: [{accepted_values: [A, B, C]}]}
+  - name: dim_customer
+    owner: MKT
+    grain: "une version de client (SCD2)"
+    columns:
+      customer_sk: {tests: [unique, not_null]}
+      value_tier: {description: "Palier de valeur calculé par le CRM (prospect, nouveau, régulier, fidèle)"}
+  - name: fact_order
+    owner: COM
+    grain: "une commande"
+    columns:
+      order_id: {tests: [unique, not_null]}
+      warehouse_id: {tests: [{relationships: {to: dim_warehouse, field: warehouse_id}}]}
+      channel_id: {tests: [{relationships: {to: dim_channel, field: channel_id}}]}
+      is_on_time: {description: "Livrée au plus tard à la date promise (nul si non livrée)"}
+      is_first_time_allocated: {description: "Affectée immédiatement sur stock, sans attente"}
+      customer_sk: {description: "Version du client valable au moment de la commande"}
+  - name: fact_order_line
+    owner: COM
+    grain: "une ligne de commande"
+    columns:
+      amount: {description: "Quantité × prix unitaire (ƒ)"}
+      cost_amount: {description: "Quantité × coût standard valable le jour de l'expédition"}
+      product_sk_at_shipment: {description: "Version d'article valable le jour de l'expédition"}
+  - name: fact_shipment
+    owner: LOG
+    grain: "un colis (numéro de suivi)"
+    columns:
+      tracking_no: {tests: [unique, not_null]}
+      billed_amount: {description: "Montant facturé par le transporteur à l'enlèvement"}
+  - name: fact_stock_daily
+    owner: APR
+    grain: "un entrepôt × un article × un jour (fin de journée)"
+    columns:
+      on_hand: {description: "Stock physique (cumul des mouvements WMS)"}
+      reserved: {description: "Quantités réservées par des commandes affectées non expédiées (OMS)"}
+      backorder_qty: {description: "Quantités attendues par des commandes en attente de stock (OMS)"}
+      is_stockout: {description: "Rupture : disponible ≤ 0 alors que des commandes attendent"}
+  - name: fact_ticket
+    owner: SAV
+    grain: "un ticket"
+    columns:
+      ticket_id: {tests: [unique, not_null]}
+      response_hours: {description: "Délai de première réponse (heures)"}
+  - name: fact_purchase_order
+    owner: APR
+    grain: "une commande d'achat"
+    columns:
+      po_id: {tests: [unique, not_null]}
+      supplier_id: {tests: [{relationships: {to: dim_supplier, field: supplier_id}}]}
+  - name: fact_refund
+    owner: SAV
+    grain: "un avoir"
+    columns:
+      refund_id: {tests: [unique, not_null]}
+  - name: fact_cost_daily
+    owner: DG
+    grain: "une écriture analytique (jour × compte × centre de coût)"
+  - name: fact_customer_daily
+    owner: MKT
+    grain: "un jour"
+    columns:
+      date_day: {tests: [unique, not_null]}
+  - name: fact_event_hourly
+    owner: DSI
+    grain: "une heure × type d'événement × application"
+  # ------------------------------------------------------------------ marts
+  - name: mart_kpi_daily
+    owner: DATA
+    grain: "un KPI × un jour"
+    columns:
+      kpi_id: {tests: [not_null]}
+  - name: mart_department_daily
+    owner: DATA
+    grain: "un département × un KPI × un jour"
+  - name: mart_targets_monthly
+    owner: DG
+    grain: "un mois"
+
+glossary:
+  - {term: "Commande", definition: "Demande d'achat d'un client, créée dans l'OMS. Elle porte une date promise calculée selon le canal.", system: OMS}
+  - {term: "Affectation", definition: "Réservation du stock d'un entrepôt pour une commande. Sans stock suffisant, la commande part en attente (backorder).", system: WMS}
+  - {term: "Attente de stock (backorder)", definition: "Commande validée mais non affectée faute de stock ; elle peut être annulée si l'attente dépasse la promesse.", system: OMS}
+  - {term: "Expédition", definition: "Remise du colis au transporteur à l'heure de coupure. Fait générateur du chiffre d'affaires.", system: TMS}
+  - {term: "Date promise", definition: "Date de livraison annoncée au client lors de la commande (jours ouvrés, dimanche exclu).", system: OMS}
+  - {term: "Rupture", definition: "Article sans stock disponible dans un entrepôt alors que des commandes l'attendent.", system: WMS}
+  - {term: "Coût standard", definition: "Coût d'achat de référence d'un article dans l'ERP, utilisé pour valoriser stock et coût des ventes.", system: ERP}
+  - {term: "Avoir", definition: "Document comptable qui rembourse tout ou partie d'une commande (dommage, retour, geste commercial).", system: ERP}
+  - {term: "Palier de valeur", definition: "Classement marketing d'un client selon son nombre de commandes : prospect, nouveau, régulier, fidèle.", system: CRM}
+  - {term: "Client perdu", definition: "Client dont la fiche est passée au statut « perdu » (attrition naturelle ou expérience dégradée).", system: CRM}
+  - {term: "Classe ABC", definition: "Classement des articles par chiffre d'affaires : A (20 % premiers), B (30 % suivants), C (reste).", system: ERP}
+  - {term: "Lot nocturne", definition: "Exécution de l'ingestion chaque nuit à 06:30 : tout ce qui est disponible à cette heure entre dans la plateforme.", system: DWH}
+  - {term: "Filigrane (watermark)", definition: "Dernière valeur extraite d'une source (LSN, identifiant, date de mise à jour) ; le lot suivant repart de là.", system: DWH}
+  - {term: "CDC", definition: "Capture des changements : lecture du journal des transactions d'une base pour en recevoir chaque modification, dans l'ordre.", system: DWH}
+  - {term: "SCD2", definition: "Dimension à évolution lente de type 2 : chaque changement d'attribut crée une nouvelle version datée, l'ancienne est conservée.", system: DWH}

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seuils et non-linéarités — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .fig-c { width: 100%; height: auto; max-width: 860px; }
+  .fig-c text { fill: currentColor; font-size: 12.5px; font-family: inherit; }
+  .fig-axe { stroke: currentColor; stroke-width: 1; opacity: .7; }
+  .fig-grille { stroke: #5b6470; stroke-width: .6; opacity: .3; }
+  .fig-otd { fill: none; stroke: #2d6a8a; stroke-width: 2.4; }
+  .fig-otd-pt { fill: #2d6a8a; }
+  .fig-plage { stroke: #2d6a8a; stroke-width: 6; opacity: .3; stroke-linecap: round; }
+  .fig-rep { fill: none; stroke: #b5542c; stroke-width: 2; stroke-dasharray: 6 4; }
+  .fig-rep-pt { fill: #b5542c; }
+  .fig-zone { fill: #b5542c; opacity: .07; }
+  .fig-note { font-size: 11.5px !important; opacity: .8; }
+  .fig-otd-l { fill: #2d6a8a !important; font-weight: 700; }
+  .fig-rep-l { fill: #b5542c !important; font-weight: 700; }
+  table.fig-mesures { border-collapse: collapse; font-size: .92em; }
+  table.fig-mesures th, table.fig-mesures td { border-bottom: 1px solid #5b647055; padding: .3em .6em; text-align: right; }
+  table.fig-mesures th:first-child, table.fig-mesures td:first-child { text-align: left; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 18 — Pensée systémique</p>
+  <h1>Seuils et non-linéarités : quand 5 % de plus cassent tout</h1>
+  <p class="doc-chapo">Entre 1,0 et 1,1 fois la demande de référence, la ponctualité d'Ostral perd 2,6 points ; entre 1,1 et 1,15, elle en perd 10,7. Cette leçon explique pourquoi les systèmes à capacité ont un « coude », recense les seuils codés dans le moteur, et signale ceux qui ne fonctionnent pas comme on le croirait.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : moteur (préparation, service client, satisfaction, stockage)</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<aside class="encadre encadre-limite version-moteur"><h3>Version du moteur</h3><p>Les chiffres de cette leçon ont été mesurés avec le moteur 1.0.0 (commit 5561fff) ; le moteur actuel (1.3.0) a été recalibré deux fois depuis, à la suite des revues critiques : en 1.2.0 (capacités, satisfaction, plan de charge actif par défaut), puis en 1.3.0 (stock de sécurité z = 1,0 avec des couvertures graduées par fournisseur, intérimaires, personnel de soutien, frais fixes détaillés ; <code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>). Lisez chaque chiffre comme « mesuré avec le moteur 1.0.0 » : les ordres de grandeur ont pu changer. Les mécanismes décrits restent ceux du code, sauf mention ci-après. Expérience correspondante dans l'application : <a href="../../index.html#/laboratoire/demande-capacite">laboratoire, « demande-capacite »</a> (serveur requis). Un seuil temporel (l'heure de coupure du transporteur) est étudié dans l'<a href="../cas/cas-2-panne-tms.html">étude de cas 2</a> (moteur 1.3.0) : une panne de six heures y est sans effet ou aussi grave qu'une panne de dix heures, selon l'heure.</p></aside>
+
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'idée en une minute</h2>
+  <p>Un système est <strong>linéaire</strong> si un effort double produit un effet double. Presque aucune entreprise ne l'est : tant qu'une ressource a de la marge, une hausse de charge est absorbée sans bruit ; quand la marge disparaît, la même hausse crée une file qui grandit chaque jour. On passe d'un régime à l'autre à un <strong>seuil</strong>, souvent invisible dans les moyennes.</p>
+  <p>Chez Ostral, sur 30 jours (moyenne de deux graines) : la ponctualité reste autour de 91-92 % jusqu'à +5 % de demande, tombe à 78 % à +15 % et à 45 % à +40 %. Le délai de réponse du service client passe de 7 heures à 70 heures. Pendant ce temps, la marge opérationnelle <em>monte</em> (4,0 % → 7,2 %) : sur un mois, la saturation ressemble à une bonne affaire. C'est précisément le piège : l'indicateur financier ne voit pas encore le seuil que l'indicateur de service a déjà franchi.</p>
+  <p>À retenir : demandez toujours « où est le coude ? » avant de demander « combien de plus ? ».</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Dans Ostral</h2>
+  <figure class="schema">
+  <svg class="fig-c" viewBox="0 0 860 360" role="img" aria-labelledby="c-t c-d">
+    <title id="c-t">Ponctualité et délai de réponse en fonction de la demande</title>
+    <desc id="c-d">Courbe de ponctualité : 91,7 % à demande 1,0 ; 91,2 % à 1,05 ; 89,1 % à 1,1 ; 78,4 % à 1,15 ; 73,7 % à 1,2 ; 70,4 % à 1,25 ; 56,8 % à 1,3 ; 45,4 % à 1,4. Courbe de délai de réponse du service client : 7,3 h ; 7,6 h ; 8,1 h ; 12,5 h ; 18,0 h ; 27,3 h ; 40,1 h ; 70,2 h. Les barres verticales montrent l'écart entre les deux graines, maximal autour de 1,2 à 1,25.</desc>
+    <rect class="fig-zone" x="250" y="40" width="510" height="260"/>
+    <text x="258" y="56" class="fig-note">au-delà du coude : la file grandit chaque jour</text>
+    <!-- grille gauche -->
+    <line class="fig-grille" x1="80" y1="40" x2="760" y2="40"/><text x="72" y="44" text-anchor="end">100 %</text>
+    <line class="fig-grille" x1="80" y1="83.3" x2="760" y2="83.3"/><text x="72" y="87" text-anchor="end">90 %</text>
+    <line class="fig-grille" x1="80" y1="126.7" x2="760" y2="126.7"/><text x="72" y="131" text-anchor="end">80 %</text>
+    <line class="fig-grille" x1="80" y1="170" x2="760" y2="170"/><text x="72" y="174" text-anchor="end">70 %</text>
+    <line class="fig-grille" x1="80" y1="213.3" x2="760" y2="213.3"/><text x="72" y="217" text-anchor="end">60 %</text>
+    <line class="fig-grille" x1="80" y1="256.7" x2="760" y2="256.7"/><text x="72" y="261" text-anchor="end">50 %</text>
+    <line class="fig-axe" x1="80" y1="300" x2="760" y2="300"/><text x="72" y="304" text-anchor="end">40 %</text>
+    <line class="fig-axe" x1="80" y1="40" x2="80" y2="300"/>
+    <line class="fig-axe" x1="760" y1="40" x2="760" y2="300"/>
+    <!-- axe droit -->
+    <text x="768" y="304">0 h</text><text x="768" y="239">20 h</text><text x="768" y="174">40 h</text><text x="768" y="109">60 h</text><text x="768" y="44">80 h</text>
+    <!-- axe x -->
+    <text x="80" y="320" text-anchor="middle">1,0</text><text x="165" y="320" text-anchor="middle">1,05</text><text x="250" y="320" text-anchor="middle">1,1</text>
+    <text x="335" y="320" text-anchor="middle">1,15</text><text x="420" y="320" text-anchor="middle">1,2</text><text x="505" y="320" text-anchor="middle">1,25</text>
+    <text x="590" y="320" text-anchor="middle">1,3</text><text x="760" y="320" text-anchor="middle">1,4</text>
+    <text x="420" y="345" text-anchor="middle">Multiplicateur de demande (<tspan font-style="italic">demand_multiplier</tspan>)</text>
+    <!-- plages entre graines -->
+    <line class="fig-plage" x1="80" y1="74.9" x2="80" y2="77.4"/>
+    <line class="fig-plage" x1="165" y1="76.6" x2="165" y2="79.9"/>
+    <line class="fig-plage" x1="250" y1="80.9" x2="250" y2="93.7"/>
+    <line class="fig-plage" x1="335" y1="123.0" x2="335" y2="144.5"/>
+    <line class="fig-plage" x1="420" y1="130.5" x2="420" y2="177.4"/>
+    <line class="fig-plage" x1="505" y1="129.8" x2="505" y2="206.4"/>
+    <line class="fig-plage" x1="590" y1="218.5" x2="590" y2="235.8"/>
+    <line class="fig-plage" x1="760" y1="275.0" x2="760" y2="277.8"/>
+    <!-- ponctualité -->
+    <polyline class="fig-otd" points="80,76.1 165,78.2 250,87.3 335,133.8 420,154.0 505,168.1 590,227.2 760,276.4"/>
+    <g class="fig-otd-pt"><circle cx="80" cy="76.1" r="3.5"/><circle cx="165" cy="78.2" r="3.5"/><circle cx="250" cy="87.3" r="3.5"/><circle cx="335" cy="133.8" r="3.5"/><circle cx="420" cy="154.0" r="3.5"/><circle cx="505" cy="168.1" r="3.5"/><circle cx="590" cy="227.2" r="3.5"/><circle cx="760" cy="276.4" r="3.5"/></g>
+    <!-- délai de réponse -->
+    <polyline class="fig-rep" points="80,276.4 165,275.3 250,273.8 335,259.5 420,241.5 505,211.3 590,169.8 760,71.9"/>
+    <g class="fig-rep-pt"><circle cx="80" cy="276.4" r="3"/><circle cx="165" cy="275.3" r="3"/><circle cx="250" cy="273.8" r="3"/><circle cx="335" cy="259.5" r="3"/><circle cx="420" cy="241.5" r="3"/><circle cx="505" cy="211.3" r="3"/><circle cx="590" cy="169.8" r="3"/><circle cx="760" cy="71.9" r="3"/></g>
+    <text x="100" y="66" class="fig-otd-l">Ponctualité (axe gauche)</text>
+    <text x="600" y="92" class="fig-rep-l">Délai de réponse SAV (axe droit)</text>
+  </svg>
+  <figcaption>Ponctualité et délai de réponse du service client sur 30 jours, moyenne des graines 42 et 7 ; les barres pâles donnent l'écart entre les deux graines. Mesure A5, lot 2 « seuil », profil standard.</figcaption>
+  </figure>
+
+  <h3>Pourquoi un coude ?</h3>
+  <p>Tant que la capacité quotidienne de préparation dépasse la demande du jour, la file accumulée le soir est vidée le lendemain : le retard est borné. Dès que la demande moyenne dépasse la capacité, même de peu, l'excédent <em>s'ajoute</em> chaque jour au stock de commandes en attente (voir <a href="stocks-et-flux.html">Stocks et flux</a>) : le retard croît avec le temps, pas seulement avec la charge. La théorie des files d'attente le formalise : le temps d'attente varie comme 1 / (1 − taux d'utilisation), ce qui explose quand le taux approche 100 %.</p>
+  <p>Observez aussi les barres pâles : l'écart entre deux graines vaut 0,6 point à demande 1,0, 17,7 points à 1,25, puis de nouveau 0,6 point à 1,4. <strong>Près du seuil, le système devient imprévisible</strong> : un hasard favorable ou défavorable décide s'il bascule. Loin du seuil, dans un sens ou dans l'autre, il est prévisible — bon ou mauvais.</p>
+
+  <h3>Les seuils codés dans le moteur</h3>
+  <ul>
+    <li><strong>Congestion d'entrepôt</strong> (<code>_pick</code>, ligne 682) : si le stock dépasse 92 % de la capacité de stockage, la productivité de préparation est multipliée par 0,85. C'est une <em>marche</em> : à 91,9 %, aucun effet ; à 92,1 %, −15 %.</li>
+    <li><strong>Pression et erreurs</strong> (lignes 695-696) : le taux d'erreur par ligne vaut <code>0,006 × (1 + 1,5 × max(0, pression − 1))</code>, ×1,5 si des intérimaires sont présents ; la pression est le nombre de lignes en attente rapporté à huit heures de capacité. Seuil à pression 1, puis croissance linéaire.</li>
+    <li><strong>Satisfaction et commande</strong> (ligne 508) : un client ne renonce à commander que si sa satisfaction est inférieure à 0,75. Au-dessus, aucun effet.</li>
+    <li><strong>Attrition</strong> (ligne 949) : seules les expériences de score inférieur à 0,6 peuvent faire partir un client. Un retard d'un jour n'y suffit jamais ; pour le segment urbain (sensibilité 1,4), il faut plus de 2,2 jours de retard. En revanche, toute réclamation résolue donne un score d'au plus 0,55 : un ticket porte toujours un risque de départ.</li>
+    <li><strong>Pénalité de réponse</strong> (ligne 909) : 0,012 point de satisfaction par heure d'attente, plafonnée à 0,35 (atteinte à 29 heures).</li>
+  </ul>
+
+  <aside class="encadre encadre-experience">
+    <h3>Expérience : trouver le coude vous-même</h3>
+    <p><strong>Avant de lancer, prédisez</strong> : à quel multiplicateur de demande la ponctualité passe-t-elle sous l'objectif stratégique de 92 % ? Sous 80 % ? Écrivez vos deux nombres.</p>
+    <pre><code>for d in 1.0 1.05 1.1 1.15 1.2 1.3; do
+  uv run datafactory run --days 30 --seed 42 --set demand_multiplier=$d --id coude-$d
+done</code></pre>
+    <p>Dans chaque <code>truth/daily.parquet</code>, calculez <code>sum(on_time) / sum(delivered)</code>, la moyenne de <code>response_hours</code>, et tracez <code>backlog_lines_W-BRV</code> jour par jour : au-dessous du coude, la courbe oscille ; au-dessus, elle monte. Puis refaites-le avec <code>--seed 7</code> : près du coude, les deux graines divergent-elles ? Six runs de 30 jours prennent environ une minute sur cette machine. Le laboratoire (<code>web/portal/laboratoire/</code>) automatisera ce balayage avec réplications.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Mécanique, mesures et limites</h2>
+  <table class="fig-mesures">
+    <caption>Balayage de la demande, 30 jours, moyenne des graines 42 et 7 (lot 2 « seuil »)</caption>
+    <thead><tr><th>Demande</th><th>Ponctualité</th><th>Écart entre graines</th><th>Délai de réponse</th><th>Tickets</th><th>CA (M ƒ)</th><th>Marge op.</th></tr></thead>
+    <tbody>
+      <tr><td>× 1,00</td><td>91,7 %</td><td>0,6 pt</td><td>7,3 h</td><td>1 550</td><td>16,46</td><td>4,0 %</td></tr>
+      <tr><td>× 1,05</td><td>91,2 %</td><td>0,8 pt</td><td>7,6 h</td><td>1 751</td><td>17,53</td><td>5,7 %</td></tr>
+      <tr><td>× 1,10</td><td>89,1 %</td><td>2,9 pts</td><td>8,1 h</td><td>1 958</td><td>18,22</td><td>6,7 %</td></tr>
+      <tr><td>× 1,15</td><td>78,4 %</td><td>5,0 pts</td><td>12,5 h</td><td>3 254</td><td>18,46</td><td>6,8 %</td></tr>
+      <tr><td>× 1,20</td><td>73,7 %</td><td>10,8 pts</td><td>18,0 h</td><td>3 943</td><td>18,52</td><td>7,0 %</td></tr>
+      <tr><td>× 1,25</td><td>70,4 %</td><td>17,7 pts</td><td>27,3 h</td><td>4 770</td><td>18,61</td><td>6,9 %</td></tr>
+      <tr><td>× 1,30</td><td>56,8 %</td><td>4,0 pts</td><td>40,1 h</td><td>6 435</td><td>18,37</td><td>6,6 %</td></tr>
+      <tr><td>× 1,40</td><td>45,4 %</td><td>0,6 pt</td><td>70,2 h</td><td>9 420</td><td>18,64</td><td>7,2 %</td></tr>
+    </tbody>
+  </table>
+  <p>La marge qui monte pendant que le service s'effondre est un effet d'<strong>horizon</strong> : sur 30 jours, les coûts fixes sont dilués par le volume expédié, et les départs de clients (2 193 → 3 132) n'ont pas encore réduit la demande. Sur une année, la même mécanique produit une marge négative au dernier trimestre (voir <a href="delais.html">Délais</a>). Une simulation courte au-delà d'un seuil enseigne une conclusion fausse.</p>
+
+  <h3>Un seuil qui ne se déclenche pas : la pression tronquée</h3>
+  <p>Pour des raisons de performance, <code>_pick</code> calcule la pression sur les <strong>400 premières commandes</strong> de la file seulement (<code>list(q)[:400]</code>). Mesure A5 (relevé horaire pendant les heures d'ouverture, graine 42, 30 jours) :</p>
+  <table class="fig-mesures">
+    <caption>Pression maximale calculée par le moteur et pression réelle</caption>
+    <thead><tr><th>Demande</th><th>Entrepôt</th><th>Pression tronquée (utilisée)</th><th>Pression réelle</th></tr></thead>
+    <tbody>
+      <tr><td>× 1,0</td><td>Brévine</td><td>0,85</td><td>1,72</td></tr>
+      <tr><td>× 1,3</td><td>Brévine</td><td>0,97</td><td>6,28</td></tr>
+      <tr><td>× 1,3</td><td>Port-Sauge</td><td>1,58</td><td>7,15</td></tr>
+      <tr><td>× 1,3</td><td>Calmeterre</td><td>2,61</td><td>5,38</td></tr>
+    </tbody>
+  </table>
+  <p>À Brévine, le plus gros entrepôt, la pression calculée ne dépasse <strong>jamais</strong> 1 : le seuil d'erreur n'y est jamais franchi, même avec une file six fois supérieure à la capacité. Le taux d'erreur global ne passe que de 6,08 à 7,85 erreurs pour 1 000 lignes préparées entre demande 1,0 et 1,3, alors que la formule appliquée à la pression réelle le multiplierait par près de neuf à Brévine. La boucle « pression → erreurs » (B5 de la <a href="boucles.html">carte causale</a>) est ainsi presque neutralisée par une optimisation. Défaut signalé à l'ingénieur simulation : calculer la pression sur un compteur de lignes maintenu incrémentalement.</p>
+  <p>Commande de mesure : simulation pas à pas d'une heure, calcul des deux pressions à partir de <code>W["pick_queue"]</code> et de <code>W["pick_cap"] × 8</code>, demande 1,0 puis 1,3, graine 42.</p>
+
+  <h3>Le stockage au-delà de 100 %</h3>
+  <p>La capacité de stockage ne sert qu'à la marche de congestion : rien n'empêche d'y mettre plus qu'elle ne contient. On mesure un taux d'occupation maximal de 143 % à Brévine et 158 % à Port-Sauge à demande 1,3 (lot 1 « demande »), et jusqu'à 550 % avec un stock initial de 30 jours (lot 1 « congestion »). Un entrepôt à 550 % n'existe pas : au-delà de 100 %, le modèle cesse de représenter le réel, et les conclusions sur le stock de sécurité deviennent trop optimistes. Avec 20 jours de stock initial, la congestion est bien déclenchée, et pourtant la ponctualité monte (93,0 % contre 92,1 %, graine 42, 20 jours) : le gain de disponibilité l'emporte sur la perte de productivité, parce que l'entrepôt ne refuse jamais rien.</p>
+
+  <aside class="encadre encadre-limite">
+    <h3>Limites du modèle</h3>
+    <ul>
+      <li>Les seuils sont des marches ou des coudes nets choisis à la main ; les seuils réels sont flous et variables (fatigue, organisation, saison).</li>
+      <li>Deux graines par point ne donnent pas un intervalle de confiance. L'écart entre graines est indicatif ; près du coude, il faudrait au moins dix réplications.</li>
+      <li>La demande ne réagit ni au délai affiché sur le site ni à la disponibilité : dans la réalité, un site qui annonce « livraison sous 8 jours » voit ses commandes baisser, ce qui adoucit le coude (boucle équilibrante absente).</li>
+      <li>Aucune capacité ne s'adapte automatiquement, sauf si l'on active l'intérim ou un responsable (<code>temp_staff</code>, <code>managers</code>).</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <ul>
+    <li><strong>Réseau routier.</strong> Une autoroute à 85 % de sa capacité roule ; à 95 %, un freinage suffit à créer un bouchon qui remonte pendant une heure. Les péages dynamiques visent à rester sous le coude, pas à maximiser le débit instantané.</li>
+    <li><strong>Serveur informatique.</strong> Un service web à 60 % de processeur répond en 50 ms ; à 95 %, en plusieurs secondes, et les délais d'expiration déclenchent des relances qui aggravent la charge. C'est pourquoi les équipes d'exploitation dimensionnent à 60-70 % et non à 100 %.</li>
+    <li><strong>Maternité.</strong> Un service dimensionné pour le nombre moyen d'accouchements est débordé une nuit sur dix : les naissances n'arrivent pas à rythme régulier. Le bon dimensionnement se lit sur la queue de la distribution, pas sur sa moyenne.</li>
+  </ul>
+</section>
+
+<section class="questions">
+  <h2>Questions de réflexion</h2>
+  <ol>
+    <li>Le coude se situe entre 1,1 et 1,15. Quelle marge de capacité recommanderiez-vous à la direction, sachant que la saison fait varier la demande de jardin de ±55 % ?</li>
+    <li>Pourquoi l'écart entre graines est-il faible à 1,0 et à 1,4 mais grand à 1,25 ? Que cela implique-t-il pour une prévision faite près d'un seuil ?</li>
+    <li>La marge opérationnelle à 30 jours recommande de saturer l'entrepôt. Quel indicateur, disponible dès la première semaine, aurait alerté la direction ?</li>
+    <li>La troncature à 400 commandes est une optimisation raisonnable en apparence. Quelle discipline de test aurait détecté qu'elle neutralisait un mécanisme ?</li>
+    <li>Remplacez la marche de congestion (0,85 au-delà de 92 %) par une fonction continue. Laquelle choisiriez-vous, et qu'est-ce que cela changerait pour l'apprenant qui observe la carte ?</li>
+  </ol>
+</section>
+
+<nav class="lecon-suite" aria-label="Suite du parcours">
+  <a href="goulots.html">← Précédent : Goulots</a> · <a href="index.html">Sommaire</a> · <a href="second-ordre.html">Suivant : Effets de second ordre →</a>
+</nav>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a></footer>
+</body>
+</html>

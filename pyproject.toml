@@ -1,0 +1,30 @@
+[project]
+name = "datafactory"
+version = "0.1.0"
+description = "Entreprise simulée, plateforme de données et laboratoire d'expériences"
+authors = [
+    { name = "Hamza Manouzi" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "duckdb>=2.0.1",
+    "fastapi>=0.170.9",
+    "numpy>=2.6.0",
+    "openpyxl>=3.1.5",
+    "polars>=2.2.0",
+    "pyyaml>=6.0.5",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+datafactory = "datafactory:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "playwright>=1.66.1",
+    "pytest>=9.2.0",
+]

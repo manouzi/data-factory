@@ -1,0 +1,308 @@
+# Catalogue des indicateurs d'Ostral — source unique des définitions.
+# Chaque KPI : définition métier, formule, grain, propriétaire (département), sources, seuils,
+# modèle SQL qui le calcule (sql/marts/kpi/<model>.sql), règle de RÉCONCILIATION avec la vérité du
+# simulateur, et chemin de TRAÇABILITÉ (des faits jusqu'aux événements).
+#
+# Réconciliation : `truth` est une expression SQL évaluée sur truth/daily.parquet (une ligne par jour),
+# ou `truth_sql` une requête complète sur les tables truth_* (colonnes date_day, value).
+# `tolerance` : écart absolu admis ; `rel_tolerance` : écart relatif admis.
+# `skip_last_days` / `only_last_day` : écarts LÉGITIMES documentés dans `reconciliation_note`.
+#
+# Traçabilité : `trace.fact` (table + filtre du jour + clé), puis la même clé suivie en staging, en brut
+# et dans le flux d'événements. {day} est remplacé par la date demandée.
+version: 1
+kpis:
+  - id: revenue
+    name: Chiffre d'affaires
+    definition: "Montant des lignes de commande expédiées dans la journée, au prix facturé après remise, hors taxes. Reconnu à l'expédition (transfert de la marchandise au transporteur), pas à la prise de commande."
+    formula: "Σ quantité × prix unitaire des lignes dont la commande a été expédiée le jour J"
+    model: kpi_revenue
+    grain: jour
+    unit: ƒ
+    owner: DG
+    sources: [oms.order_lines, oms.orders]
+    direction: higher
+    target: null
+    alert: null
+    truth: revenue
+    rel_tolerance: 1.0e-6
+    trace:
+      fact: {table: core.fact_order_line, where: "shipped_date = DATE '{day}'", key: order_id, value: amount}
+      staging: [{table: staging.stg_oms__order_lines, key: order_id}, {table: staging.stg_oms__orders, key: order_id}]
+      raw: [{table: raw.oms__cdc_order_lines, key: order_id}, {table: raw.oms__cdc_orders, key: order_id}]
+      events: {key: entity_id, types: [order.created, order.shipped]}
+  - id: orders
+    name: Commandes
+    definition: "Nombre de commandes créées dans la journée, y compris celles refusées ensuite au paiement."
+    formula: "nombre de commandes dont la création (INSERT OMS) a lieu le jour J"
+    model: kpi_orders
+    grain: jour
+    unit: commandes
+    owner: COM
+    sources: [oms.orders]
+    direction: higher
+    target: null
+    alert: null
+    truth: orders
+    tolerance: 0
+    trace:
+      fact: {table: core.fact_order, where: "created_date = DATE '{day}'", key: order_id}
+      staging: [{table: staging.stg_oms__orders, key: order_id}]
+      raw: [{table: raw.oms__cdc_orders, key: order_id}]
+      events: {key: entity_id, types: [order.created]}
+  - id: avg_basket
+    name: Panier moyen
+    definition: "Valeur moyenne d'une commande au moment où elle est passée (valeur commandée / commandes créées). Ne pas confondre avec le chiffre d'affaires par commande expédiée."
+    formula: "Σ valeur des commandes créées le jour J / nombre de commandes créées le jour J"
+    model: kpi_avg_basket
+    grain: jour
+    unit: ƒ
+    owner: COM
+    sources: [oms.orders]
+    direction: higher
+    target: null
+    alert: null
+    truth: "order_value / nullif(orders, 0)"
+    rel_tolerance: 1.0e-6
+    trace:
+      fact: {table: core.fact_order, where: "created_date = DATE '{day}'", key: order_id, value: order_value}
+      staging: [{table: staging.stg_oms__orders, key: order_id}]
+      raw: [{table: raw.oms__cdc_orders, key: order_id}]
+      events: {key: entity_id, types: [order.created]}
+  - id: otd_rate
+    name: Ponctualité de livraison (OTD)
+    definition: "Part des commandes livrées dans la journée dont la date de livraison est au plus tard la date promise au client."
+    formula: "commandes livrées le jour J avec date de livraison ≤ date promise / commandes livrées le jour J"
+    model: kpi_otd_rate
+    grain: jour
+    unit: ratio
+    owner: LOG
+    sources: [oms.orders]
+    direction: higher
+    target: 0.92
+    alert: 0.88
+    truth: "on_time / nullif(delivered, 0)"
+    tolerance: 1.0e-9
+    trace:
+      fact: {table: core.fact_order, where: "delivered_date = DATE '{day}'", key: order_id, value: "cast(is_on_time as int)"}
+      staging: [{table: staging.stg_oms__orders, key: order_id}]
+      raw: [{table: raw.oms__cdc_orders, key: order_id}]
+      events: {key: entity_id, types: [order.delivered]}
+  - id: fill_rate
+    name: Taux de service (service immédiat)
+    definition: "Part des premières tentatives d'affectation servies immédiatement sur un stock disponible, sans passer par l'attente de réapprovisionnement."
+    formula: "affectations immédiates du jour J (order.allocated) / (affectations immédiates + premières mises en attente du jour J (order.backordered))"
+    model: kpi_fill_rate
+    grain: jour
+    unit: ratio
+    owner: APR
+    sources: [oms.orders]
+    direction: higher
+    target: 0.95
+    alert: 0.90
+    truth: "allocated_first / nullif(alloc_first_attempts, 0)"
+    tolerance: 1.0e-9
+    skip_last_days: 1
+    reconciliation_note: "Depuis le moteur 1.3.0, succès et échec d'une première tentative sont datés par le même événement : le taux d'un jour est toujours <= 1 (en 1.2.0, numérateur et dénominateur datés par deux événements différents donnaient jusqu'à 100,3 %). Le dernier jour reste incomparable : une commande créée dans les dernières minutes est affectée après la fin du run."
+    trace:
+      fact: {table: core.fact_order, where: "cast(allocated_at as date) = DATE '{day}' and is_first_time_allocated", key: order_id, value: "1"}
+      staging: [{table: staging.stg_oms__orders, key: order_id}]
+      raw: [{table: raw.oms__cdc_orders, key: order_id}]
+      events: {key: entity_id, types: [order.allocated, order.backordered]}
+  - id: stock_days
+    name: Jours de stock
+    definition: "Nombre de jours de ventes que le stock physique de fin de journée couvre, au coût standard : valeur du stock / coût des ventes moyen du jour et des 7 jours précédents."
+    formula: "Σ stock physique × coût standard (fin J) / moyenne(coût des ventes J-7…J)"
+    model: kpi_stock_days
+    grain: jour
+    unit: jours
+    owner: APR
+    sources: [wms.stock_movements, erp.items, oms.order_lines]
+    direction: lower
+    target: 15
+    alert: 20
+    truth: stock_days
+    tolerance: 0.15
+    reconciliation_note: "Valeur arrondie au dixième des deux côtés ; le moteur moyenne des coûts quotidiens déjà arrondis au centime : un écart d'un dixième de jour est un artefact d'arrondi, pas une erreur."
+    trace:
+      fact: {table: core.fact_stock_daily, where: "date_day = DATE '{day}' and on_hand > 0", key: sku, value: stock_value}
+      staging: [{table: staging.stg_wms__stock_movements, key: sku}]
+      raw: [{table: raw.wms__stock_movements, key: sku}]
+      events: null
+  - id: stockout_skus
+    name: Ruptures
+    definition: "Nombre de couples (entrepôt, article) dont le stock disponible (physique − réservé) est nul alors que des commandes attendent cet article, en fin de journée."
+    formula: "count(entrepôt × article : physique − réservé ≤ 0 et quantité en attente > 0)"
+    model: kpi_stockout_skus
+    grain: jour
+    unit: références
+    owner: APR
+    sources: [wms.stock_movements, oms.orders, oms.order_lines]
+    direction: lower
+    target: 5
+    alert: 15
+    truth: stockout_skus
+    tolerance: 1
+    reconciliation_note: "Effet de frontière à minuit : une commande créée vers 23:57 est affectée (donc réserve du stock) à 00:01 selon l'OMS, alors que le moteur compte la réservation dans l'état de la veille. Quand l'article concerné est à la limite de la rupture, le décompte diffère d'une unité (observé 1 jour sur 30 sur ref-30j, graine 42). L'horodatage de l'OMS est la référence de la plateforme."
+    trace:
+      fact: {table: core.fact_stock_daily, where: "date_day = DATE '{day}' and is_stockout", key: sku, value: backorder_qty}
+      staging: [{table: staging.stg_wms__stock_movements, key: sku}]
+      raw: [{table: raw.wms__stock_movements, key: sku}]
+      events: null
+  - id: response_hours
+    name: Délai de réponse SAV
+    definition: "Temps moyen entre l'ouverture d'un ticket et la première réponse d'un conseiller, pour les tickets ayant reçu leur réponse dans la journée."
+    formula: "moyenne(répondu le − créé le) en heures, tickets répondus le jour J"
+    model: kpi_response_hours
+    grain: jour
+    unit: heures
+    owner: SAV
+    sources: [hdk.tickets]
+    direction: lower
+    target: 24
+    alert: 36
+    truth: "response_h_sum / nullif(tickets_answered, 0)"
+    tolerance: 1.0e-6
+    trace:
+      fact: {table: core.fact_ticket, where: "answered_date = DATE '{day}'", key: ticket_id, value: response_hours}
+      staging: [{table: staging.stg_hdk__tickets, key: ticket_id}]
+      raw: [{table: raw.hdk__tickets, key: '"N° ticket"'}]
+      events: {key: entity_id, types: [ticket.opened, ticket.answered]}
+  - id: claim_rate
+    name: Taux de réclamation
+    definition: "Tickets ouverts dans la journée rapportés aux commandes livrées dans la journée (rapport de deux flux du même jour, définition de la direction). Ce n'est pas une cohorte : un ticket ouvert aujourd'hui porte souvent sur une livraison d'hier ; la vue par cohorte de livraison reste disponible dans core.fact_ticket."
+    formula: "tickets ouverts le jour J / commandes livrées le jour J"
+    model: kpi_claim_rate
+    grain: jour
+    unit: ratio
+    owner: SAV
+    sources: [hdk.tickets, oms.orders]
+    direction: lower
+    target: 0.03
+    alert: 0.05
+    truth: "tickets / nullif(delivered, 0)"
+    tolerance: 1.0e-9
+    reconciliation_note: "Depuis le moteur 1.2.0, un ticket est compté à son heure réelle d'ouverture, comme dans le Helpdesk : aucun écart attendu. (En 1.1.0 la plateforme mesurait une cohorte de livraison, que le moteur ne calculait pas de la même façon : 20 jours divergents sur 30 avaient révélé la différence de définition.)"
+    trace:
+      fact: {table: core.fact_ticket, where: "created_date = DATE '{day}'", key: ticket_id}
+      staging: [{table: staging.stg_hdk__tickets, key: ticket_id}]
+      raw: [{table: raw.hdk__tickets, key: '"N° ticket"'}]
+      events: {key: entity_id, types: [ticket.opened]}
+  - id: satisfaction
+    name: Satisfaction client
+    definition: "Score moyen de satisfaction (0 à 1) des clients actifs, calculé par le CRM en fin de période."
+    formula: "moyenne(score) des clients actifs, instantané du CRM"
+    model: kpi_satisfaction
+    grain: période (instantané)
+    unit: score 0-1
+    owner: SAV
+    sources: [crm.satisfaction, crm.customers]
+    direction: higher
+    target: 0.75
+    alert: 0.70
+    truth: satisfaction
+    tolerance: 0.01
+    only_last_day: true
+    reconciliation_note: "Le moteur estime la satisfaction chaque jour sur un échantillon (300 clients par segment × zone) ; le CRM publie un score pour tous les clients actifs, une seule fois. On ne compare donc que le dernier jour, à 0,01 près (erreur d'échantillonnage)."
+    trace:
+      fact: {table: staging.stg_crm__satisfaction, where: "cast(computed_at as date) = DATE '{day}'", key: customer_id, value: score}
+      staging: [{table: core.dim_customer, key: customer_id}]
+      raw: []
+      events: {key: entity_id, types: [customer.churned]}
+  - id: cost_per_parcel
+    name: Coût par colis
+    definition: "Coût de transport moyen d'un colis enlevé dans la journée : facturation du transporteur (6,4 ƒ par colis + 0,35 ƒ/kg) et capacité réservée au-delà du contrat. Une expédition de plus de 30 kg part en plusieurs colis."
+    formula: "(Σ montant facturé des PICKUP du jour J + capacité réservée hors contrat du jour J) / Σ colis enlevés le jour J"
+    model: kpi_cost_per_parcel
+    grain: jour
+    unit: ƒ/colis
+    owner: LOG
+    sources: [tms.tracking_events, erp.gl_entries]
+    direction: lower
+    target: 11
+    alert: 13
+    truth: "shipping / nullif(parcels, 0)"
+    rel_tolerance: 5.0e-4
+    reconciliation_note: "Le transporteur facture sur le poids arrondi à 10 g ; le moteur sur le poids exact : écart relatif inférieur à 0,05 %. Jusqu'au moteur 1.1.0, une expédition = un colis ; depuis 1.2.0 le dénominateur est le nombre de colis (ceil(poids / 30 kg)). Le nombre de colis est recalculé exactement comme le moteur (somme compensée des poids des lignes, puis ceil) : une commande de 30,000000000000004 kg part en 2 colis (check-decouverte, CMD-0000485). Avec un poids arrondi, 1 colis manquait certains jours (divergence relevée par check.sh au cycle 3)."
+    trace:
+      fact: {table: core.fact_shipment, where: "pickup_date = DATE '{day}'", key: tracking_no, value: billed_amount}
+      staging: [{table: staging.stg_tms__tracking_events, key: tracking_no}]
+      raw: [{table: raw.tms__tracking_events, key: tracking_no}]
+      events: null
+  - id: op_margin
+    name: Marge opérationnelle
+    definition: "Résultat opérationnel rapporté au chiffre d'affaires. Résultat = CA − coût des ventes − transport − commissions de place de marché − avoirs et pénalités de retard B2B − coût de possession du stock (20 %/an par défaut, paramètre holding_rate) − charges de l'ERP (paie, intérim, service client, marketing dont coût d'acquisition des clients, structure, frais de passation des commandes fournisseurs, capacité transporteur réservée)."
+    formula: "résultat opérationnel du jour J / chiffre d'affaires du jour J"
+    model: kpi_op_margin
+    grain: jour
+    unit: ratio
+    owner: DG
+    sources: [oms.order_lines, erp.items, erp.channels, tms.tracking_events, erp.credit_notes, wms.stock_movements, erp.gl_entries]
+    direction: higher
+    target: 0.08
+    alert: 0.04
+    truth: "op_profit / nullif(revenue, 0)"
+    tolerance: 1.0e-4
+    reconciliation_note: "Sept sources différentes : c'est le KPI le plus exposé. Tolérance de 0,01 point pour les arrondis au centime du moteur."
+    trace:
+      fact: {table: core.fact_order_line, where: "shipped_date = DATE '{day}'", key: order_id, value: "amount - cost_amount - commission_amount"}
+      staging: [{table: staging.stg_oms__order_lines, key: order_id}]
+      raw: [{table: raw.oms__cdc_order_lines, key: order_id}]
+      events: {key: entity_id, types: [order.shipped]}
+  - id: active_customers
+    name: Clients actifs
+    definition: "Nombre de fiches clients actives (non perdues) en fin de journée."
+    formula: "fiches créées avant la fin du jour J et non perdues à la fin du jour J"
+    model: kpi_active_customers
+    grain: jour
+    unit: clients
+    owner: MKT
+    sources: [crm.customers]
+    direction: higher
+    target: null
+    alert: null
+    truth: active_customers
+    tolerance: 0
+    trace:
+      fact: {table: core.dim_customer, where: "is_current and cast(churned_at as date) = DATE '{day}'", key: customer_id}
+      staging: [{table: staging.stg_crm__customers, key: customer_id}]
+      raw: []
+      events: {key: entity_id, types: [customer.churned, customer.acquired]}
+  - id: churn_rate
+    name: Attrition quotidienne
+    definition: "Clients perdus dans la journée rapportés aux clients actifs au début de la journée."
+    formula: "clients perdus le jour J / clients actifs au début du jour J"
+    model: kpi_churn_rate
+    grain: jour
+    unit: ratio
+    owner: MKT
+    sources: [crm.customers]
+    direction: lower
+    target: 0.0007
+    alert: 0.0012
+    truth: "churned / nullif(active_customers - acquired + churned, 0)"
+    tolerance: 1.0e-9
+    trace:
+      fact: {table: core.dim_customer, where: "is_current and cast(churned_at as date) = DATE '{day}'", key: customer_id}
+      staging: [{table: staging.stg_crm__customers, key: customer_id}]
+      raw: []
+      events: {key: entity_id, types: [customer.churned]}
+  - id: supplier_otd
+    name: Ponctualité fournisseurs
+    definition: "Part des commandes d'achat arrivées au plus tard le jour confirmé par le fournisseur (accusé de réception de la commande), parmi celles arrivées dans la journée."
+    formula: "commandes d'achat arrivées le jour J au plus tard à leur date confirmée / arrivées le jour J"
+    model: kpi_supplier_otd
+    grain: jour
+    unit: ratio
+    owner: APR
+    sources: [erp.purchase_orders]
+    direction: higher
+    target: 0.90
+    alert: 0.80
+    truth_sql: "select cast(ts as date) as date_day, avg(case when json_extract(data, '$.late')::boolean then 0 else 1 end) as value from truth_events where type = 'po.arrived' group by 1"
+    tolerance: 1.0e-9
+    trace:
+      fact: {table: core.fact_purchase_order, where: "arrived_date = DATE '{day}'", key: po_id, value: "cast(is_on_time as int)"}
+      staging: [{table: staging.stg_erp__purchase_orders, key: po_id}]
+      raw: [{table: raw.erp__purchase_orders, key: num_commande}]
+      events: {key: entity_id, types: [po.sent, po.delayed, po.arrived]}

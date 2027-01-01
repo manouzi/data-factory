@@ -1,0 +1,24 @@
+{
+ "demarrage_a_froid": {
+  "corrige_fill_par_semaine": [
+   0.9708,
+   0.9205,
+   0.9425
+  ],
+  "froid_fill_par_semaine": [
+   0.5895,
+   0.5083,
+   0.8121
+  ],
+  "corrige_backorders_j1_7": 275,
+  "froid_backorders_j1_7": 3807
+ },
+ "capacite_fournisseur": {
+  "corrige_otd": 0.9131,
+  "bug_otd": 0.7713,
+  "corrige_fill_s4": 0.872,
+  "bug_fill_s4": 0.4189,
+  "corrige_po_satures": 0,
+  "bug_po_satures": 306
+ }
+}

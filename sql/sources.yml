@@ -1,0 +1,98 @@
+# Déclaration des sources brutes (format inspiré de dbt : `sources:` de schema.yml).
+# Chaque table est exposée dans DuckDB sous le nom raw.<source>__<table> (vue sur les fichiers du lot).
+# Les colonnes déclarées forment le CONTRAT de la source : elles servent au catalogue, et à créer une vue
+# vide typée tant qu'aucun lot n'a été reçu.
+# Fraîcheur : âge du dernier lot reçu, mesuré à l'heure du dernier lot nocturne attendu.
+version: 2
+sources:
+  - name: oms
+    system: OMS
+    owner: COM
+    description: "Gestion des commandes (base SQLite). Répliquée par CDC : chaque changement d'état est une ligne du journal, repérée par un LSN croissant."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - name: cdc_orders
+        format: parquet
+        description: "Journal CDC de la table orders : INSERT (op=c, en-tête complet) puis un UPDATE (op=u) par changement de statut."
+        columns: {lsn: BIGINT, commit_ts: VARCHAR, op: VARCHAR, order_id: VARCHAR, status: VARCHAR, warehouse_id: VARCHAR, shipment_ref: VARCHAR, customer_ref: VARCHAR, channel: VARCHAR, zone: VARCHAR, total_cents: BIGINT, discount_pct: DOUBLE, campaign_id: VARCHAR, promised_date: VARCHAR}
+      - name: cdc_order_lines
+        format: parquet
+        description: "Journal CDC de la table order_lines (insertions). Prix en centimes."
+        columns: {lsn: BIGINT, commit_ts: VARCHAR, op: VARCHAR, order_id: VARCHAR, line_no: BIGINT, sku: VARCHAR, qty: BIGINT, unit_price_cents: BIGINT}
+  - name: wms
+    system: WMS
+    owner: LOG
+    description: "Gestion d'entrepôt (base SQLite). Sites codés BRV01/PSG01/CLM01."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - name: sites
+        format: parquet
+        description: "Référentiel des sites du WMS (instantané chargé quand il change)."
+        freshness: null
+        columns: {site_code: VARCHAR, site_name: VARCHAR, zone_code: VARCHAR, storage_capacity_units: BIGINT, open_days: VARCHAR, carrier_cutoff_hour: BIGINT}
+      - name: stock_movements
+        format: parquet
+        description: "Mouvements de stock, en ajout seul ; extraction par filigrane sur movement_id."
+        columns: {movement_id: BIGINT, site_code: VARCHAR, sku: VARCHAR, qty: BIGINT, reason_code: VARCHAR, ref: VARCHAR, moved_at: VARCHAR, recorded_at: VARCHAR}
+      - name: pick_tasks
+        format: parquet
+        description: "Tâches de préparation ; extraction par filigrane sur updated_at (les états intermédiaires entre deux lots sont perdus)."
+        columns: {task_id: BIGINT, order_ref: VARCHAR, site_code: VARCHAR, n_lines: BIGINT, units: BIGINT, created_at: VARCHAR, completed_at: VARCHAR, status: VARCHAR, updated_at: VARCHAR}
+  - name: erp
+    system: ERP
+    owner: APR
+    description: "Progiciel de gestion : exports CSV à la française (séparateur ;, virgule décimale, dates jj/mm/aaaa)."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - {name: items, format: parquet, description: "Instantané complet du référentiel articles, publié chaque soir (un fichier par jour).", columns: {code_article: VARCHAR, libelle: VARCHAR, famille: VARCHAR, fournisseur: VARCHAR, prix_vente: VARCHAR, prix_achat: VARCHAR, poids_kg: VARCHAR, classe_abc: VARCHAR, date_creation: VARCHAR, date_modif: VARCHAR}}
+      - {name: suppliers, format: parquet, description: "Référentiel fournisseurs (rechargé si le fichier change).", freshness: null, columns: {code_fournisseur: VARCHAR, raison_sociale: VARCHAR, origine: VARCHAR, delai_jours: VARCHAR, fiabilite: VARCHAR, minimum_commande: VARCHAR}}
+      - {name: channels, format: parquet, description: "Référentiel des canaux de vente et taux de commission.", freshness: null, columns: {code_canal: VARCHAR, libelle: VARCHAR, taux_commission: VARCHAR, delai_promis_jours: VARCHAR}}
+      - {name: purchase_orders, format: parquet, description: "Commandes d'achat créées ou modifiées dans la journée, état en fin de journée.", columns: {num_commande: VARCHAR, fournisseur: VARCHAR, site: VARCHAR, date_envoi: VARCHAR, date_prevue: VARCHAR, date_arrivee: VARCHAR, date_reception: VARCHAR, statut: VARCHAR, unites: VARCHAR, delai_jours: VARCHAR, motif_retard: VARCHAR}}
+      - {name: po_lines, format: parquet, description: "Lignes des commandes d'achat émises dans la journée.", columns: {num_commande: VARCHAR, ligne: VARCHAR, code_article: VARCHAR, quantite: VARCHAR}}
+      - {name: credit_notes, format: parquet, description: "Avoirs (remboursements et gestes commerciaux) émis dans la journée.", columns: {num_avoir: VARCHAR, commande: VARCHAR, date_avoir: VARCHAR, montant: VARCHAR, motif: VARCHAR}}
+      - {name: gl_entries, format: parquet, description: "Écritures analytiques de charges (paie, intérim, marketing, structure).", columns: {date_piece: VARCHAR, compte: VARCHAR, libelle: VARCHAR, centre_cout: VARCHAR, montant: VARCHAR}}
+  - name: crm
+    system: CRM
+    owner: MKT
+    description: "Relation client : API REST paginée (simulée). Les réponses sont stockées telles quelles (JSON compressé)."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - name: customers
+        format: json
+        description: "Réponses brutes de GET /v2/customers?updated_since=… ; horodatages UTC."
+        json_columns: {_batch_id: INTEGER, _ingested_at: TIMESTAMP, _page: INTEGER, status: INTEGER, response: 'STRUCT(data STRUCT(id VARCHAR, segment VARCHAR, zone VARCHAR, preferred_channel VARCHAR, value_tier VARCHAR, status VARCHAR, created_at VARCHAR, churned_at VARCHAR, churn_reason VARCHAR, updated_at VARCHAR)[], paging STRUCT(next_cursor INTEGER, total INTEGER))'}
+        columns: {id: VARCHAR, segment: VARCHAR, zone: VARCHAR, preferred_channel: VARCHAR, value_tier: VARCHAR, status: VARCHAR, created_at: VARCHAR, churned_at: VARCHAR, churn_reason: VARCHAR, updated_at: VARCHAR}
+      - name: satisfaction
+        format: json
+        description: "Réponses brutes de GET /v2/satisfaction (score calculé en fin de période)."
+        freshness: null
+        json_columns: {_batch_id: INTEGER, _ingested_at: TIMESTAMP, _page: INTEGER, status: INTEGER, response: 'STRUCT(data STRUCT(customer_id VARCHAR, score DOUBLE, computed_at VARCHAR)[], paging STRUCT(next_cursor INTEGER, total INTEGER))'}
+        columns: {customer_id: VARCHAR, score: DOUBLE, computed_at: VARCHAR}
+  - name: tms
+    system: TMS
+    owner: LOG
+    description: "Fichiers quotidiens du transporteur Messageries Ravel (CSV, publiés vers 05:30 le lendemain)."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - {name: tracking_events, format: parquet, description: "Scans transporteur : PICKUP (nombre de colis et montant facturé), FAILED, DELIVERED.", columns: {tracking_no: VARCHAR, order_ref: VARCHAR, depot: VARCHAR, event: VARCHAR, event_time: VARCHAR, weight_kg: VARCHAR, nb_colis: VARCHAR, billed_amount: VARCHAR}}
+  - name: hdk
+    system: HDK
+    owner: SAV
+    description: "Helpdesk : export CSV quotidien des tickets créés ou modifiés dans la journée."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - {name: tickets, format: parquet, description: "Export brut (en-têtes en français).", columns: {"N° ticket": VARCHAR, Commande: VARCHAR, Client: VARCHAR, Motif: VARCHAR, "Créé le": VARCHAR, "Répondu le": VARCHAR, "Résolu le": VARCHAR, Issue: VARCHAR, Statut: VARCHAR}}
+  - name: fin
+    system: ERP
+    owner: DG
+    description: "Classeur Excel des objectifs, saisi à la main par le contrôle de gestion."
+    freshness: null
+    tables:
+      - {name: targets, format: parquet, description: "Cellules brutes du classeur (une ligne par ligne Excel non vide, colonnes A à H).", columns: {sheet: VARCHAR, excel_row: BIGINT, A: VARCHAR, B: VARCHAR, C: VARCHAR, D: VARCHAR, E: VARCHAR, F: VARCHAR}}
+  - name: app
+    system: "*"
+    owner: DSI
+    description: "Événements applicatifs (JSONL compressé, un fichier par heure, livraison au moins une fois)."
+    freshness: {warn_after_hours: 26, error_after_hours: 50}
+    tables:
+      - {name: events, format: parquet, description: "Événements bruts ; payload conservé en JSON texte.", columns: {event_id: BIGINT, occurred_at: VARCHAR, type: VARCHAR, entity: VARCHAR, entity_id: VARCHAR, dept: VARCHAR, app: VARCHAR, cause_id: BIGINT, payload: VARCHAR}}
