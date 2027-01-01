@@ -1,0 +1,22 @@
+# Fichier produit par sql/dbt/contrats.py. Modifier sources.yml ou models.yml, puis relancer le script.
+version: 2
+models:
+- name: mart_kpi_daily
+  description: 'Grain : un KPI × un jour.'
+  config:
+    meta:
+      proprietaire: DATA
+  columns:
+  - name: kpi_id
+    data_tests:
+    - not_null
+- name: mart_department_daily
+  description: 'Grain : un département × un KPI × un jour.'
+  config:
+    meta:
+      proprietaire: DATA
+- name: mart_targets_monthly
+  description: 'Grain : un mois.'
+  config:
+    meta:
+      proprietaire: DG

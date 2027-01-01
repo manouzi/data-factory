@@ -32,3 +32,8 @@ dev = [
     "playwright>=1.66.1",
     "pytest>=9.2.0",
 ]
+snowflake = [
+    "dbt-snowflake>=1.10",
+    "fakesnow[server]>=0.15",
+    "sqlglot>=30",
+]

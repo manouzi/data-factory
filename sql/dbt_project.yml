@@ -5,7 +5,7 @@ version: "1.0.0"
 profile: ostral
 require-dbt-version: [">=1.10.0", "<2.0.0"]
 
-model-paths: [staging, core, marts]
+model-paths: [staging, core, marts, dbt/models]
 seed-paths: [seeds, dbt/seeds]
 test-paths: [tests]
 macro-paths: [dbt/macros]

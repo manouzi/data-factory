@@ -1,0 +1,214 @@
+# Fichier produit par sql/dbt/contrats.py. Modifier sources.yml ou models.yml, puis relancer le script.
+version: 2
+models:
+- name: dim_date
+  description: 'Grain : un jour du run.'
+  config:
+    meta:
+      proprietaire: DATA
+  columns:
+  - name: date_day
+    description: Jour calendaire
+    data_tests:
+    - unique
+    - not_null
+  - name: day_index
+    description: Rang du jour depuis le début du run (0 = premier jour), même numérotation que le moteur
+- name: dim_warehouse
+  description: 'Grain : un entrepôt.'
+  config:
+    meta:
+      proprietaire: LOG
+  columns:
+  - name: warehouse_id
+    data_tests:
+    - unique
+    - not_null
+- name: dim_supplier
+  description: 'Grain : un fournisseur.'
+  config:
+    meta:
+      proprietaire: APR
+  columns:
+  - name: supplier_id
+    data_tests:
+    - unique
+    - not_null
+- name: dim_channel
+  description: 'Grain : un canal de vente.'
+  config:
+    meta:
+      proprietaire: COM
+  columns:
+  - name: channel_id
+    data_tests:
+    - unique
+    - not_null
+  - name: commission_rate
+    description: Commission prélevée par le canal (place de marché)
+- name: dim_product
+  description: 'Grain : une version d''article (SCD2).'
+  config:
+    meta:
+      proprietaire: APR
+  columns:
+  - name: product_sk
+    description: 'Clé de substitution : référence#version'
+    data_tests:
+    - unique
+    - not_null
+  - name: sku
+    description: Clé métier (référence article ERP)
+    data_tests:
+    - not_null
+  - name: valid_from
+    description: Premier jour de validité de la version (inclus)
+  - name: valid_to
+    description: Dernier jour de validité (inclus) ; 9999-12-31 pour la version courante
+  - name: is_current
+    description: Vrai pour la version en vigueur
+  - name: abc_class
+    description: Classe de rotation, revue chaque lundi sur 28 jours glissants
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - A
+          - B
+          - C
+- name: dim_customer
+  description: 'Grain : une version de client (SCD2).'
+  config:
+    meta:
+      proprietaire: MKT
+  columns:
+  - name: customer_sk
+    data_tests:
+    - unique
+    - not_null
+  - name: value_tier
+    description: Palier de valeur calculé par le CRM (prospect, nouveau, régulier, fidèle)
+- name: fact_order
+  description: 'Grain : une commande.'
+  config:
+    meta:
+      proprietaire: COM
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  - name: warehouse_id
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('dim_warehouse')
+          field: warehouse_id
+  - name: channel_id
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_id
+  - name: is_on_time
+    description: Livrée au plus tard à la date promise (nul si non livrée)
+  - name: is_first_time_allocated
+    description: Affectée immédiatement sur stock, sans attente
+  - name: customer_sk
+    description: Version du client valable au moment de la commande
+- name: fact_order_line
+  description: 'Grain : une ligne de commande.'
+  config:
+    meta:
+      proprietaire: COM
+  columns:
+  - name: amount
+    description: Quantité × prix unitaire (ƒ)
+  - name: cost_amount
+    description: Quantité × coût standard valable le jour de l'expédition
+  - name: product_sk_at_shipment
+    description: Version d'article valable le jour de l'expédition
+- name: fact_shipment
+  description: 'Grain : un colis (numéro de suivi).'
+  config:
+    meta:
+      proprietaire: LOG
+  columns:
+  - name: tracking_no
+    data_tests:
+    - unique
+    - not_null
+  - name: billed_amount
+    description: Montant facturé par le transporteur à l'enlèvement
+- name: fact_stock_daily
+  description: 'Grain : un entrepôt × un article × un jour (fin de journée).'
+  config:
+    meta:
+      proprietaire: APR
+  columns:
+  - name: on_hand
+    description: Stock physique (cumul des mouvements WMS)
+  - name: reserved
+    description: Quantités réservées par des commandes affectées non expédiées (OMS)
+  - name: backorder_qty
+    description: Quantités attendues par des commandes en attente de stock (OMS)
+  - name: is_stockout
+    description: 'Rupture : disponible ≤ 0 alors que des commandes attendent'
+- name: fact_ticket
+  description: 'Grain : un ticket.'
+  config:
+    meta:
+      proprietaire: SAV
+  columns:
+  - name: ticket_id
+    data_tests:
+    - unique
+    - not_null
+  - name: response_hours
+    description: Délai de première réponse (heures)
+- name: fact_purchase_order
+  description: 'Grain : une commande d''achat.'
+  config:
+    meta:
+      proprietaire: APR
+  columns:
+  - name: po_id
+    data_tests:
+    - unique
+    - not_null
+  - name: supplier_id
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('dim_supplier')
+          field: supplier_id
+- name: fact_refund
+  description: 'Grain : un avoir.'
+  config:
+    meta:
+      proprietaire: SAV
+  columns:
+  - name: refund_id
+    data_tests:
+    - unique
+    - not_null
+- name: fact_cost_daily
+  description: 'Grain : une écriture analytique (jour × compte × centre de coût).'
+  config:
+    meta:
+      proprietaire: DG
+- name: fact_customer_daily
+  description: 'Grain : un jour.'
+  config:
+    meta:
+      proprietaire: MKT
+  columns:
+  - name: date_day
+    data_tests:
+    - unique
+    - not_null
+- name: fact_event_hourly
+  description: 'Grain : une heure × type d''événement × application.'
+  config:
+    meta:
+      proprietaire: DSI
