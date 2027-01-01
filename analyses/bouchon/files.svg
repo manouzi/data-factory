@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-label="Commandes en attente à Port-Sauge : la file passe de la préparation au quai le 12 mai">
+<rect width="920" height="340" rx="10" fill="#fff"/>
+<text x="52" y="28" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#17234a">Commandes en attente à Port-Sauge, en fin de journée</text>
+<line x1="52" x2="770" y1="300.0" y2="300.0" stroke="#d5d9e3"/>
+<text x="44" y="304.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">0</text>
+<line x1="52" x2="770" y1="220.0" y2="220.0" stroke="#d5d9e3"/>
+<text x="44" y="224.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">200</text>
+<line x1="52" x2="770" y1="140.0" y2="140.0" stroke="#d5d9e3"/>
+<text x="44" y="144.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">400</text>
+<line x1="52" x2="770" y1="60.0" y2="60.0" stroke="#d5d9e3"/>
+<text x="44" y="64.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">600</text>
+<line x1="349.1" x2="349.1" y1="52" y2="300" stroke="#7a8cb3" stroke-dasharray="4 4"/>
+<text x="355.1" y="62" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">11 mai : renfort à la préparation</text>
+<polyline fill="none" stroke="#1f5fbf" stroke-width="2.5" stroke-linejoin="round" points="52.0,173.2 76.8,223.2 101.5,268.8 126.3,262.4 151.0,253.6 175.8,254.8 200.6,124.4 225.3,130.8 250.1,139.6 274.8,137.6 299.6,109.2 324.3,120.4 349.1,74.8 373.9,227.6 398.6,268.0 423.4,283.6 448.1,279.2 472.9,270.0 497.7,132.8 522.4,225.6 547.2,274.0 571.9,272.0 596.7,272.4 621.4,274.4 646.2,240.8 671.0,265.6 695.7,270.0 720.5,260.4 745.2,265.2 770.0,263.6"/>
+<text x="778" y="267.6" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#1f5fbf">à préparer</text>
+<polyline fill="none" stroke="#c8452f" stroke-width="2.5" stroke-linejoin="round" points="52.0,226.8 76.8,220.8 101.5,235.6 126.3,246.8 151.0,245.2 175.8,250.4 200.6,224.0 225.3,230.0 250.1,228.0 274.8,224.4 299.6,228.0 324.3,230.4 349.1,162.8 373.9,82.0 398.6,105.2 423.4,171.2 448.1,256.0 472.9,227.6 497.7,164.8 522.4,99.2 547.2,97.2 571.9,178.8 596.7,241.2 621.4,256.8 646.2,203.6 671.0,224.4 695.7,247.2 720.5,258.4 745.2,238.8 770.0,225.6"/>
+<text x="778" y="229.6" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#c8452f">au quai</text>
+<text x="52.0" y="326" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">27/04</text>
+<text x="200.6" y="326" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">04/05</text>
+<text x="349.1" y="326" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">11/05</text>
+<text x="497.7" y="326" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">18/05</text>
+<text x="646.2" y="326" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#434b63">25/05</text>
+</svg>
