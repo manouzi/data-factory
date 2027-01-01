@@ -1,0 +1,11 @@
+version: 2
+models:
+  - name: suivi_colis
+    description: "Grain : un colis. Version incrémentale de core.fact_shipment, robuste aux scans en retard."
+    columns:
+      - name: tracking_no
+        description: "Numéro de suivi du transporteur"
+        data_tests: [unique, not_null]
+      - name: dernier_lot
+        description: "Dernier lot qui a cité ce colis : sert de repère pour la nuit suivante"
+        data_tests: [not_null]
