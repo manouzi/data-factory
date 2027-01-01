@@ -1,0 +1,60 @@
+/// Une ligne de commande expédiée. Le chiffre d'affaires est reconnu à l'expédition.
+table Ventes
+
+	column 'Date expédition'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date expédition
+
+	column 'Produit clé'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Produit clé
+
+	column 'Entrepôt clé'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Entrepôt clé
+
+	column 'Canal clé'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Canal clé
+
+	column 'Quantité'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Quantité
+
+	column Montant
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Montant
+
+	column 'Coût'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Coût
+
+	column Commission
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Commission
+
+	partition Ventes = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "ventes.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Date expédition", type date}, {"Produit clé", Int64.Type}, {"Entrepôt clé", type text}, {"Canal clé", type text}, {"Quantité", Int64.Type}, {"Montant", type number}, {"Coût", type number}, {"Commission", type number}})
+				in
+					Types

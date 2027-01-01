@@ -1,0 +1,34 @@
+{
+  "name": "Ostral",
+  "dataColors": [
+    "#1F5FBF",
+    "#D8AE3E",
+    "#0F5C63",
+    "#C8452F",
+    "#7A8CB3",
+    "#8FB8A8"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#17234A",
+  "tableAccent": "#1F5FBF",
+  "good": "#1C7A4A",
+  "neutral": "#D8AE3E",
+  "bad": "#C8452F",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#434B63"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 26,
+      "color": "#17234A"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#17234A"
+    }
+  }
+}

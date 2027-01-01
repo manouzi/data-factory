@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Ostral"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "bb8e99b1-8e34-57a9-8602-faa21bf30411"
+  }
+}

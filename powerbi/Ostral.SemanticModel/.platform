@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Ostral"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "77f05548-b0f7-5b0e-beeb-c4af9933e1a9"
+  }
+}

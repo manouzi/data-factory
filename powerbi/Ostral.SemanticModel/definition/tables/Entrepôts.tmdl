@@ -1,0 +1,29 @@
+/// Un entrepôt.
+table 'Entrepôts'
+
+	column 'Entrepôt clé'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Entrepôt clé
+
+	column 'Entrepôt'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Entrepôt
+
+	column 'Capacité (unités)'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Capacité (unités)
+
+	partition 'Entrepôts' = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "entrepots.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Entrepôt clé", type text}, {"Entrepôt", type text}, {"Capacité (unités)", Int64.Type}})
+				in
+					Types

@@ -18,6 +18,8 @@ jobs:
         run: sql/dbt/run.sh ci
       - name: Rejouer le chargement incrémental nuit par nuit
         run: sql/dbt/run.sh ci preuve-incremental
+      - name: Contrôler le modèle Power BI
+        run: uv run python powerbi/verifier.py
   snowflake:
     runs-on: ubuntu-latest
     timeout-minutes: 20

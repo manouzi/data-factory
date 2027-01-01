@@ -1,0 +1,2 @@
+/// Adresse des fichiers Parquet. Elle pointe vers une version figée du dépôt : les chiffres ne bougent pas.
+expression SourceDonnees = "https://raw.githubusercontent.com/manouzi/data-factory/c4c527f125e439f01c678b12c719324794019921/powerbi/donnees/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

@@ -1,0 +1,17 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: fr-FR
+
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Mesures
+ref table Calendrier
+ref table Produits
+ref table 'Entrepôts'
+ref table Canaux
+ref table Ventes
+ref table Commandes
+ref table Stock
+ref table 'Contrôle dbt'

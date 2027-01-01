@@ -1,0 +1,82 @@
+/// Une version d'article (SCD de type 2) : un changement de prix ou de classe crée une nouvelle ligne.
+table Produits
+
+	column 'Produit clé'
+		dataType: int64
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Produit clé
+
+	column 'Référence'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Référence
+
+	column Produit
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Produit
+
+	column Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Famille
+
+	column Fournisseur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fournisseur
+
+	column Origine
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Origine
+
+	column 'Classe ABC'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Classe ABC
+
+	column Version
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Version
+
+	column 'Prix catalogue'
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: Prix catalogue
+
+	column 'Coût standard'
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: Coût standard
+
+	column 'Valable du'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Valable du
+
+	column 'Valable au'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Valable au
+
+	column 'Version courante'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Version courante
+
+	partition Produits = m
+		mode: import
+		source =
+				let
+					Fichier = Parquet.Document(Binary.Buffer(Web.Contents(SourceDonnees, [RelativePath = "produits.parquet"]))),
+					Types = Table.TransformColumnTypes(Fichier, {{"Produit clé", Int64.Type}, {"Référence", type text}, {"Produit", type text}, {"Famille", type text}, {"Fournisseur", type text}, {"Origine", type text}, {"Classe ABC", type text}, {"Version", Int64.Type}, {"Prix catalogue", type number}, {"Coût standard", type number}, {"Valable du", type date}, {"Valable au", type date}, {"Version courante", type logical}})
+				in
+					Types
