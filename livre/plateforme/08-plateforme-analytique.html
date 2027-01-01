@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Couches, modèle dimensionnel, historisation — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  /* compléments locaux, limités aux schémas et tableaux de données de la plateforme */
+  .table-defil { overflow-x: auto; }
+  table.donnees { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92em; }
+  table.donnees th, table.donnees td { padding: .25em .6em; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; vertical-align: top; }
+  pre.code { overflow-x: auto; font-size: .85em; }
+  figure.schema svg { max-width: 100%; height: auto; }
+  .ok { color: #3f7f5b; } .ko { color: #a8413a; } .av { color: #c2703d; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 08 — Construire une plateforme analytique</p>
+  <h1>Couches, modèle dimensionnel, historisation</h1>
+  <p class="doc-chapo">Des tables sources aux faits et dimensions, et comment l'histoire d'un article est conservée.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : staging, core, SCD2</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-sommaire" aria-label="Pages de la plateforme data"><ul><li><a href="index.html">Vue d&#x27;ensemble</a></li><li><a href="06-architecture.html">06 · Architecture globale</a></li><li><a href="07-bases-de-donnees.html">07 · Bases de données : transactionnel et analytique</a></li><li aria-current="page"><a href="08-plateforme-analytique.html">08 · Construire une plateforme analytique</a></li><li><a href="09-traitement-par-lots.html">09 · Traitement par lots</a></li><li><a href="12-qualite.html">12 · Qualité des données</a></li><li><a href="13-gouvernance.html">13 · Gouvernance et traçabilité</a></li><li><a href="14-observabilite.html">14 · Observabilité des traitements</a></li></ul></nav>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<section class="niveau" data-niveau="directeur"><h2>Un modèle pensé pour les questions</h2><p>Au centre, les <strong>faits</strong> (ce qui s'est passé : une ligne
+vendue, un colis, un ticket) ; autour, les <strong>dimensions</strong> (qui, quoi, où, quand). Toute question de la direction —
+« CA par famille et par entrepôt ce mois-ci » — devient une jointure simple entre un fait et quelques dimensions.</p></section><figure class="schema"><svg role="img" aria-label="Schéma en étoile" viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" font-family="inherit" font-size="12"><line x1="450" y1="160" x2="150" y2="60" stroke="#8a8f98"/><line x1="450" y1="160" x2="750" y2="60" stroke="#8a8f98"/><line x1="450" y1="160" x2="150" y2="260" stroke="#8a8f98"/><line x1="450" y1="160" x2="750" y2="260" stroke="#8a8f98"/><line x1="450" y1="160" x2="450" y2="290" stroke="#8a8f98"/><line x1="450" y1="160" x2="840" y2="160" stroke="#8a8f98"/><rect x="70" y="44" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="150" y="64" text-anchor="middle" fill="#2f5d7c">dim_date</text><rect x="670" y="44" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="750" y="64" text-anchor="middle" fill="#2f5d7c">dim_product (SCD2)</text><rect x="70" y="244" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="150" y="264" text-anchor="middle" fill="#2f5d7c">dim_customer (SCD2)</text><rect x="670" y="244" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="750" y="264" text-anchor="middle" fill="#2f5d7c">dim_warehouse</text><rect x="370" y="274" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="450" y="294" text-anchor="middle" fill="#2f5d7c">dim_channel</text><rect x="760" y="144" width="160" height="32" rx="6" fill="var(--df-fond, #fff)" stroke="#2f5d7c"/><text x="840" y="164" text-anchor="middle" fill="#2f5d7c">dim_supplier</text><rect x="340" y="120" width="220" height="80" rx="8" fill="var(--df-fond, #fff)" stroke="#c2703d" stroke-width="2"/><text x="450" y="146" text-anchor="middle" font-weight="700" fill="#c2703d">fact_order_line</text><text x="450" y="166" text-anchor="middle" fill="currentColor">qty · unit_price · amount</text><text x="450" y="184" text-anchor="middle" fill="currentColor">cost_amount · commission_amount</text></svg><figcaption>Schéma en étoile autour de <code>core.fact_order_line</code>.</figcaption></figure><section class="niveau" data-niveau="apprenant"><h2>Historiser : la dimension à évolution lente (SCD2)</h2>
+<p>L'ERP publie chaque soir son référentiel articles complet ; il ne garde pas l'historique. La plateforme compare chaque
+instantané au précédent : un attribut change, une <em>nouvelle version</em> s'ouvre, l'ancienne se ferme. Sur ce run,
+120 articles donnent 190 versions ; 59 articles ont changé au moins une fois
+(révision hebdomadaire de la classe ABC, corrections de libellé). Côté clients : 102 012 fiches,
+142 054 versions, 40 042 changements historisés (palier de valeur, passage au statut perdu).</p>
+<h3>Un vrai article : PAP-004 — Carte Orme</h3>
+<div class="table-defil"><table class="donnees"><thead><tr><th>Clé de substitution</th><th>Version</th><th>Libellé</th><th>Classe ABC</th><th>Coût standard</th><th>Valide du</th><th>au</th><th>Courante</th></tr></thead><tbody><tr><td>PAP-004#1</td><td>1</td><td>Carte Orme</td><td>A</td><td>3,12</td><td>2017-08-12</td><td>2026-03-08</td><td></td></tr><tr><td>PAP-004#2</td><td>2</td><td>Carte Orme</td><td>C</td><td>3,12</td><td>2026-03-09</td><td>2026-03-22</td><td></td></tr><tr><td>PAP-004#3</td><td>3</td><td>Carte Orme</td><td>B</td><td>3,12</td><td>2026-03-23</td><td>2026-03-29</td><td></td></tr><tr><td>PAP-004#4</td><td>4</td><td>Carte Orme</td><td>C</td><td>3,12</td><td>2026-03-30</td><td>9999-12-31</td><td>oui</td></tr></tbody></table></div>
+<p>Une ligne de commande se joint à la version valable <em>à sa date</em> (<code>o.shipped_date between valid_from and valid_to</code>) :
+le coût des ventes d'une expédition de mars reste celui de mars, même si l'article change en avril.</p>
+<pre class="code"><code class="lang-sql">-- Dimension produit historisée (SCD de type 2).
+-- Méthode « îlots » : on compare chaque instantané au précédent ; un changement d&#x27;un attribut suivi
+-- ouvre une nouvelle version. valid_from de la 1re version = date de création de l&#x27;article dans l&#x27;ERP.
+with snap as (
+    select *,
+        md5(concat_ws(&#x27;|&#x27;, product_name, category_id, supplier_id, list_price, unit_cost, weight_kg, abc_class)) as attr_hash
+    from {{ ref(&#x27;stg_erp__items&#x27;) }}
+),
+flagged as (
+    select *,
+        case when lag(attr_hash) over (partition by sku order by snapshot_date) is distinct from attr_hash
+             then 1 else 0 end as is_change
+    from snap
+),
+islands as (
+    select *, sum(is_change) over (partition by sku order by snapshot_date) as version_no
+    from flagged
+),
+versions as (
+    select
+        sku, version_no,
+        min(snapshot_date)      as first_seen,
+        any_value(product_name) as product_name,
+        any_value(category_id)  as category_id,
+        any_value(supplier_id)  as supplier_id,
+        any_value(list_price)   as list_price,
+        any_value(unit_cost)    as unit_cost,
+        any_value(weight_kg)    as weight_kg,
+        any_value(abc_class)    as abc_class,
+        min(created_date)       as created_date,
+        any_value(attr_hash)    as attr_hash
+    from islands
+    group by sku, version_no
+)
+select
+    sku || &#x27;#&#x27; || version_no                                           as product_sk,
+    sku,
+    version_no,
+    product_name, category_id, supplier_id, list_price, unit_cost, weight_kg, abc_class,
+    case when version_no = 1 then created_date else first_seen end     as valid_from,
+    coalesce(lead(first_seen) over (partition by sku order by version_no) - 1, date &#x27;9999-12-31&#x27;) as valid_to,
+    lead(first_seen) over (partition by sku order by version_no) is null as is_current,
+    attr_hash
+from versions</code></pre></section><section class="niveau" data-niveau="architecte"><h2>Choix de modélisation</h2><ul>
+<li><strong>Chiffre d'affaires reconnu à l'expédition</strong> (règle de gestion d'Ostral) : <code>fact_order_line</code> porte les deux dates,
+commande et expédition, et deux clés produit (version à la commande, version à l'expédition).</li>
+<li><strong>Photo de stock recalculée</strong> : <code>fact_stock_daily</code> cumule les mouvements du WMS et soustrait les réservations de
+l'OMS ; aucune source ne fournit le stock disponible à une date passée.</li>
+<li><strong>Grain explicite</strong> dans <code>sql/models.yml</code> pour chaque table : c'est la première question d'une revue de modèle.</li></ul><aside class="encadre encadre-compromis"><h3>Compromis accepté</h3><p>La SCD2 est reconstruite entièrement à chaque exécution à partir de tous les instantanés. C'est simple et sûr ; c'est aussi ce qui cessera d'être possible quand les instantanés ne seront plus conservés.</p></aside></section><section class="transfert"><h2>Ailleurs</h2><p>Un assureur historise ses contrats exactement ainsi : le sinistre d'octobre doit être évalué avec les garanties valables en octobre, pas celles d'aujourd'hui.</p></section>
+</main>
+<footer class="doc-footer">
+  <p class="provenance">Chiffres issus d'exécutions réelles : <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42) puis <code>uv run python -m datafactory.platform build ref-30j</code> ; et de même pour <code>ref-90j</code> (90 jours, graine 42). Pages générées le 2027-01-01 par <code>uv run python -m datafactory.platform.portal</code>. Simulation fictive : ces chiffres illustrent des mécanismes, pas une vérité économique.</p>
+  <a href="index.html">Plateforme data</a> · <a href="../index.html">Portail</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensée systémique — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .fig-carte text { fill: currentColor; font-size: 12.5px; }
+  .fig-carte a text { text-decoration: underline; text-decoration-thickness: 1px; }
+  .fig-carte .nd { fill: rgba(127,127,127,.08); stroke: currentColor; stroke-width: 1.2; }
+  .fig-carte .nd.fond { stroke: #2d6a8a; stroke-width: 2; }
+  .fig-carte .nd.ecl { stroke: #b5542c; stroke-width: 2; }
+  .fig-carte .lk { stroke: currentColor; opacity: .35; stroke-width: 1.3; fill: none; }
+  .fig-carte a:focus .nd, .fig-carte a:hover .nd { fill: rgba(45,106,138,.18); }
+  ol.parcours > li { margin-bottom: .5rem; }
+  table.lecons { border-collapse: collapse; width: 100%; }
+  table.lecons th, table.lecons td { border-bottom: 1px solid rgba(127,127,127,.35); padding: .45rem .5rem; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 18 — Pensée systémique</p>
+  <h1>Pensée systémique : dix leçons sur une entreprise vivante</h1>
+  <p class="doc-chapo">Dix mécanismes qui expliquent pourquoi une décision sensée produit des effets inattendus, chacun observé dans le moteur d'Ostral, mesuré, confronté à ses limites et transposé dans un autre secteur.</p>
+  <ul class="doc-meta"><li>Parcours : 5 min, 15 min, 1 h, approfondi</li><li>Composants : moteur, laboratoire</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'essentiel en cinq minutes</h2>
+  <p>Trois phrases, trois chiffres d'Ostral (profil standard, graine 42) :</p>
+  <ol class="parcours">
+    <li><strong>Un système à capacité a un coude.</strong> Avec 10 % de demande en plus, la ponctualité perd 2,6 points ; avec 15 %, elle en perd 13. Ce n'est pas proportionnel : au-delà du coude, la file grandit chaque jour. → <a href="seuils.html">Seuils et non-linéarités</a></li>
+    <li><strong>Les causes et les effets sont séparés par des délais.</strong> La crise de service de l'été (ponctualité ≈ 62–64 %) devient une crise de marge en hiver (−7,9 %), quand la ponctualité est déjà revenue à 88 %. Qui regarde le trimestre 4 seul accuse le mauvais coupable. → <a href="delais.html">Délais</a></li>
+    <li><strong>Un indicateur piloté seul se retourne contre l'entreprise.</strong> Un responsable logistique qui ne vise que le coût par colis réduit ses équipes jusqu'au plancher : la ponctualité s'effondre, et le coût par colis ne baisse presque pas. → <a href="goodhart.html">Loi de Goodhart</a></li>
+  </ol>
+  <p>La série dit aussi ce que le modèle <em>ne montre pas</em> : le compromis classique entre efficacité et résilience n'apparaît pas dans la version actuelle du moteur (<a href="resilience.html">voir pourquoi</a>). Un laboratoire honnête dit quand l'expérience échoue.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>La carte des leçons</h2>
+  <figure class="schema">
+    <svg class="fig-carte" viewBox="0 0 860 380" role="img" aria-labelledby="ca-t ca-d">
+      <title id="ca-t">Carte des dix leçons et de leurs dépendances</title>
+      <desc id="ca-d">Trois colonnes : les structures (boucles, stocks et flux, délais), les comportements qu'elles produisent (goulots, seuils, second ordre), puis les pièges de décision (optimisation locale, Goodhart, résilience) ; la leçon sur les modèles mentaux ferme la série. Chaque case est un lien.</desc>
+      <text x="110" y="24" text-anchor="middle" font-weight="700">Structures</text>
+      <text x="420" y="24" text-anchor="middle" font-weight="700">Comportements</text>
+      <text x="730" y="24" text-anchor="middle" font-weight="700">Pièges de décision</text>
+      <path class="lk" d="M200 70 C 260 70, 270 80, 330 80"/><path class="lk" d="M200 160 C 260 160, 270 80, 330 80"/>
+      <path class="lk" d="M200 160 C 260 160, 270 170, 330 170"/><path class="lk" d="M200 70 C 260 70, 270 170, 330 170"/>
+      <path class="lk" d="M200 250 C 260 250, 270 260, 330 260"/><path class="lk" d="M200 70 C 260 70, 270 260, 330 260"/>
+      <path class="lk" d="M510 80 C 570 80, 580 80, 640 80"/><path class="lk" d="M510 260 C 570 260, 580 170, 640 170"/>
+      <path class="lk" d="M510 170 C 570 170, 580 260, 640 260"/><path class="lk" d="M510 260 C 570 260, 580 80, 640 80"/>
+      <path class="lk" d="M730 105 V 145"/><path class="lk" d="M730 285 C 730 320, 600 330, 520 330"/><path class="lk" d="M110 275 C 110 320, 240 330, 320 330"/>
+      <a href="boucles.html"><rect class="nd fond" x="20" y="48" width="180" height="44" rx="8"/><text x="110" y="75" text-anchor="middle">1 · Boucles de rétroaction</text></a>
+      <a href="stocks-et-flux.html"><rect class="nd fond" x="20" y="138" width="180" height="44" rx="8"/><text x="110" y="165" text-anchor="middle">2 · Stocks et flux</text></a>
+      <a href="delais.html"><rect class="nd fond" x="20" y="228" width="180" height="44" rx="8"/><text x="110" y="255" text-anchor="middle">3 · Délais</text></a>
+      <a href="goulots.html"><rect class="nd" x="330" y="58" width="180" height="44" rx="8"/><text x="420" y="85" text-anchor="middle">4 · Goulots</text></a>
+      <a href="seuils.html"><rect class="nd" x="330" y="148" width="180" height="44" rx="8"/><text x="420" y="175" text-anchor="middle">5 · Seuils</text></a>
+      <a href="second-ordre.html"><rect class="nd" x="330" y="238" width="180" height="44" rx="8"/><text x="420" y="265" text-anchor="middle">6 · Effets de second ordre</text></a>
+      <a href="local-global.html"><rect class="nd ecl" x="640" y="58" width="180" height="44" rx="8"/><text x="730" y="85" text-anchor="middle">7 · Local contre global</text></a>
+      <a href="goodhart.html"><rect class="nd ecl" x="640" y="148" width="180" height="44" rx="8"/><text x="730" y="175" text-anchor="middle">8 · Loi de Goodhart</text></a>
+      <a href="resilience.html"><rect class="nd ecl" x="640" y="238" width="180" height="44" rx="8"/><text x="730" y="265" text-anchor="middle">9 · Résilience et efficacité</text></a>
+      <a href="modeles-mentaux.html"><rect class="nd" x="320" y="310" width="200" height="44" rx="8"/><text x="420" y="337" text-anchor="middle">10 · Modèles mentaux</text></a>
+    </svg>
+    <figcaption>Les liens indiquent les prérequis utiles : un goulot se comprend mieux après les stocks et les flux ; Goodhart après l'optimisation locale. La leçon 10 relit toutes les autres.</figcaption>
+  </figure>
+
+  <h2>Parcours</h2>
+  <h3>15 minutes — voir un système réagir</h3>
+  <ol class="parcours">
+    <li>Lire le niveau « Directeur » de <a href="boucles.html">Boucles</a> et regarder la carte causale (5 min) : repérer la boucle qui dort.</li>
+    <li>Lire <a href="seuils.html">Seuils</a> jusqu'à la courbe (5 min) : noter où se trouve le coude.</li>
+    <li>Prédire, puis lancer l'expérience de la leçon Seuils (5 min, ≈ 6 s de calcul par run) : <code>uv run datafactory run --days 30 --seed 42 --set demand_multiplier=1.15 --id seuil-115</code>. Votre prédiction de ponctualité était-elle à moins de 5 points ?</li>
+  </ol>
+  <h3>1 heure — voir une boucle se refermer, puis une bonne décision tourner mal</h3>
+  <ol class="parcours">
+    <li><a href="boucles.html">Boucles de rétroaction</a> (15 min) : lire la carte causale, compter les signes, repérer une boucle équilibrante et une spirale.</li>
+    <li>Une expérience prédite (15 min) : dans l'application, <a href="../../#application">laboratoire, « Le goulot qui se déplace »</a> (serveur requis) ; notez votre prédiction <em>avant</em> de lancer, puis comparez.</li>
+    <li><a href="delais.html">Délais</a> (15 min) : pourquoi la boucle réagit trop tard, et ce qu'un retard de décision coûte.</li>
+    <li><a href="goodhart.html">Loi de Goodhart</a> (15 min) : quand l'indicateur piloté ferme une boucle perverse.</li>
+  </ol>
+  <p>Pour aller plus loin : <a href="stocks-et-flux.html">Stocks et flux</a>, <a href="local-global.html">Local contre global</a>, puis <a href="modeles-mentaux.html">Modèles mentaux</a> pour savoir ce qu'on peut conclure d'une seule graine.</p>
+  <h3>Approfondi — la série complète (≈ 3 h 30)</h3>
+  <p>Dans l'ordre de la carte, au niveau « Architecte », en faisant chaque expérience avant d'en lire le résultat, puis les questions de réflexion par écrit. Compter une heure de plus pour comparer ses prédictions aux mesures.</p>
+
+  <h2>Les dix leçons</h2>
+  <table class="lecons">
+    <thead><tr><th>Leçon</th><th>Ce que vous observerez dans Ostral</th><th>Lecture</th></tr></thead>
+    <tbody>
+      <tr><td><a href="boucles.html">1. Boucles de rétroaction</a></td><td>Les boucles réellement codées ; celle « satisfaction → achats » dort au-dessus de 0,75.</td><td>20 min</td></tr>
+      <tr><td><a href="stocks-et-flux.html">2. Stocks et flux</a></td><td>68 515 unités en route pour 40 506 en entrepôt ; la loi de Little vérifiée sur la file de préparation.</td><td>20 min</td></tr>
+      <tr><td><a href="delais.html">3. Délais</a></td><td>Une décision retardée de 7 jours coûte 13 points de ponctualité ; la crise de l'été frappe la marge de l'hiver.</td><td>25 min</td></tr>
+      <tr><td><a href="goulots.html">4. Goulots</a></td><td>Préparation, puis transport, puis stock : le chiffre d'affaires plafonne à ≈ 18,5 M ƒ par mois.</td><td>20 min</td></tr>
+      <tr><td><a href="seuils.html">5. Seuils et non-linéarités</a></td><td>Le coude entre 1,1 et 1,15 fois la demande ; les seuils codés dans le moteur.</td><td>20 min</td></tr>
+      <tr><td><a href="second-ordre.html">6. Effets de second ordre</a></td><td>Une promotion : +54 % de commandes, +7 % de chiffre d'affaires, puis la facture au service client.</td><td>20 min</td></tr>
+      <tr><td><a href="local-global.html">7. Local contre global</a></td><td>Trois styles de pilotage, un même monde, trois entreprises différentes.</td><td>20 min</td></tr>
+      <tr><td><a href="goodhart.html">8. Loi de Goodhart</a></td><td>Piloter le coût par colis vide les équipes sans baisser le coût ; un indicateur biaisé sans tricherie.</td><td>20 min</td></tr>
+      <tr><td><a href="resilience.html">9. Résilience et efficacité</a></td><td>Le choc d'une grève portuaire, et pourquoi le compromis attendu n'apparaît pas.</td><td>20 min</td></tr>
+      <tr><td><a href="modeles-mentaux.html">10. Modèles mentaux</a></td><td>Ce que le modèle ignore, la dispersion entre graines, les profils non équivalents.</td><td>25 min</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Comment ces leçons ont été construites</h2>
+  <ul>
+    <li><strong>Chaque chiffre vient d'une exécution réelle</strong> du moteur 1.0.0 (commit <code>5561fff</code>), profil standard, graine citée. Scripts et résultats bruts : <code>web/portal/fondations/donnees/</code> (lots 1 et 2, et <code>lecons/</code>).</li>
+    <li><strong>Les mécanismes sont cités dans le code</strong> (<code>src/datafactory/sim/engine.py</code>) : une leçon qui parle d'une boucle nomme la fonction qui la code.</li>
+    <li><strong>Les résultats ne sont pas forcés.</strong> Quand un phénomène n'apparaît pas (résilience), dépend d'un calibrage discutable (Goodhart, boucle de satisfaction) ou change de signe selon la graine (effet d'une promotion sur le résultat), la leçon le dit.</li>
+    <li><strong>Les chiffres vieilliront.</strong> La revue <code>docs/revues/critique-modele.md</code> demande des corrections au moteur ; chaque correction de calibrage changera des valeurs citées ici. La structure des leçons, elle, ne dépend pas des valeurs.</li>
+  </ul>
+  <aside class="encadre encadre-limite"><h3>Limite de la série</h3><p>Une seule entreprise, un seul moteur : les leçons enseignent des structures qui se retrouvent ailleurs (c'est l'objet des sections « Ailleurs »), mais leurs nombres n'ont de sens que dans Ostral. Les comparaisons sur une seule graine sont signalées comme telles ; les écarts inférieurs à 2 points de ponctualité ne sont pas interprétables (dispersion mesurée entre cinq graines : 90,2 % à 92,2 %).</p></aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <p>La même grammaire (stocks, flux, boucles, délais, contraintes) décrit un service d'urgences (patients en attente, lits, délais de sortie), une usine (en-cours, machine goulot, maintenance différée), un service public (dossiers en instance, agents, délais légaux) ou une équipe logicielle (tickets, revues de code, dette technique). Chaque leçon donne au moins deux transpositions précises.</p>
+</section>
+
+<section class="questions">
+  <h2>Questions pour commencer</h2>
+  <ol>
+    <li>Pensez à une décision récente dans votre environnement dont l'effet a surpris. Quel mécanisme de cette carte l'explique le mieux ?</li>
+    <li>Quel indicateur suivez-vous qui est un flux, et quel stock caché se trouve derrière ?</li>
+    <li>Où se trouve le goulot de votre propre travail cette semaine ? Était-ce le même le mois dernier ?</li>
+  </ol>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a> · <a href="../glossaire.html">Glossaire</a> · <a href="../musee-des-erreurs.html">Musée des erreurs</a></footer>
+</body>
+</html>

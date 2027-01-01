@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La naissance des données — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .schema .ht { font-size: 11px; fill: var(--encre-2, #454D5C); }
+  .schema .hl { font-size: 12px; font-weight: 600; fill: var(--encre, #1A2130); }
+  .schema .hc { stroke: var(--calque, #FAF8F3); stroke-width: 2; }
+  .schema .hc:hover { stroke: var(--encre, #1A2130); stroke-width: 1.5; }
+  .schema .cut { stroke: var(--flux-physique, #9A4A1F); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .schema .ct { font-size: 10.5px; fill: var(--flux-physique, #9A4A1F); }
+  details.vue-tableau summary { cursor: pointer; font: 500 var(--t-s, .85rem) var(--f-sans, sans-serif); color: var(--encre-2, #454D5C); }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 04 — La naissance des données</p>
+  <h1>Chaque donnée a un lieu de naissance, une heure et des défauts</h1>
+  <p class="doc-chapo">Avant d'être un indicateur, un chiffre est une ligne écrite par une application, à un moment précis, pour un usage qui n'était pas l'analyse.</p>
+  <ul class="doc-meta"><li>Lecture : 15 min</li><li>Sources : processes.yaml (source_systems), run ref-30j</li><li>Moteur 1.3.0, graine 42</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Six systèmes, six manières d'écrire</h2>
+  <p>Ostral n'a pas « des données » : elle a six applications qui enregistrent chacune ce dont elles ont besoin pour travailler. L'OMS a besoin du statut courant d'une commande, pas de son histoire. Le WMS a besoin du stock de ce soir, pas de celui de 14 h. Le transporteur envoie ses statuts quand il le veut. Tout ce qui sera mesuré plus tard — ponctualité, taux de service, attrition — est reconstruit à partir de ces traces, avec leurs lacunes.</p>
+  <table class="tableau">
+    <caption>Systèmes sources d'Ostral (processes.yaml) et volumes produits en 30 jours (run ref-30j, graine 42, moteur 1.3.0)</caption>
+    <thead><tr><th>Système</th><th>Technologie</th><th>Tables principales</th><th class="num">Volume de référence (30 j)</th><th>Défaut le plus coûteux</th></tr></thead>
+    <tbody>
+      <tr><td><strong>OMS</strong><br>commandes</td><td>base transactionnelle, écriture continue</td><td>oms.orders, oms.order_lines, oms.order_status_history, oms.payments, oms.allocations</td><td class="num">41 337 commandes<br>104 324 lignes</td><td>statut écrasé : une rupture disparaît si l'historique n'est pas capté</td></tr>
+      <tr><td><strong>WMS</strong><br>entrepôts</td><td>une instance par site, export de nuit</td><td>wms.pick_tasks, wms.backorders, wms.stock_levels, wms.stock_movements, wms.receipts, wms.returns</td><td class="num">104 369 mouvements de stock</td><td>stock photographié en fin de journée ; erreurs de préparation jamais saisies</td></tr>
+      <tr><td><strong>TMS</strong><br>transport</td><td>fichiers CSV du transporteur, J+1</td><td>tms.shipments, tms.pickups, tms.tracking_events</td><td class="num">39 581 expéditions</td><td>statuts de livraison connus le lendemain : la ponctualité d'hier est provisoire</td></tr>
+      <tr><td><strong>ERP</strong><br>achats, avoirs, RH</td><td>base du progiciel, traitements par lots</td><td>erp.items, erp.suppliers, erp.replenishment_proposals, erp.purchase_orders, erp.po_lines, erp.credit_notes, erp.hr_temp_contracts</td><td class="num">311 bons de commande (dont 135 déjà en route au départ)<br>3 948 lignes</td><td>date attendue écrasée : le retard fournisseur s'efface</td></tr>
+      <tr><td><strong>CRM</strong><br>clients</td><td>logiciel en ligne, API paginée</td><td>crm.customers, crm.customer_status_history, crm.campaigns</td><td class="num">102 012 clients connus</td><td>état courant seulement ; doublons ; attrition inférée et non déclarée</td></tr>
+      <tr><td><strong>HDK</strong><br>service client</td><td>logiciel en ligne, export CSV quotidien</td><td>hdk.tickets, hdk.return_requests</td><td class="num">1 490 tickets</td><td>motif et numéro de commande saisis à la main</td></tr>
+    </tbody>
+  </table>
+  <p>Le journal causal du moteur (257 936 événements pour ces trente jours) est la vérité que ces systèmes ignorent. Il ne sert pas de source à la plateforme data : il sert à vérifier ce qu'elle reconstruit. Comme le dit le contrat du projet, <code>truth/</code> est la vérité du simulateur ; l'entreprise, elle, ne la voit jamais.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>L'horloge des données</h2>
+  <p>Les données ne naissent pas uniformément dans la journée. La figure compte, heure par heure, les événements écrits par chaque application pendant les trente jours du run de référence. Chaque ligne est normalisée par son propre maximum : on compare des rythmes, pas des volumes.</p>
+<figure class="schema">
+    <svg viewBox="0 0 764 270" role="img" aria-label="Événements écrits par application et par heure, run ref-30j">
+<text class="ht" x="133.0" y="22" text-anchor="middle">0 h</text>
+<text class="ht" x="211.0" y="22" text-anchor="middle">3 h</text>
+<text class="ht" x="289.0" y="22" text-anchor="middle">6 h</text>
+<text class="ht" x="367.0" y="22" text-anchor="middle">9 h</text>
+<text class="ht" x="445.0" y="22" text-anchor="middle">12 h</text>
+<text class="ht" x="523.0" y="22" text-anchor="middle">15 h</text>
+<text class="ht" x="601.0" y="22" text-anchor="middle">18 h</text>
+<text class="ht" x="679.0" y="22" text-anchor="middle">21 h</text>
+<text class="hl" x="112" y="49.0" text-anchor="end">OMS commandes</text>
+<rect class="hc" x="120" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.20"><title>OMS  0 h–1 h : 726 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>OMS  1 h–2 h : 341 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.14"><title>OMS  2 h–3 h : 178 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.14"><title>OMS  3 h–4 h : 147 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.14"><title>OMS  4 h–5 h : 194 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>OMS  5 h–6 h : 351 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>OMS  6 h–7 h : 1 090 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.37"><title>OMS  7 h–8 h : 2 112 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.47"><title>OMS  8 h–9 h : 2 990 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.59"><title>OMS  9 h–10 h : 4 010 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.61"><title>OMS  10 h–11 h : 4 177 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.68"><title>OMS  11 h–12 h : 4 824 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.72"><title>OMS  12 h–13 h : 5 095 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.67"><title>OMS  13 h–14 h : 4 672 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.62"><title>OMS  14 h–15 h : 4 301 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.61"><title>OMS  15 h–16 h : 4 205 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.67"><title>OMS  16 h–17 h : 4 680 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.70"><title>OMS  17 h–18 h : 4 957 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.79"><title>OMS  18 h–19 h : 5 747 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.91"><title>OMS  19 h–20 h : 6 775 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>OMS  20 h–21 h : 7 517 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.92"><title>OMS  21 h–22 h : 6 855 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.67"><title>OMS  22 h–23 h : 4 722 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="30" width="26" height="30" fill="#1B6B60" fill-opacity="0.37"><title>OMS  23 h–24 h : 2 121 événements sur 30 jours</title></rect>
+<text class="hl" x="112" y="79.0" text-anchor="end">WMS entrepôts</text>
+<rect class="hc" x="120" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>WMS  0 h–1 h : 373 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.15"><title>WMS  1 h–2 h : 178 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>WMS  2 h–3 h : 92 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>WMS  3 h–4 h : 73 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>WMS  4 h–5 h : 98 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.14"><title>WMS  5 h–6 h : 171 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.66"><title>WMS  6 h–7 h : 3 870 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.70"><title>WMS  7 h–8 h : 4 153 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.76"><title>WMS  8 h–9 h : 4 559 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.79"><title>WMS  9 h–10 h : 4 763 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.78"><title>WMS  10 h–11 h : 4 722 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.86"><title>WMS  11 h–12 h : 5 292 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.89"><title>WMS  12 h–13 h : 5 490 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.86"><title>WMS  13 h–14 h : 5 268 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.83"><title>WMS  14 h–15 h : 5 042 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.79"><title>WMS  15 h–16 h : 4 781 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.80"><title>WMS  16 h–17 h : 4 820 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.81"><title>WMS  17 h–18 h : 4 946 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.86"><title>WMS  18 h–19 h : 5 292 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.94"><title>WMS  19 h–20 h : 5 844 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>WMS  20 h–21 h : 6 228 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>WMS  21 h–22 h : 6 263 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.45"><title>WMS  22 h–23 h : 2 367 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="60" width="26" height="30" fill="#1B6B60" fill-opacity="0.28"><title>WMS  23 h–24 h : 1 106 événements sur 30 jours</title></rect>
+<text class="hl" x="112" y="109.0" text-anchor="end">TMS transport</text>
+<rect class="hc" x="120" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  0 h–1 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  1 h–2 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  2 h–3 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  3 h–4 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  4 h–5 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  5 h–6 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  6 h–7 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  7 h–8 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  8 h–9 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  9 h–10 h : 3 859 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  10 h–11 h : 4 010 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  11 h–12 h : 3 914 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  12 h–13 h : 3 855 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  13 h–14 h : 3 853 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.24"><title>TMS  14 h–15 h : 3 730 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.25"><title>TMS  15 h–16 h : 3 785 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.57"><title>TMS  16 h–17 h : 13 406 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>TMS  17 h–18 h : 26 436 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.49"><title>TMS  18 h–19 h : 11 252 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  19 h–20 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  20 h–21 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  21 h–22 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  22 h–23 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="90" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>TMS  23 h–24 h : 0 événements sur 30 jours</title></rect>
+<text class="hl" x="112" y="139.0" text-anchor="end">ERP achats</text>
+<rect class="hc" x="120" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.43"><title>ERP  0 h–1 h : 135 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  1 h–2 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  2 h–3 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  3 h–4 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  4 h–5 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  5 h–6 h : 0 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>ERP  6 h–7 h : 22 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>ERP  7 h–8 h : 380 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.87"><title>ERP  8 h–9 h : 324 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.76"><title>ERP  9 h–10 h : 277 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.54"><title>ERP  10 h–11 h : 180 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.43"><title>ERP  11 h–12 h : 135 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.32"><title>ERP  12 h–13 h : 86 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.30"><title>ERP  13 h–14 h : 76 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.28"><title>ERP  14 h–15 h : 69 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.30"><title>ERP  15 h–16 h : 79 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.29"><title>ERP  16 h–17 h : 75 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.30"><title>ERP  17 h–18 h : 78 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.34"><title>ERP  18 h–19 h : 94 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.21"><title>ERP  19 h–20 h : 41 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>ERP  20 h–21 h : 3 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>ERP  21 h–22 h : 5 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>ERP  22 h–23 h : 3 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="120" width="26" height="30" fill="#1B6B60" fill-opacity="0.06"><title>ERP  23 h–24 h : 0 événements sur 30 jours</title></rect>
+<text class="hl" x="112" y="169.0" text-anchor="end">HDK service client</text>
+<rect class="hc" x="120" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  0 h–1 h : 53 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  1 h–2 h : 54 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  2 h–3 h : 59 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>HDK  3 h–4 h : 47 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  4 h–5 h : 56 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>HDK  5 h–6 h : 42 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  6 h–7 h : 53 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>HDK  7 h–8 h : 49 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>HDK  8 h–9 h : 1 015 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.80"><title>HDK  9 h–10 h : 786 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.51"><title>HDK  10 h–11 h : 446 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.40"><title>HDK  11 h–12 h : 327 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.28"><title>HDK  12 h–13 h : 187 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.30"><title>HDK  13 h–14 h : 210 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.33"><title>HDK  14 h–15 h : 246 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.32"><title>HDK  15 h–16 h : 235 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.32"><title>HDK  16 h–17 h : 236 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.33"><title>HDK  17 h–18 h : 239 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.36"><title>HDK  18 h–19 h : 282 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.22"><title>HDK  19 h–20 h : 113 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.18"><title>HDK  20 h–21 h : 67 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.18"><title>HDK  21 h–22 h : 71 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  22 h–23 h : 56 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="150" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>HDK  23 h–24 h : 54 événements sur 30 jours</title></rect>
+<text class="hl" x="112" y="199.0" text-anchor="end">CRM clients</text>
+<rect class="hc" x="120" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="1.00"><title>CRM  0 h–1 h : 2 002 événements sur 30 jours</title></rect>
+<rect class="hc" x="146" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.12"><title>CRM  1 h–2 h : 10 événements sur 30 jours</title></rect>
+<rect class="hc" x="172" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.12"><title>CRM  2 h–3 h : 4 événements sur 30 jours</title></rect>
+<rect class="hc" x="198" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.12"><title>CRM  3 h–4 h : 6 événements sur 30 jours</title></rect>
+<rect class="hc" x="224" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.12"><title>CRM  4 h–5 h : 2 événements sur 30 jours</title></rect>
+<rect class="hc" x="250" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.12"><title>CRM  5 h–6 h : 6 événements sur 30 jours</title></rect>
+<rect class="hc" x="276" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.13"><title>CRM  6 h–7 h : 25 événements sur 30 jours</title></rect>
+<rect class="hc" x="302" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.14"><title>CRM  7 h–8 h : 45 événements sur 30 jours</title></rect>
+<rect class="hc" x="328" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.18"><title>CRM  8 h–9 h : 145 événements sur 30 jours</title></rect>
+<rect class="hc" x="354" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.19"><title>CRM  9 h–10 h : 148 événements sur 30 jours</title></rect>
+<rect class="hc" x="380" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  10 h–11 h : 110 événements sur 30 jours</title></rect>
+<rect class="hc" x="406" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  11 h–12 h : 118 événements sur 30 jours</title></rect>
+<rect class="hc" x="432" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.18"><title>CRM  12 h–13 h : 143 événements sur 30 jours</title></rect>
+<rect class="hc" x="458" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  13 h–14 h : 123 événements sur 30 jours</title></rect>
+<rect class="hc" x="484" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  14 h–15 h : 117 événements sur 30 jours</title></rect>
+<rect class="hc" x="510" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  15 h–16 h : 111 événements sur 30 jours</title></rect>
+<rect class="hc" x="536" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.18"><title>CRM  16 h–17 h : 137 événements sur 30 jours</title></rect>
+<rect class="hc" x="562" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.19"><title>CRM  17 h–18 h : 155 événements sur 30 jours</title></rect>
+<rect class="hc" x="588" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.17"><title>CRM  18 h–19 h : 122 événements sur 30 jours</title></rect>
+<rect class="hc" x="614" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.20"><title>CRM  19 h–20 h : 176 événements sur 30 jours</title></rect>
+<rect class="hc" x="640" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.19"><title>CRM  20 h–21 h : 156 événements sur 30 jours</title></rect>
+<rect class="hc" x="666" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.20"><title>CRM  21 h–22 h : 178 événements sur 30 jours</title></rect>
+<rect class="hc" x="692" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.16"><title>CRM  22 h–23 h : 102 événements sur 30 jours</title></rect>
+<rect class="hc" x="718" y="180" width="26" height="30" fill="#1B6B60" fill-opacity="0.15"><title>CRM  23 h–24 h : 62 événements sur 30 jours</title></rect>
+<line class="cut" x1="536" y1="30" x2="536" y2="216"/>
+<line class="cut" x1="562" y1="30" x2="562" y2="216"/>
+<line class="cut" x1="588" y1="30" x2="588" y2="216"/>
+<text class="ct" x="744" y="230" text-anchor="end">heures de coupure transporteur (Port-Sauge, Brévine, Calmeterre)</text>
+<text class="ht" x="120" y="252">Teinte : part du maximum horaire de la ligne (plus foncé = plus d'écritures). Survolez une case pour le nombre exact.</text>
+</svg>
+    <figcaption>Nombre d'événements écrits par application et par heure de la journée, cumulés sur les 30 jours du run ref-30j (<code>uv run datafactory run --days 30 --id ref-30j</code>, graine 42). Chaque ligne est normalisée par son maximum.</figcaption>
+  </figure>
+  <details class="vue-tableau"><summary>Voir les données en tableau</summary>
+  <table class="tableau"><thead><tr><th>Heure</th><th class="num">OMS</th><th class="num">WMS</th><th class="num">TMS</th><th class="num">ERP</th><th class="num">HDK</th><th class="num">CRM</th></tr></thead><tbody><tr><td>00 h</td><td class="num">726</td><td class="num">373</td><td class="num">0</td><td class="num">135</td><td class="num">53</td><td class="num">2002</td></tr><tr><td>01 h</td><td class="num">341</td><td class="num">178</td><td class="num">0</td><td class="num">0</td><td class="num">54</td><td class="num">10</td></tr><tr><td>02 h</td><td class="num">178</td><td class="num">92</td><td class="num">0</td><td class="num">0</td><td class="num">59</td><td class="num">4</td></tr><tr><td>03 h</td><td class="num">147</td><td class="num">73</td><td class="num">0</td><td class="num">0</td><td class="num">47</td><td class="num">6</td></tr><tr><td>04 h</td><td class="num">194</td><td class="num">98</td><td class="num">0</td><td class="num">0</td><td class="num">56</td><td class="num">2</td></tr><tr><td>05 h</td><td class="num">351</td><td class="num">171</td><td class="num">0</td><td class="num">0</td><td class="num">42</td><td class="num">6</td></tr><tr><td>06 h</td><td class="num">1090</td><td class="num">3870</td><td class="num">0</td><td class="num">22</td><td class="num">53</td><td class="num">25</td></tr><tr><td>07 h</td><td class="num">2112</td><td class="num">4153</td><td class="num">0</td><td class="num">380</td><td class="num">49</td><td class="num">45</td></tr><tr><td>08 h</td><td class="num">2990</td><td class="num">4559</td><td class="num">0</td><td class="num">324</td><td class="num">1015</td><td class="num">145</td></tr><tr><td>09 h</td><td class="num">4010</td><td class="num">4763</td><td class="num">3859</td><td class="num">277</td><td class="num">786</td><td class="num">148</td></tr><tr><td>10 h</td><td class="num">4177</td><td class="num">4722</td><td class="num">4010</td><td class="num">180</td><td class="num">446</td><td class="num">110</td></tr><tr><td>11 h</td><td class="num">4824</td><td class="num">5292</td><td class="num">3914</td><td class="num">135</td><td class="num">327</td><td class="num">118</td></tr><tr><td>12 h</td><td class="num">5095</td><td class="num">5490</td><td class="num">3855</td><td class="num">86</td><td class="num">187</td><td class="num">143</td></tr><tr><td>13 h</td><td class="num">4672</td><td class="num">5268</td><td class="num">3853</td><td class="num">76</td><td class="num">210</td><td class="num">123</td></tr><tr><td>14 h</td><td class="num">4301</td><td class="num">5042</td><td class="num">3730</td><td class="num">69</td><td class="num">246</td><td class="num">117</td></tr><tr><td>15 h</td><td class="num">4205</td><td class="num">4781</td><td class="num">3785</td><td class="num">79</td><td class="num">235</td><td class="num">111</td></tr><tr><td>16 h</td><td class="num">4680</td><td class="num">4820</td><td class="num">13406</td><td class="num">75</td><td class="num">236</td><td class="num">137</td></tr><tr><td>17 h</td><td class="num">4957</td><td class="num">4946</td><td class="num">26436</td><td class="num">78</td><td class="num">239</td><td class="num">155</td></tr><tr><td>18 h</td><td class="num">5747</td><td class="num">5292</td><td class="num">11252</td><td class="num">94</td><td class="num">282</td><td class="num">122</td></tr><tr><td>19 h</td><td class="num">6775</td><td class="num">5844</td><td class="num">0</td><td class="num">41</td><td class="num">113</td><td class="num">176</td></tr><tr><td>20 h</td><td class="num">7517</td><td class="num">6228</td><td class="num">0</td><td class="num">3</td><td class="num">67</td><td class="num">156</td></tr><tr><td>21 h</td><td class="num">6855</td><td class="num">6263</td><td class="num">0</td><td class="num">5</td><td class="num">71</td><td class="num">178</td></tr><tr><td>22 h</td><td class="num">4722</td><td class="num">2367</td><td class="num">0</td><td class="num">3</td><td class="num">56</td><td class="num">102</td></tr><tr><td>23 h</td><td class="num">2121</td><td class="num">1106</td><td class="num">0</td><td class="num">0</td><td class="num">54</td><td class="num">62</td></tr></tbody></table></details>
+  <p>Quatre rythmes se lisent immédiatement :</p>
+  <ul>
+    <li><strong>L'OMS suit les clients</strong> : creux à 3 h, pic à 20 h (7 517 événements entre 20 h et 21 h sur le mois). Les commandes du soir ne seront préparées que le lendemain matin.</li>
+    <li><strong>Le WMS suit les équipes</strong> : presque rien avant 6 h, activité continue jusqu'à 22 h. Les quelques événements nocturnes sont des affectations (réservations) de commandes passées la nuit, pas des préparations.</li>
+    <li><strong>Le TMS suit le camion</strong> : 51 094 événements entre 16 h et 19 h, dont l’essentiel aux trois heures de coupure (16 h Port-Sauge, 17 h Brévine, 18 h Calmeterre), puis les livraisons de 9 h à 19 h. Une panne du TMS à 17 h bloque l'essentiel de la journée d'expéditions.</li>
+    <li><strong>L'ERP décide à 7 h</strong> : 380 événements dans cette seule heure, celle du calcul de réapprovisionnement (depuis le moteur 1.2.0, chaque fournisseur n'est revu que certains jours : une fois par semaine pour les importateurs). Le service client commence à 8 h (1 015 événements), en vidant la file de la nuit.</li>
+  </ul>
+  <aside class="encadre encadre-limite"><h3>Un traitement par lot, visible ici</h3>
+    <p>Le CRM écrit 2 002 de ses 4 203 événements entre minuit et 1 h : ce sont presque tous des départs de clients (1 987), que le moteur décide en début de journée. Les acquisitions, elles, sont réparties sur la journée depuis le moteur 1.2.0 (1 997 sur 2 012 hors de la première heure), au rythme des commandes. Dans une vraie entreprise, l'attrition serait même datée par convention, des mois après les faits. Pour la plateforme data, c'est un cas réaliste de <em>donnée de traitement par lot</em> : son horodatage dit quand le système l'a écrite, pas quand l'événement s'est produit.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Trois écarts entre le fait et la donnée</h2>
+  <h3>1. L'écart de temps</h3>
+  <p>Une commande livrée lundi à 15 h existe dans le journal du moteur à 15 h. Dans le TMS d'Ostral, elle n'apparaît que mardi, par le fichier de nuit du transporteur. Dans l'entrepôt de données, peut-être mercredi si le chargement de mardi a échoué. Un indicateur de ponctualité calculé lundi soir ignore donc toutes les livraisons du jour ; calculé mardi matin, il les intègre partiellement. Les chiffres du passé récent changent : c'est normal, et il faut le dire à ceux qui les lisent.</p>
+  <h3>2. L'écart d'état</h3>
+  <p>L'OMS garde le dernier statut. Une commande qui a passé une journée en rupture avant d'être servie apparaît, dans <code>oms.orders</code>, comme une commande livrée, rien de plus. Sans la table d'historique ou une capture des changements, on ne peut pas mesurer le temps passé en rupture, ni savoir qu'un retard vient d'un article manquant plutôt que de l'entrepôt.</p>
+  <h3>3. L'écart de sens</h3>
+  <p>Le motif d'un ticket est choisi par un conseiller dans une liste ; la date d'attrition est une convention ; la « date attendue » d'un bon de commande est celle que l'acheteur a mise à jour en dernier. Ces données sont exactes au sens où le système les a bien enregistrées ; elles ne disent pas forcément ce que l'analyste croit qu'elles disent.</p>
+  <aside class="encadre encadre-experience"><h3>Expérience</h3>
+    <p>Comparez, pour un même jour du run de référence, la ponctualité calculée par le moteur (<code>truth/daily.parquet</code>, colonne <code>otd_rate</code>) et celle que la plateforme data reconstruit à partir du TMS simulé (collection Plateforme). L'écart, et la façon dont il se résorbe les jours suivants, est la signature de la latence du fichier transporteur.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Qui écrit quoi, et à quel moment du processus</h2>
+  <p>La table suivante relie chaque étape de la vie d'une commande aux écritures qu'elle provoque (<code>processes.yaml</code>, champ <code>data_produced</code> de chaque type d'événement). C'est la base de la traçabilité : pour expliquer un chiffre, on remonte de l'indicateur à la table, de la table à l'écriture, de l'écriture à l'événement.</p>
+  <table class="tableau">
+    <caption>Écritures provoquées par les étapes principales de la vie d'une commande</caption>
+    <thead><tr><th>Événement</th><th>Qui · où</th><th>Écritures dans les systèmes sources</th></tr></thead>
+    <tbody>
+<tr><td><code>order.created</code><br>Prise de commande</td><td>COM · OMS</td><td>oms.orders (INSERT, statut created)<br>oms.order_lines (INSERT)<br>oms.order_status_history (INSERT)</td></tr>
+<tr><td><code>order.validated</code><br>Contrôle et paiement</td><td>COM · OMS</td><td>oms.payments (INSERT, acceptée)<br>oms.orders (UPDATE statut validated)<br>oms.order_status_history (INSERT)</td></tr>
+<tr><td><code>order.backordered</code><br>Attente de stock</td><td>LOG · WMS</td><td>wms.backorders (INSERT, articles manquants)<br>oms.orders (UPDATE statut backordered)<br>oms.order_status_history (INSERT)</td></tr>
+<tr><td><code>order.allocated</code><br>Affectation et réservation</td><td>LOG · WMS</td><td>oms.allocations (INSERT)<br>oms.orders (UPDATE statut allocated, entrepôt)<br>wms.stock_levels (réservé +q)<br>wms.pick_tasks (INSERT, en file)<br>wms.backorders (UPDATE date de déblocage)</td></tr>
+<tr><td><code>order.picked</code><br>Préparation</td><td>LOG · WMS</td><td>wms.pick_tasks (UPDATE fin, préparateur)<br>oms.orders (UPDATE statut picked)</td></tr>
+<tr><td><code>order.shipped</code><br>Enlèvement transporteur</td><td>LOG · TMS</td><td>tms.shipments (INSERT)<br>tms.pickups (INSERT manifeste)<br>wms.stock_movements (INSERT expédition, −q)<br>wms.stock_levels (physique et réservé −q)<br>oms.orders (UPDATE statut shipped)</td></tr>
+<tr><td><code>order.delivered</code><br>Livraison</td><td>LOG · TMS</td><td>tms.tracking_events (INSERT statut livré, J+1)<br>oms.orders (UPDATE statut delivered)</td></tr>
+<tr><td><code>ticket.opened</code><br>Réclamation</td><td>SAV · HDK</td><td>hdk.tickets (INSERT, statut ouvert)</td></tr>
+<tr><td><code>return.received</code><br>Retour de marchandise</td><td>LOG · WMS</td><td>wms.returns (INSERT reçu, remis en stock)<br>wms.stock_movements (INSERT +q)<br>wms.stock_levels (physique +q)</td></tr>
+<tr><td><code>refund.issued</code><br>Remboursement</td><td>SAV · ERP</td><td>erp.credit_notes (INSERT montant, motif)</td></tr>
+    </tbody>
+  </table>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+    <p>Les noms de tables sont des propositions d'architecte, pas des tables qui existent quelque part : le moteur produit un journal d'événements et des tables de vérité ; c'est la plateforme data qui fabrique, à partir d'eux, des systèmes sources avec ces noms et ces défauts. Cette séparation permet de changer les défauts (retards, doublons, écrasements) sans toucher à la simulation.</p>
+  </aside>
+  <aside class="encadre encadre-limite"><h3>Limite du modèle</h3>
+    <p>Les particularités listées (fuseaux, codes divergents entre sites, colonnes qui changent) sont décrites dans <code>processes.yaml</code> mais leur injection relève de la plateforme data. Tant qu'elles ne sont pas fabriquées, elles restent une spécification.</p>
+  </aside>
+</section>
+
+<section class="transfert"><h2>Ailleurs</h2>
+  <p>Dans une banque, le solde d'un compte est un état (écrasé à chaque opération) et le relevé est un journal (qui garde tout) ; les régulateurs exigent le second. Dans un hôpital, l'heure d'une administration de médicament saisie en fin de garde n'est pas l'heure réelle. Partout, demandez-vous : ce système garde-t-il le film ou seulement la dernière image, et son horodatage dit-il quand le fait s'est produit ou quand quelqu'un l'a saisi ?</p>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a><a href="03-processus.html">← Les processus</a><a href="05-vie-d-une-commande.html">Suite : la vie d'une commande →</a></footer>
+</body>
+</html>

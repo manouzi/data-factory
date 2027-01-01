@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boucles de rétroaction — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .fig-carte { width: 100%; height: auto; max-width: 900px; }
+  .fig-carte text { fill: currentColor; font-size: 13px; font-family: inherit; }
+  .fig-noeud rect { fill: none; stroke: #5b6470; stroke-width: 1.2; rx: 6; }
+  .fig-noeud text { text-anchor: middle; }
+  .fig-lien { fill: none; stroke: #5b6470; stroke-width: 1.4; }
+  .fig-lien.fig-dormant { stroke-dasharray: 5 4; }
+  .fig-signe { font-weight: 700; font-size: 15px; }
+  .fig-plus { fill: #b5542c !important; }
+  .fig-moins { fill: #2d6a8a !important; }
+  .fig-boucle-r { fill: #b5542c !important; font-weight: 700; }
+  .fig-boucle-b { fill: #2d6a8a !important; font-weight: 700; }
+  .fig-note { font-size: 11.5px !important; opacity: .8; }
+  table.fig-mesures { border-collapse: collapse; font-size: .92em; }
+  table.fig-mesures th, table.fig-mesures td { border-bottom: 1px solid #5b647055; padding: .3em .6em; text-align: right; }
+  table.fig-mesures th:first-child, table.fig-mesures td:first-child { text-align: left; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 18 — Pensée systémique</p>
+  <h1>Boucles de rétroaction : ce qui amplifie, ce qui freine</h1>
+  <p class="doc-chapo">Une entreprise n'est pas une chaîne de causes, c'est un réseau de boucles. Cette leçon dessine les boucles réellement codées dans le moteur d'Ostral, montre lesquelles sont actives, lesquelles dorment, et ce qu'il faut pour réveiller une spirale.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : moteur (demande, service client, pilotage)</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<aside class="encadre encadre-limite version-moteur"><h3>Version du moteur</h3><p>Les chiffres de cette leçon ont été mesurés avec le moteur 1.0.0 (commit 5561fff) ; le moteur actuel (1.3.0) a été recalibré deux fois depuis, à la suite des revues critiques : en 1.2.0 (capacités, satisfaction, plan de charge actif par défaut), puis en 1.3.0 (stock de sécurité z = 1,0 avec des couvertures graduées par fournisseur, intérimaires, personnel de soutien, frais fixes détaillés ; <code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>). Lisez chaque chiffre comme « mesuré avec le moteur 1.0.0 » : les ordres de grandeur ont pu changer. Les mécanismes décrits restent ceux du code, sauf mention ci-après. Changement important : depuis la version 1.2.0, la probabilité d'achat vaut min(1 ; satisfaction / 0,80) et la mémoire de satisfaction est asymétrique ; la boucle « satisfaction → achats », décrite ici comme dormante au-dessus de 0,75, est désormais active en régime normal. Expérience correspondante dans l'application : <a href="../../#application">laboratoire, « demande-capacite »</a> (serveur requis). Depuis 1.3.0, l'expérience 9 <a href="../../#application">« La boucle qui se referme »</a> montre cette boucle en action : capacité réduite, retards, satisfaction en baisse, commandes qui restent basses après le rétablissement.</p></aside>
+
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'idée en une minute</h2>
+  <p>Une <strong>boucle de rétroaction</strong> existe quand un effet revient modifier sa propre cause. Elle est <strong>renforçante</strong> (R) si elle amplifie l'écart initial — le succès attire le succès, la crise nourrit la crise — et <strong>équilibrante</strong> (B) si elle le réduit — un thermostat, un stock que l'on réapprovisionne. Règle de lecture : comptez les liens de signe « − » le long de la boucle ; un nombre pair donne une boucle R, un nombre impair une boucle B.</p>
+  <p>Ce qui compte pour un dirigeant : presque toutes les boucles « clients » d'Ostral sont <em>équilibrantes</em>. Quand la demande dépasse la capacité, l'entreprise se stabilise… en décevant ses clients jusqu'à ce qu'ils commandent moins. Les spirales (R) n'apparaissent que lorsqu'une <strong>règle de pilotage</strong> est ajoutée : promotion réflexe quand le chiffre d'affaires baisse, réduction d'effectifs quand le coût par colis monte. Dans le moteur, avec une cible de 4,8 M ƒ par semaine, la promotion réflexe fait <strong>baisser</strong> le chiffre d'affaires de 9,5 % sur 60 jours lorsque l'entrepôt est saturé (mesure ci-dessous).</p>
+  <p>À retenir : avant de décider, demandez-vous par quel chemin l'effet de votre décision reviendra vers vous, et avec quel signe.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Dans Ostral</h2>
+  <p>La carte ci-dessous ne contient que des liens <strong>présents dans le code</strong> (<code>src/datafactory/sim/engine.py</code>). Un « + » signifie « quand la cause augmente, l'effet augmente » ; un « − », l'inverse. Le lien en pointillés est <em>dormant</em> dans le régime normal (voir plus bas).</p>
+
+  <figure class="schema">
+  <svg class="fig-carte" viewBox="0 0 900 560" role="img" aria-labelledby="carte-t carte-d">
+    <title id="carte-t">Carte causale des boucles clients d'Ostral</title>
+    <desc id="carte-d">Neuf variables : clients actifs, commandes, file de préparation, retards, erreurs de préparation, tickets, délai de réponse, satisfaction, acquisition et attrition. Cinq boucles équilibrantes B1 à B5 passent toutes par la file de préparation et la satisfaction.</desc>
+    <defs>
+      <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker>
+    </defs>
+    <!-- noeuds -->
+    <g class="fig-noeud"><rect x="60" y="60" width="150" height="40"/><text x="135" y="85">Clients actifs</text></g>
+    <g class="fig-noeud"><rect x="330" y="60" width="150" height="40"/><text x="405" y="85">Commandes</text></g>
+    <g class="fig-noeud"><rect x="600" y="60" width="190" height="40"/><text x="695" y="85">File de préparation</text></g>
+    <g class="fig-noeud"><rect x="740" y="240" width="130" height="40"/><text x="805" y="265">Retards</text></g>
+    <g class="fig-noeud"><rect x="520" y="240" width="170" height="40"/><text x="605" y="265">Erreurs de préparation</text></g>
+    <g class="fig-noeud"><rect x="560" y="420" width="130" height="40"/><text x="625" y="445">Tickets SAV</text></g>
+    <g class="fig-noeud"><rect x="320" y="420" width="170" height="40"/><text x="405" y="445">Délai de réponse SAV</text></g>
+    <g class="fig-noeud"><rect x="60" y="300" width="150" height="40"/><text x="135" y="325">Satisfaction</text></g>
+    <g class="fig-noeud"><rect x="250" y="200" width="130" height="40"/><text x="315" y="225">Acquisition</text></g>
+    <g class="fig-noeud"><rect x="60" y="460" width="150" height="40"/><text x="135" y="485">Attrition</text></g>
+    <!-- liens -->
+    <path class="fig-lien" d="M210,80 L326,80" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="262" y="72">+</text>
+    <path class="fig-lien" d="M480,80 L596,80" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="532" y="72">+</text>
+    <path class="fig-lien" d="M760,100 Q800,160 805,236" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="808" y="160">+</text>
+    <path class="fig-lien" d="M680,100 L620,236" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="660" y="170">+</text>
+    <path class="fig-lien" d="M805,280 Q790,420 694,438" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="790" y="380">+</text>
+    <path class="fig-lien" d="M610,280 L622,416" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="628" y="350">+</text>
+    <path class="fig-lien" d="M560,440 L494,440" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="522" y="432">+</text>
+    <path class="fig-lien" d="M320,440 Q230,420 190,344" marker-end="url(#fl)"/><text class="fig-signe fig-moins" x="238" y="415">−</text>
+    <path class="fig-lien" d="M740,262 Q460,330 214,322" marker-end="url(#fl)"/><text class="fig-signe fig-moins" x="470" y="318">−</text>
+    <path class="fig-lien fig-dormant" d="M190,300 Q330,170 396,104" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="348" y="170">+</text>
+    <path class="fig-lien" d="M175,300 L262,244" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="205" y="262">+</text>
+    <path class="fig-lien" d="M262,200 L180,104" marker-end="url(#fl)"/><text class="fig-signe fig-plus" x="232" y="150">+</text>
+    <path class="fig-lien" d="M135,340 L135,456" marker-end="url(#fl)"/><text class="fig-signe fig-moins" x="144" y="405">−</text>
+    <path class="fig-lien" d="M80,460 Q20,280 90,104" marker-end="url(#fl)"/><text class="fig-signe fig-moins" x="32" y="280">−</text>
+    <!-- étiquettes de boucles -->
+    <text class="fig-boucle-b" x="470" y="150">B1</text>
+    <text class="fig-boucle-b" x="300" y="128">B2</text>
+    <text class="fig-boucle-b" x="70" y="200">B3</text>
+    <text class="fig-boucle-b" x="700" y="330">B4</text>
+    <text class="fig-boucle-b" x="455" y="385">B5</text>
+    <text class="fig-note" x="330" y="540">Pointillés : lien dormant tant que la satisfaction du client reste ≥ 0,75.</text>
+  </svg>
+  <figcaption>Carte causale des boucles « clients ». B1 : déception → moins de commandes. B2 : bouche-à-oreille → acquisition bornée par le service. B3 : attrition. B4 : retards → tickets → réponse lente. B5 : pression → erreurs → tickets. Toutes sont équilibrantes : chacune contient un seul lien « − » vers la satisfaction.</figcaption>
+  </figure>
+
+  <h3>Les cinq boucles équilibrantes, une par une</h3>
+  <ol>
+    <li><strong>B1 — La demande s'autorégule par la déception.</strong> Chaque client a une satisfaction <code>sat</code> entre 0 et 1. Quand il « veut » commander, il ne passe effectivement commande que si un tirage aléatoire est inférieur à <code>0,4 + 0,8 × sat</code> (<code>_demand</code>, ligne 508). Plus de commandes → file plus longue → retards → la satisfaction baisse (<code>_experience</code> : <code>sat ← 0,7·sat + 0,3·score</code>, avec un score de livraison <code>1 − 0,13 × jours de retard × sensibilité</code>) → moins de commandes.</li>
+    <li><strong>B2 — Le bouche-à-oreille borné par le service.</strong> L'acquisition quotidienne d'un segment est multipliée par <code>(satisfaction moyenne / 0,75)²</code> (<code>_acquisition_churn</code>, ligne 432). Des clients contents en attirent d'autres, qui chargent l'entrepôt, qui finit par livrer en retard.</li>
+    <li><strong>B3 — L'attrition.</strong> Une expérience dont le score est inférieur à 0,6 déclenche un départ avec la probabilité <code>(0,6 − score) × 0,45 × sensibilité</code> (<code>_experience</code>, ligne 949). Moins de clients → moins de charge.</li>
+    <li><strong>B4 — Le service client comme amplificateur de déception.</strong> Un retard ouvre un ticket avec une probabilité croissante ; chaque ticket allonge la file des conseillers ; la pénalité de satisfaction vaut <code>min(0,35 ; 0,012 × heures d'attente)</code> (<code>_customer_service</code>, ligne 909). Le retard coûte donc deux fois : à la livraison, puis à la réponse.</li>
+    <li><strong>B5 — La pression produit des erreurs.</strong> Le taux d'erreur de préparation croît avec la longueur de la file (<code>_pick</code>, lignes 695-696). Une erreur crée presque toujours un ticket (85 %) et un retour.</li>
+  </ol>
+
+  <aside class="encadre encadre-intuition">
+    <h3>Intuition</h3>
+    <p>On parle souvent de « cercle vicieux du service ». Dans Ostral, ce cercle est <em>équilibrant</em> : il ne s'emballe pas, il <strong>stabilise l'entreprise à un niveau dégradé</strong>. C'est plus insidieux qu'une spirale : aucun signal d'alarme, seulement un équilibre plus bas. La spirale véritable (R) a besoin d'un acteur qui réagit au symptôme.</p>
+  </aside>
+
+  <h3>Les boucles renforçantes : elles viennent du pilotage</h3>
+  <figure class="schema">
+  <svg class="fig-carte" viewBox="0 0 900 300" role="img" aria-labelledby="r-t r-d">
+    <title id="r-t">Deux spirales créées par des règles de pilotage</title>
+    <desc id="r-d">R1 : chiffre d'affaires sous l'objectif, promotion, remise, chiffre d'affaires en baisse quand l'entrepôt est saturé. R2 : coût par colis au-dessus de la cible, réduction d'effectifs, débit en baisse, coût par colis en hausse.</desc>
+    <defs><marker id="fl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
+    <g class="fig-noeud"><rect x="30" y="40" width="170" height="40"/><text x="115" y="65">Chiffre d'affaires</text></g>
+    <g class="fig-noeud"><rect x="260" y="40" width="170" height="40"/><text x="345" y="65">Promotion réactive</text></g>
+    <g class="fig-noeud"><rect x="145" y="200" width="170" height="40"/><text x="230" y="225">Prix moyen (remise)</text></g>
+    <path class="fig-lien" d="M200,60 L256,60" marker-end="url(#fl2)"/><text class="fig-signe fig-moins" x="222" y="52">−</text>
+    <path class="fig-lien" d="M345,80 Q330,180 319,206" marker-end="url(#fl2)"/><text class="fig-signe fig-moins" x="342" y="160">−</text>
+    <path class="fig-lien" d="M150,200 Q100,150 110,84" marker-end="url(#fl2)"/><text class="fig-signe fig-plus" x="100" y="150">+</text>
+    <text class="fig-boucle-r" x="205" y="140">R1</text>
+    <text class="fig-note" x="30" y="275">R1 est active quand le volume est plafonné par la préparation :</text>
+    <text class="fig-note" x="30" y="290">la promotion baisse le prix sans pouvoir augmenter les expéditions.</text>
+
+    <g class="fig-noeud"><rect x="500" y="40" width="160" height="40"/><text x="580" y="65">Coût par colis</text></g>
+    <g class="fig-noeud"><rect x="720" y="40" width="160" height="40"/><text x="800" y="65">Effectifs (levier)</text></g>
+    <g class="fig-noeud"><rect x="610" y="200" width="160" height="40"/><text x="690" y="225">Colis expédiés</text></g>
+    <path class="fig-lien" d="M660,60 L716,60" marker-end="url(#fl2)"/><text class="fig-signe fig-moins" x="682" y="52">−</text>
+    <path class="fig-lien" d="M800,80 Q790,180 772,210" marker-end="url(#fl2)"/><text class="fig-signe fig-plus" x="800" y="160">+</text>
+    <path class="fig-lien" d="M612,206 Q560,150 575,84" marker-end="url(#fl2)"/><text class="fig-signe fig-moins" x="560" y="150">−</text>
+    <text class="fig-boucle-r" x="672" y="140">R2</text>
+    <text class="fig-note" x="500" y="275">R2 : moins d'effectifs → moins de colis pour des coûts</text>
+    <text class="fig-note" x="500" y="290">(transport, réception, structure) qui ne baissent pas autant.</text>
+  </svg>
+  <figcaption>Deux boucles renforçantes, chacune avec deux liens « − » (nombre pair). Elles n'existent que si un responsable suit la règle correspondante (<code>managers</code> = <code>COM: revenue</code> ou <code>LOG: cost</code>).</figcaption>
+  </figure>
+  <p><strong>R1 — La spirale de la remise</strong> (<code>_on_decision</code>, branche <code>COM == "revenue"</code>) : chaque semaine, si le chiffre d'affaires des 7 derniers jours est inférieur à 105 % de la cible, le commerce lance une promotion de 5 jours à −12 % qui augmente la demande de 35 %. Si l'entrepôt a de la marge, cela vend davantage. S'il est saturé, la promotion ne crée pas d'expéditions supplémentaires : elle baisse seulement le prix, donc le chiffre d'affaires, donc… une nouvelle promotion la semaine suivante.</p>
+  <p><strong>R2 — La spirale des coûts</strong> (branche <code>LOG == "cost"</code>) : si le coût par colis dépasse de 3 % la cible, les effectifs de préparation baissent de 8 %. Le nombre de colis baisse, les coûts qui ne dépendent pas des préparateurs restent, le coût par colis ne descend pas, et la réduction recommence jusqu'au plancher (50 %). Cette spirale est étudiée en détail dans la leçon <a href="goodhart.html">loi de Goodhart</a>.</p>
+
+  <aside class="encadre encadre-experience">
+    <h3>Expérience : réveiller la spirale de la remise</h3>
+    <p><strong>Avant de lancer, prédisez</strong> : avec un entrepôt déjà saturé (demande × 1,2), une promotion automatique chaque fois que le chiffre d'affaires hebdomadaire est sous 4,8 M ƒ fera-t-elle monter ou baisser le chiffre d'affaires sur 60 jours ? De combien ?</p>
+    <pre><code>uv run datafactory run --days 60 --seed 42 --set demand_multiplier=1.2 --id remise-sans
+uv run datafactory run --days 60 --seed 42 --set demand_multiplier=1.2 \
+  --set 'managers={"COM":"revenue","COM_target":4800000}' --id remise-avec</code></pre>
+    <p>Comparez dans <code>truth/daily.parquet</code> les colonnes <code>revenue</code>, <code>op_profit</code>, <code>on_time</code>/<code>delivered</code>, <code>tickets</code>, <code>churned</code>, <code>campaigns_active</code>, et lisez <code>truth/decisions.parquet</code>. Refaites l'expérience avec <code>demand_multiplier=1.0</code> : la même règle a-t-elle le même effet ? Le laboratoire de pensée systémique (<code>web/portal/laboratoire/</code>, en construction par l'ingénieur simulation) proposera cette comparaison avec réplications.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Mécanique, mesures et limites</h2>
+  <h3>Mesures réelles</h3>
+  <p>Profil standard, graine 42, 60 jours, moteur 1.0.0 (commit 5561fff). Une seule graine : ordre de grandeur, pas intervalle de confiance.</p>
+  <table class="fig-mesures">
+    <caption>Règle de promotion réactive (<code>COM: revenue</code>, cible 4,8 M ƒ/semaine)</caption>
+    <thead><tr><th>Scénario</th><th>Promotions</th><th>CA (M ƒ)</th><th>Résultat op. (M ƒ)</th><th>Ponctualité</th><th>Tickets</th><th>Départs</th></tr></thead>
+    <tbody>
+      <tr><td>Demande × 1,0, sans règle</td><td>0</td><td>34,45</td><td>1,80</td><td>88,7 %</td><td>4 012</td><td>4 418</td></tr>
+      <tr><td>Demande × 1,0, avec règle</td><td>8</td><td>35,49</td><td>1,59</td><td>58,1 %</td><td>13 957</td><td>5 905</td></tr>
+      <tr><td>Demande × 1,2, sans règle</td><td>0</td><td>37,84</td><td>2,77</td><td>52,4 %</td><td>14 870</td><td>5 801</td></tr>
+      <tr><td>Demande × 1,2, avec règle</td><td>8</td><td>34,23</td><td>1,15</td><td>23,4 %</td><td>36 735</td><td>8 059</td></tr>
+    </tbody>
+  </table>
+  <p>Lecture : sans saturation, la règle achète +3,0 % de chiffre d'affaires au prix de −11,5 % de résultat et de 30 points de ponctualité. Avec saturation, elle fait <strong>perdre</strong> 9,5 % de chiffre d'affaires et 58 % du résultat : la boucle R1 domine. Une promotion est lancée <em>chaque semaine</em> (jours 7, 14, …, 56) : la règle ne peut jamais constater son échec, puisque son seul critère est le symptôme qu'elle aggrave.</p>
+  <p>Point d'honnêteté : avec la cible par défaut (chiffre d'affaires du jour 6 × 7), la règle <strong>ne se déclenche jamais</strong> sur 60 jours, à demande 1,0 comme à 1,2 (0 promotion mesurée). La première semaine démarre avec des expéditions encore faibles ; la cible est donc basse et toujours dépassée. La spirale n'existe que si l'on fixe une cible ambitieuse — ce qui est justement ce que font les directions commerciales.</p>
+  <p>Commande de mesure : script <code>com.py</code> équivalent aux deux commandes CLI ci-dessus (même graine, mêmes paramètres), exécuté le 2027-01-01.</p>
+
+  <h3>Le lien dormant : pourquoi B1 ne s'active presque jamais</h3>
+  <p>La condition d'acceptation <code>random() &gt; 0,4 + 0,8 × sat</code> ne rejette rien tant que <code>sat ≥ 0,75</code>. Or la satisfaction initiale suit une loi normale de moyenne 0,75, et toute livraison à l'heure (score 1,0) la tire vers 1. Sur 90 jours en régime de référence (graine 42), <strong>74,1 %</strong> des clients actifs ont une satisfaction ≥ 0,75 à la fin, et la satisfaction moyenne <em>monte</em> de 0,755 à 0,812 pendant que la ponctualité hebdomadaire <em>descend</em> de 98,1 % à 85,0 % (mesures A5, lot 1 « base90 »). Autrement dit, la boucle B1 est présente dans la structure mais quasiment inopérante dans ce calibrage : la demande ne réagit qu'aux clients déjà très déçus. C'est un <strong>effet de seuil</strong> (voir <a href="seuils.html">Seuils et non-linéarités</a>) et une limite de modèle transmise à l'ingénieur simulation.</p>
+
+  <h3>Et le stock de sécurité ?</h3>
+  <p>L'approvisionnement (<code>_replenish</code>, ligne 969) est une boucle B classique : position de stock sous la cible → commande fournisseur → « en commande » augmente → la position remonte. La cible vaut <code>prévision × (L + R) + z · σ · √(L + R)</code>, et σ est <em>appris</em> de l'erreur de prévision (<code>_day_end</code>, ligne 1170 : σ ← 0,75·σ + 0,25 × 1,25 × |erreur|). Ce n'est pas une boucle au sens strict : le stock ne modifie pas l'erreur de prévision, il s'y adapte. Dans la réalité, une rupture <em>censure</em> la demande (le client part sans laisser de trace), la prévision baisse, le stock baisse, la rupture s'aggrave : une boucle R redoutable. Ostral l'évite car une commande en rupture est mise en attente et sa demande est enregistrée (<code>_allocate</code> incrémente <code>demand_today</code> même en cas de mise en attente).</p>
+
+  <aside class="encadre encadre-limite">
+    <h3>Limites du modèle</h3>
+    <ul>
+      <li>Les coefficients des boucles (0,4 + 0,8·sat ; (sat/0,75)² ; 0,45 ; 0,012 par heure) sont des <strong>hypothèses de conception</strong>, non calibrées sur des données réelles. La <em>structure</em> des boucles est instructive ; leur <em>force</em> relative ne l'est pas.</li>
+      <li>La satisfaction affichée et celle qui pilote l'acquisition sont calculées sur un échantillon (les 200 ou 300 premiers clients de chaque liste), biaisé vers les clients anciens : 0,815 mesuré contre 0,806 sur la population complète à 90 jours.</li>
+      <li>Aucune boucle de prix, de concurrence ou de réputation publique (avis en ligne) : dans la réalité, ce sont souvent les boucles R les plus puissantes.</li>
+      <li>La demande perdue pendant une panne de l'OMS ne revient pas plus tard : aucune demande reportée, donc pas de rebond après l'incident.</li>
+    </ul>
+  </aside>
+  <aside class="encadre encadre-compromis">
+    <h3>Compromis accepté</h3>
+    <p>Chaque lien de la carte est une ligne de code que l'on peut lire, modifier et tester. On renonce à la justesse quantitative pour gagner la traçabilité : un effet observé peut toujours être rattaché à la boucle qui l'a produit grâce au champ <code>cause_id</code> des événements.</p>
+  </aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <ul>
+    <li><strong>Urgences hospitalières.</strong> Une salle d'attente qui s'allonge fait partir des patients sans être vus (équilibrante, comme B1), mais elle épuise aussi les soignants ; l'absentéisme augmente, la capacité baisse, l'attente s'allonge encore : c'est une boucle R que le moteur d'Ostral n'a pas (l'absentéisme y est tiré au hasard, indépendamment de la charge).</li>
+    <li><strong>Plateforme logicielle.</strong> Un service lent provoque des relances automatiques côté clients ; les relances augmentent la charge, donc la lenteur : boucle R dite « tempête de relances ». Les ingénieurs la cassent avec un délai exponentiel entre relances et un disjoncteur — exactement l'équivalent d'un responsable qui refuse de relancer une promotion tant que la précédente n'a pas été évaluée.</li>
+    <li><strong>Service public d'allocations.</strong> Un retard de traitement génère des appels et des courriers de relance, qui occupent les agents censés traiter les dossiers (B4 d'Ostral, à l'échelle d'une administration).</li>
+  </ul>
+</section>
+
+<section class="questions">
+  <h2>Questions de réflexion</h2>
+  <ol>
+    <li>Sur la carte, quel lien modifieriez-vous pour transformer B2 (bouche-à-oreille) en boucle renforçante ? Existe-t-il une entreprise réelle où ce lien est inversé ?</li>
+    <li>La règle de promotion réactive ne s'est jamais déclenchée avec la cible par défaut. Qu'est-ce que cela dit du lien entre le niveau d'ambition d'un objectif et l'activation d'une boucle ?</li>
+    <li>B1 ne s'active qu'en dessous de 0,75. Proposez une forme de la fonction d'acceptation qui réagisse dès les premiers retards, et prédisez son effet sur la ponctualité à demande × 1,3.</li>
+    <li>Une boucle équilibrante qui stabilise l'entreprise à un niveau dégradé est-elle « bonne » ? Quel indicateur permettrait à la direction de la voir ?</li>
+    <li>Quelles boucles de votre propre travail sont renforcées par une règle de pilotage plutôt que par la structure ?</li>
+  </ol>
+</section>
+
+<nav class="lecon-suite" aria-label="Suite du parcours">
+  <a href="index.html">Sommaire de la collection</a> · <a href="stocks-et-flux.html">Suivant : Stocks et flux →</a>
+</nav>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a></footer>
+</body>
+</html>

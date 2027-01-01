@@ -1,0 +1,13 @@
+/* Études de cas (collection 16) — compléments locaux à df.css */
+.fig-cas { width: 100%; height: auto; max-width: 860px; display: block; }
+.fig-cas text { fill: currentColor; font-family: inherit; }
+.fig-cas .fig-ax { font-size: 11.5px; opacity: .75; font-variant-numeric: tabular-nums; }
+.fig-cas .fig-lab { font-size: 12px; }
+.fig-cas .fig-val { font-size: 12px; font-variant-numeric: tabular-nums; }
+.fig-cas circle { cursor: default; }
+table.cas-mesures { border-collapse: collapse; font-size: .92em; margin: .6em 0 1em; }
+table.cas-mesures th, table.cas-mesures td { border-bottom: 1px solid #8a8f9855; padding: .3em .6em; text-align: right; }
+table.cas-mesures th:first-child, table.cas-mesures td:first-child { text-align: left; }
+.cas-fiche { display: grid; grid-template-columns: max-content 1fr; gap: .2em 1em; }
+.cas-fiche dt { font-weight: 600; }
+.cas-fiche dd { margin: 0; }

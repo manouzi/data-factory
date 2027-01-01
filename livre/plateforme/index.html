@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La plateforme data d&#x27;Ostral — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  /* compléments locaux, limités aux schémas et tableaux de données de la plateforme */
+  .table-defil { overflow-x: auto; }
+  table.donnees { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92em; }
+  table.donnees th, table.donnees td { padding: .25em .6em; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; vertical-align: top; }
+  pre.code { overflow-x: auto; font-size: .85em; }
+  figure.schema svg { max-width: 100%; height: auto; }
+  .ok { color: #3f7f5b; } .ko { color: #a8413a; } .av { color: #c2703d; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Plateforme data</p>
+  <h1>La plateforme data d&#x27;Ostral</h1>
+  <p class="doc-chapo">Des huit applications de l'entreprise jusqu'aux indicateurs de la direction, chaque chiffre est traçable et vérifié.</p>
+  <ul class="doc-meta"><li>Lecture : 5 min</li><li>Composants : 8 sources, DuckDB, 53 modèles SQL</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-sommaire" aria-label="Pages de la plateforme data"><ul><li aria-current="page"><a href="index.html">Vue d&#x27;ensemble</a></li><li><a href="06-architecture.html">06 · Architecture globale</a></li><li><a href="07-bases-de-donnees.html">07 · Bases de données : transactionnel et analytique</a></li><li><a href="08-plateforme-analytique.html">08 · Construire une plateforme analytique</a></li><li><a href="09-traitement-par-lots.html">09 · Traitement par lots</a></li><li><a href="12-qualite.html">12 · Qualité des données</a></li><li><a href="13-gouvernance.html">13 · Gouvernance et traçabilité</a></li><li><a href="14-observabilite.html">14 · Observabilité des traitements</a></li></ul></nav>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<section class="niveau" data-niveau="directeur"><h2>Ce que la plateforme garantit</h2>
+<p>Chaque chiffre présenté à la direction est <strong>recalculé à partir des applications de l'entreprise</strong>, avec leurs
+défauts, puis <strong>comparé à la vérité du simulateur</strong>. Sur le run ref-30j, 15 indicateurs sur
+15 concordent jour par jour ; les seuls écarts sont écrits et expliqués dans le catalogue.</p>
+<div class="table-defil"><table class="donnees"><thead><tr><th>Mesure</th><th>ref-30j</th><th>ref-90j</th></tr></thead><tbody><tr><td>Jours simulés</td><td>30</td><td>90</td></tr><tr><td>Événements du moteur</td><td>257 936</td><td>802 124</td></tr><tr><td>Commandes</td><td>41 337</td><td>126 546</td></tr><tr><td>Durée de construction complète</td><td>22,6 s</td><td>83,4 s</td></tr><tr><td>Contrôles qualité réussis</td><td>99 / 101</td><td>100 / 101</td></tr><tr><td>Disque : sources / brut / DuckDB</td><td>65,3 Mo / 14,8 Mo / 53,2 Mo</td><td>197,5 Mo / 40,1 Mo / 165,4 Mo</td></tr></tbody></table></div>
+<p>Par où commencer : <a href="13-gouvernance.html">suivre un chiffre jusqu'aux événements</a> (5 min),
+<a href="06-architecture.html">l'architecture</a> (15 min), <a href="12-qualite.html">les incidents data</a> (1 h).</p></section><section class="niveau" data-niveau="apprenant"><h2>Le parcours d&#x27;une donnée</h2>
+<p>Une commande naît dans l'OMS. La nuit suivante, à 06:30, un lot lit le journal des transactions de l'OMS et copie les
+changements dans la couche <em>brute</em>. Le <em>staging</em> les type et les nettoie (les montants sont en centimes dans
+l'OMS). Le <em>cœur</em> assemble commandes, lignes, produits, clients en un modèle dimensionnel. Les <em>marts</em>
+calculent les KPI. Chaque étape est un fichier SQL lisible dans <code>sql/</code>.</p>
+<aside class="encadre encadre-experience"><h3>Expérience</h3><p>Lancer <code>uv run python -m datafactory.platform trace ref-30j revenue 2026-03-14</code> : la commande affiche la définition, la requête, les lignes de faits, les enregistrements sources (fichier, ligne, lot) et les identifiants d'événements du moteur.</p></aside></section><section class="niveau" data-niveau="architecte"><h2>Décisions</h2>
+<ul><li><strong>DuckDB + Parquet + Polars</strong> : un seul processus, aucun serveur, des volumes de quelques millions de lignes
+traités en secondes ; Parquet garde les données lisibles par n'importe quel outil.</li>
+<li><strong>SQL versionné au format dbt</strong> (<code>ref</code>, <code>source</code>) exécuté par un <strong>orchestrateur maison</strong> :
+le DAG, la reprise et le journal sont visibles en 200 lignes de Python, sans cadre à apprendre d'abord.</li>
+<li><strong>Réconciliation avec la vérité</strong> : possible uniquement parce que l'entreprise est simulée ; c'est ce qui permet
+d'apprendre sans se tromper sur ce qui est juste.</li></ul></section><section class="transfert"><h2>Ailleurs</h2><p>Un hôpital consolide dossiers patients, laboratoire, pharmacie et facturation : mêmes couches, mêmes défauts (codifications différentes, exports tardifs), même question — « d'où vient ce taux d'occupation ? ».</p></section>
+</main>
+<footer class="doc-footer">
+  <p class="provenance">Chiffres issus d'exécutions réelles : <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42) puis <code>uv run python -m datafactory.platform build ref-30j</code> ; et de même pour <code>ref-90j</code> (90 jours, graine 42). Pages générées le 2027-01-01 par <code>uv run python -m datafactory.platform.portal</code>. Simulation fictive : ces chiffres illustrent des mécanismes, pas une vérité économique.</p>
+  <a href="index.html">Plateforme data</a> · <a href="../index.html">Portail</a>
+</footer>
+</body>
+</html>

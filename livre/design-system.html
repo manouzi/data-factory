@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system — Atlas d'exploitation — Data Factory</title>
+<link rel="stylesheet" href="../assets/df.css">
+<link rel="icon" href="../assets/ostral-logo.svg">
+<script defer src="../assets/portal.js"></script>
+<style>
+  .planche { margin: var(--e-5) 0; border: 1px solid var(--filet-fort); }
+  .planche-scene { aspect-ratio: 800 / 250; position: relative; overflow: hidden; }
+  .planche-scene svg { display: block; }
+  .planche figcaption { padding: var(--e-2) var(--e-3); border-top: 1px solid var(--filet-fort); font: 400 var(--t-s)/1.45 var(--f-sans); background: var(--calque); }
+  .verdict { display: inline-block; font: 600 var(--t-xs)/1 var(--f-sans); letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; margin-right: 6px; border: 1px solid currentColor; }
+  .verdict.non { color: var(--encre-3); } .verdict.oui { color: var(--encre); background: var(--papier-fonce); }
+  .nuancier { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--e-3); margin: var(--e-4) 0; padding: 0; list-style: none; }
+  .nuancier li { border: 1px solid var(--filet); background: var(--calque); font: 400 var(--t-xs)/1.4 var(--f-mono); }
+  .nuancier .pastille-couleur { height: 44px; border-bottom: 1px solid var(--filet); }
+  .nuancier span { display: block; padding: 4px 6px; }
+  .specimen { display: grid; grid-template-columns: 9rem 1fr; gap: var(--e-2) var(--e-4); align-items: baseline; margin: var(--e-4) 0; }
+  .specimen dt { font: 500 var(--t-xs)/1.4 var(--f-mono); color: var(--encre-3); }
+  .specimen dd { margin: 0; }
+  .rangee { display: flex; flex-wrap: wrap; gap: var(--e-3); align-items: center; margin: var(--e-3) 0; }
+  .couches-legende { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--e-2) var(--e-5); }
+  .couches-legende svg { vertical-align: middle; margin-right: 8px; }
+  #contrastes td:nth-child(n+3) { text-align: right; font-family: var(--f-mono); }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 21 — Le design system</p>
+  <h1>Atlas d'exploitation</h1>
+  <p class="doc-chapo">Une salle de contrôle qui se lit comme un atlas : le papier et l'encre pour ce qui est normal, la couleur réservée à ce qui demande votre attention.</p>
+  <ul class="doc-meta"><li>Lecture : 10 min</li><li>Source : web/assets/df.css</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'idée en une minute</h2>
+  <p>Le mandat demandait trois choses à la fois : un centre de contrôle industriel, un atlas interactif et une plateforme éditoriale. La plupart des interfaces de données choisissent la première et produisent un mur de tuiles colorées où tout clignote ; on n'y voit plus ce qui compte. Ici, la règle vient de l'industrie (norme ISA-101 des interfaces de supervision) : <strong>l'état normal est gris et discret, seul l'anormal est coloré, et toujours doublé d'un mot</strong>. Le support vient de la cartographie : un papier chaud, une encre bleu-noir, des filets fins, une typographie de livre. Le résultat se lit longtemps sans fatigue et laisse immédiatement ressortir un entrepôt saturé ou une application en panne.</p>
+</section>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Pistes explorées</h2>
+  <p>Trois directions ont été dessinées sur le même sujet — une vue synoptique d'Ostral avec un incident — avant de choisir. Les planches ci-dessous sont reconstruites en HTML et SVG dans cette page (aucune image externe).</p>
+
+  <figure class="planche" id="piste-a">
+    <div class="planche-scene" style="background:#14181F;color:#C9CED6;font-family:var(--f-sans)">
+      <svg viewBox="0 0 800 250" width="100%" height="100%" aria-hidden="true">
+        <g font-size="11" fill="#8E96A3">
+          <text x="20" y="24" fill="#E6E9EE" font-size="13" font-weight="600">OSTRAL — SUPERVISION</text>
+          <text x="640" y="24">22:00 · J20</text>
+        </g>
+        <g>
+          <rect x="20" y="40" width="170" height="80" fill="#1D232D" stroke="#2C3441"/><text x="32" y="62" fill="#8E96A3" font-size="11">Ponctualité</text><text x="32" y="100" fill="#E6E9EE" font-size="30">75,3 %</text>
+          <rect x="205" y="40" width="170" height="80" fill="#1D232D" stroke="#2C3441"/><text x="217" y="62" fill="#8E96A3" font-size="11">Commandes / j</text><text x="217" y="100" fill="#E6E9EE" font-size="30">203,6</text>
+          <rect x="390" y="40" width="170" height="80" fill="#1D232D" stroke="#2C3441"/><text x="402" y="62" fill="#8E96A3" font-size="11">WMS</text><text x="402" y="100" fill="#F0A33C" font-size="22">DÉGRADÉ</text>
+          <rect x="575" y="40" width="205" height="80" fill="#1D232D" stroke="#2C3441"/><text x="587" y="62" fill="#8E96A3" font-size="11">Brévine — file</text><rect x="587" y="80" width="180" height="10" fill="#2C3441"/><rect x="587" y="80" width="160" height="10" fill="#C8402F"/>
+          <rect x="20" y="135" width="760" height="95" fill="#1D232D" stroke="#2C3441"/>
+          <path d="M30,210 L90,190 L150,196 L210,170 L270,176 L330,150 L390,160 L450,140 L510,182 L570,200 L630,196 L690,205 L770,210" stroke="#6FA7D8" fill="none" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="verdict non">Écartée</span><strong>A — Salle de contrôle sombre.</strong> Fond anthracite, tuiles de chiffres, couleur d'alarme. Efficace pour la veille d'un opérateur, mais c'est le « tableau de bord générique » que le mandat exclut : tuiles répétitives, aucune géographie, aucune place pour expliquer. Illisible pour de longues pages de leçons et fatigant en lecture prolongée.</figcaption>
+  </figure>
+
+  <figure class="planche" id="piste-b">
+    <div class="planche-scene" style="background:#F3EEE3">
+      <svg viewBox="0 0 800 250" width="100%" height="100%" aria-hidden="true" font-family="DF Sans, sans-serif">
+        <path d="M0,170 C90,150 150,190 240,160 C330,130 360,200 470,175 C560,155 640,190 800,160 L800,250 L0,250Z" fill="#D3DCDB"/>
+        <path d="M0,170 C90,150 150,190 240,160 C330,130 360,200 470,175 C560,155 640,190 800,160" fill="none" stroke="#9FB3B4"/>
+        <path d="M120,70 L330,110 L560,80 L700,120" stroke="#BDB39E" stroke-dasharray="4 3" fill="none" stroke-width="1.5"/>
+        <text x="20" y="28" font-family="DF Titre, serif" font-size="22" fill="#1A2130">Les Marches d'Ilvane</text>
+        <text x="20" y="46" font-size="10.5" fill="#596070" letter-spacing="1.5">ATLAS D'EXPLOITATION · J20 22:00</text>
+        <g><rect x="112" y="62" width="16" height="16" fill="#1A2130"/><text x="134" y="74" font-size="11" fill="#1A2130">Brévine</text>
+          <rect x="134" y="80" width="40" height="4" fill="#CFC7B6"/><rect x="134" y="80" width="37" height="4" fill="#C8402F"/><text x="178" y="85" font-size="9.5" fill="#A8261B" font-weight="600">file saturée</text></g>
+        <g><rect x="322" y="102" width="16" height="16" fill="#1A2130"/><text x="344" y="114" font-size="11" fill="#1A2130">Port-Sauge</text><rect x="344" y="120" width="40" height="4" fill="#CFC7B6"/><rect x="344" y="120" width="22" height="4" fill="#596070"/></g>
+        <g><rect x="552" y="72" width="16" height="16" fill="#1A2130"/><text x="574" y="84" font-size="11" fill="#1A2130">Calmeterre</text><rect x="574" y="90" width="40" height="4" fill="#CFC7B6"/><rect x="574" y="90" width="18" height="4" fill="#596070"/></g>
+        <path d="M330,110 Q430,40 560,80" stroke="#9A4A1F" fill="none" stroke-width="1.4"/><circle cx="450" cy="66" r="3" fill="#9A4A1F"/>
+        <path d="M120,70 Q200,120 330,110" stroke="#1F4E8C" fill="none" stroke-width="1.4"/><circle cx="220" cy="102" r="3" fill="#1F4E8C"/>
+        <g transform="translate(640,200)"><circle r="18" fill="none" stroke="#1A2130" stroke-width=".8"/><path d="M0,-16 L4,0 L0,16 L-4,0Z" fill="#1A2130"/><text y="-21" text-anchor="middle" font-size="9">N</text></g>
+      </svg>
+    </div>
+    <figcaption><span class="verdict oui">Retenue</span><strong>B — Atlas d'exploitation.</strong> Papier, encre, côtes et routes ; l'entreprise a une géographie. Le normal est en encre et en gris ; l'unique couleur vive signale la file saturée de Brévine, accompagnée d'un mot. Les flux ont chacun une couleur sourde et un style de trait, donc restent distinguables en niveaux de gris et pour les daltoniens.</figcaption>
+  </figure>
+
+  <figure class="planche" id="piste-c">
+    <div class="planche-scene" style="background:#1B4F7A">
+      <svg viewBox="0 0 800 250" width="100%" height="100%" aria-hidden="true" font-family="DF Mono, monospace">
+        <defs><pattern id="gc" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0H0V20" fill="none" stroke="#2F6796" stroke-width=".6"/></pattern></defs>
+        <rect width="800" height="250" fill="url(#gc)"/>
+        <g stroke="#DDE9F3" fill="none" stroke-width="1">
+          <rect x="60" y="60" width="150" height="70"/><rect x="330" y="60" width="150" height="70"/><rect x="600" y="60" width="150" height="70"/>
+          <path d="M210,95H330M480,95H600"/><path d="M405,130V190H135V130" stroke-dasharray="5 3"/>
+        </g>
+        <g fill="#DDE9F3" font-size="11"><text x="72" y="82">OMS</text><text x="342" y="82">WMS</text><text x="612" y="82">TMS</text><text x="342" y="118" fill="#FFD58A">DÉGRADÉ</text><text x="20" y="30" font-size="13">OSTRAL / PLAN SI / FEUILLE 1</text></g>
+        <rect x="560" y="200" width="220" height="34" fill="none" stroke="#DDE9F3"/><text x="570" y="222" fill="#DDE9F3" font-size="10">ÉCH. 1:1 · DESS. A4 · RÉV. 0</text>
+      </svg>
+    </div>
+    <figcaption><span class="verdict non">Écartée</span><strong>C — Plan d'ingénieur (cyanotype).</strong> Séduisant pour les niveaux « applications » et « données » : boîtes, traits, cartouche. Mais le fond bleu saturé interdit la grammaire des couleurs d'état (l'orange et le rouge y vibrent), le monochrome efface la distinction entre flux, et le parti pris devient un costume pour les pages éditoriales. On en garde une citation : le cartouche et les traits techniques du niveau 4.</figcaption>
+  </figure>
+
+  <figure class="planche"><img src="../assets/img/jumeau-niveau1.png" alt="Capture réelle du jumeau numérique, niveau 1 : carte des Marches d'Ilvane avec entrepôts, fournisseurs et flux" style="width:100%;display:block">
+    <figcaption><strong>La piste B appliquée</strong> — capture réelle du jumeau numérique, niveau 1 (découverte, graine 42). D'autres captures, avec leurs versions avant/après, sont dans <code>docs/captures/</code>.</figcaption></figure>
+  <figure class="planche"><img src="../assets/img/vie-commande.png" alt="Capture réelle de la vie d'une commande : frise à deux couloirs métier et système d'information" style="width:100%;display:block">
+    <figcaption><strong>La même grammaire pour une chronologie</strong> — la vie d'une commande : couloir métier en haut, couloir SI en bas, états en couleur seulement quand ils sont anormaux (réclamation en ocre).</figcaption></figure>
+  <div class="encadre encadre-compromis">
+    <h3>Pourquoi B</h3>
+    <p>B est la seule piste qui sert les trois usages du mandat avec un même vocabulaire : la carte (géographie réelle d'Ostral), le contrôle (hiérarchie ISA-101 : le regard va à l'anomalie) et le livre (typographie de lecture, longues mesures). Le prix à payer : moins de densité brute que A, et une exigence de dessin plus forte (chaque couche doit être lisible sans couleur).</p>
+  </div>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Identité d'Ostral</h2>
+  <div class="rangee">
+    <img src="../assets/ostral-logo.svg" alt="Logotype d'Ostral" width="96" height="96">
+    <p style="max-width:52ch;margin:0">Un « O » ouvert d'où part une route droite : la promesse d'Ostral, <em>livré sans détour</em>. Le dessin tient en deux traits et reste lisible à 16 pixels (icône de l'onglet). Il est en <code>currentColor</code>, donc suit l'encre du contexte.</p>
+  </div>
+  <h3>Typographie</h3>
+  <dl class="specimen">
+    <dt>DF Titre<br>Noto Serif Display</dt><dd style="font:400 var(--t-3xl)/1.1 var(--f-titre)">Les Marches d'Ilvane</dd>
+    <dt>DF Serif<br>Noto Serif</dt><dd style="font:400 var(--t-l)/1.5 var(--f-serif)">Une commande traverse l'affectation, la préparation, l'enlèvement et le transport.</dd>
+    <dt>DF Sans<br>Ubuntu Sans</dt><dd style="font:500 var(--t-m)/1.4 var(--f-sans)">Interface, légendes, étiquettes — Ponctualité 7 j : 75,3 %</dd>
+    <dt>DF Mono<br>Ubuntu Sans Mono</dt><dd style="font:500 var(--t-m)/1.4 var(--f-mono)">CMD-0005257 · order.delivered · 2026-03-31 15:01</dd>
+  </dl>
+  <p>Les quatre familles sont libres (SIL OFL et licence Ubuntu Font), réduites au sous-ensemble latin et servies depuis <code>web/assets/vendor/fonts/</code> : aucune police n'est téléchargée depuis Internet.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Couleurs</h2>
+  <h3>Papier et encre</h3>
+  <ul class="nuancier" data-jetons="--papier --papier-fonce --calque --filet --filet-fort --encre --encre-2 --encre-3"></ul>
+  <h3>Couches de flux</h3>
+  <p>Chaque couche a une couleur sourde <strong>et</strong> un style de trait : elles restent distinctes en niveaux de gris.</p>
+  <ul class="couches-legende">
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-physique)" stroke-width="2"/></svg>Flux physiques — marchandises</li>
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-metier)" stroke-width="2"/></svg>Flux métier — commandes, décisions</li>
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-donnees)" stroke-width="2" stroke-dasharray="6 3"/></svg>Flux de données</li>
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-infra)" stroke-width="2" stroke-dasharray="2 3"/></svg>Infrastructure</li>
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-causal)" stroke-width="2" stroke-dasharray="8 3 2 3"/></svg>Relations causales</li>
+    <li><svg width="40" height="8"><path d="M0,4H40" stroke="var(--flux-indicateurs)" stroke-width="2"/></svg>Indicateurs</li>
+  </ul>
+  <h3>États (grammaire ISA-101)</h3>
+  <div class="rangee">
+    <span class="etiquette">normal</span>
+    <span class="etiquette" data-etat="attention">attention</span>
+    <span class="etiquette" data-etat="critique">critique</span>
+    <span class="etiquette" data-etat="resolu">résolu</span>
+  </div>
+  <p>Un état n'est jamais signalé par la seule couleur : l'étiquette porte toujours un mot, et sur la carte l'alerte d'entrepôt ajoute un libellé (« file saturée »).</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Composants</h2>
+  <div class="rangee">
+    <button class="btn btn-principal">Action principale</button>
+    <button class="btn">Action</button>
+    <button class="btn btn-discret">Discrète</button>
+    <button class="btn btn-danger">Arrêter le serveur</button>
+    <button class="btn" disabled>Indisponible</button>
+  </div>
+  <p class="avis">Avis neutre : une information de contexte.</p>
+  <p class="avis" data-etat="attention">Avis d'attention : graines différentes, une partie des écarts vient du hasard.</p>
+  <div class="encadre encadre-intuition"><h3>Intuition</h3><p>Encadré pédagogique : l'idée avant la formule.</p></div>
+  <div class="encadre encadre-experience"><h3>Expérience</h3><p>À faire dans l'application.</p></div>
+  <div class="encadre encadre-limite"><h3>Limite du modèle</h3><p>Ce que la simulation ne représente pas.</p></div>
+  <div class="indisponible"><span class="surtitre">Terra incognita · module non disponible</span><p style="margin:4px 0;font:400 var(--t-2xl)/1.2 var(--f-titre)">État « module non branché »</p><p>Sur une carte ancienne, l'inconnu est dessiné, pas caché. Chaque vue dont le module manque le dit ainsi, sans erreur technique.</p></div>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Accessibilité mesurée</h2>
+  <p>Les rapports de contraste ci-dessous sont <strong>calculés par votre navigateur</strong> à partir des jetons réels de <code>df.css</code> (formule WCAG 2.1 de luminance relative). Seuil AA : 4,5 pour le texte courant, 3 pour le grand texte et les éléments graphiques.</p>
+  <table id="contrastes"><thead><tr><th>Texte</th><th>Fond</th><th class="num">Rapport</th><th class="num">AA texte</th></tr></thead><tbody></tbody></table>
+  <ul>
+    <li><strong>Focus visible</strong> : contour de 2 px en <code>--focus</code> sur tout élément atteint au clavier (<code>:focus-visible</code>).</li>
+    <li><strong>Mouvement réduit</strong> : avec <code>prefers-reduced-motion</code>, les particules de la carte sont remplacées par des impulsions fixes et les transitions de caméra sont instantanées.</li>
+    <li><strong>Clavier</strong> : la frise de la vie d'une commande se parcourt avec ← et → ; chaque étape est focalisable ; Échap ferme bulles et dialogues.</li>
+    <li><strong>Sans couleur</strong> : les états portent un mot, les couches un style de trait.</li>
+  </ul>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Architecture du front</h2>
+  <p>Aucune chaîne de compilation : modules ES natifs (<code>web/app/</code>), SVG pour ce qui doit rester net et cliquable (carte, frises, séries), Canvas 2D pour les particules (jusqu'à 900 simultanées). Le navigateur interroge <code>/api/sim/poll</code> depuis le dernier identifiant d'événement (400 ms en lecture, 2,5 s sinon, plus lentement si l'onglet est caché) ; aucune animation n'existe sans événement réel correspondant. Les jetons de ce document sont des propriétés CSS : changer <code>--flux-metier</code> dans <code>df.css</code> modifie la carte, les frises, les légendes et ce document.</p>
+</section>
+
+</main>
+<footer class="doc-footer"><a href="index.html">Portail</a> · <a href="../#application">Application</a></footer>
+<script>
+(function () {
+  var cs = getComputedStyle(document.documentElement);
+  document.querySelectorAll(".nuancier[data-jetons]").forEach(function (ul) {
+    ul.getAttribute("data-jetons").split(" ").forEach(function (v) {
+      var val = cs.getPropertyValue(v).trim();
+      var li = document.createElement("li");
+      li.innerHTML = '<div class="pastille-couleur"></div><span></span>';
+      li.firstChild.style.background = val; li.lastChild.textContent = v + " " + val; ul.appendChild(li);
+    });
+  });
+  function rgb(hex) { hex = hex.replace("#", ""); if (hex.length === 3) hex = hex.replace(/./g, "$&$&"); return [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16) / 255; }); }
+  function lum(c) { var l = rgb(c).map(function (x) { return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
+  function ratio(a, b) { var A = lum(a), B = lum(b); return (Math.max(A, B) + 0.05) / (Math.min(A, B) + 0.05); }
+  var paires = [["--encre", "--papier"], ["--encre-2", "--papier"], ["--encre-3", "--papier"], ["--encre-3", "--calque"], ["--encre-inverse", "--encre"],
+    ["--etat-attention", "--etat-attention-fond"], ["--etat-critique", "--etat-critique-fond"], ["--etat-critique", "--papier"], ["--flux-metier", "--papier"], ["--flux-physique", "--papier"], ["--flux-donnees", "--papier"]];
+  var tb = document.querySelector("#contrastes tbody");
+  paires.forEach(function (p) {
+    var a = cs.getPropertyValue(p[0]).trim(), b = cs.getPropertyValue(p[1]).trim();
+    if (!/^#/.test(a) || !/^#/.test(b)) return;
+    var r = ratio(a, b), tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td><td></td>";
+    tr.children[0].textContent = p[0]; tr.children[1].textContent = p[1];
+    tr.children[2].textContent = r.toFixed(2).replace(".", ",");
+    tr.children[3].textContent = r >= 4.5 ? "oui" : r >= 3 ? "grand texte seulement" : "non";
+    tb.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

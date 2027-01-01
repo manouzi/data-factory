@@ -1,0 +1,2214 @@
+{
+ "engine_version": "1.3.0",
+ "seed": 42,
+ "profile": "standard",
+ "command": "uv run python web/portal/cas/donnees/cas1_focus.py",
+ "po": {
+  "id": "BC-000280",
+  "supplier": "SUP-KES",
+  "warehouse": "W-BRV",
+  "units": 4740,
+  "status": "received",
+  "arrived_ts": 59632,
+  "received_ts": 61162,
+  "expected_h": 993,
+  "confirmed_h": 852,
+  "lines": 18
+ },
+ "po_arrived_at": "2026-04-12 09:52",
+ "po_arrived_weekday": 6,
+ "receptions": [
+  {
+   "h_after_arrival": 21.47,
+   "sku": "PLA-001",
+   "qty": 1080
+  },
+  {
+   "h_after_arrival": 21.75,
+   "sku": "PLA-002",
+   "qty": 660
+  },
+  {
+   "h_after_arrival": 23.03,
+   "sku": "PLA-003",
+   "qty": 300
+  },
+  {
+   "h_after_arrival": 22.33,
+   "sku": "PLA-004",
+   "qty": 210
+  },
+  {
+   "h_after_arrival": 22.32,
+   "sku": "PLA-005",
+   "qty": 270
+  },
+  {
+   "h_after_arrival": 22.85,
+   "sku": "PLA-006",
+   "qty": 360
+  },
+  {
+   "h_after_arrival": 23.52,
+   "sku": "PLA-007",
+   "qty": 180
+  },
+  {
+   "h_after_arrival": 23.57,
+   "sku": "PLA-008",
+   "qty": 180
+  },
+  {
+   "h_after_arrival": 24.0,
+   "sku": "PLA-009",
+   "qty": 150
+  },
+  {
+   "h_after_arrival": 23.28,
+   "sku": "PLA-011",
+   "qty": 390
+  },
+  {
+   "h_after_arrival": 24.63,
+   "sku": "PLA-013",
+   "qty": 180
+  },
+  {
+   "h_after_arrival": 24.48,
+   "sku": "PLA-014",
+   "qty": 60
+  },
+  {
+   "h_after_arrival": 24.25,
+   "sku": "PLA-015",
+   "qty": 120
+  },
+  {
+   "h_after_arrival": 25.03,
+   "sku": "PLA-016",
+   "qty": 90
+  },
+  {
+   "h_after_arrival": 24.18,
+   "sku": "PLA-017",
+   "qty": 150
+  },
+  {
+   "h_after_arrival": 24.2,
+   "sku": "PLA-018",
+   "qty": 90
+  },
+  {
+   "h_after_arrival": 24.62,
+   "sku": "PLA-019",
+   "qty": 180
+  },
+  {
+   "h_after_arrival": 25.5,
+   "sku": "PLA-020",
+   "qty": 90
+  }
+ ],
+ "open_days": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "receivers_per_shift": 2.4,
+ "receive_rate": 12,
+ "recv_cap_per_hour": 28.799999999999997,
+ "scale": 1.0,
+ "first_line_wait_h_by_arrival_weekday": {
+  "0": {
+   "n": 56,
+   "moyenne": 2.1,
+   "mediane": 1.4,
+   "max": 10.8
+  },
+  "1": {
+   "n": 50,
+   "moyenne": 1.5,
+   "mediane": 0.8,
+   "max": 7.9
+  },
+  "2": {
+   "n": 68,
+   "moyenne": 1.4,
+   "mediane": 0.6,
+   "max": 6.9
+  },
+  "3": {
+   "n": 50,
+   "moyenne": 0.9,
+   "mediane": 0.6,
+   "max": 5.5
+  },
+  "4": {
+   "n": 44,
+   "moyenne": 0.8,
+   "mediane": 0.3,
+   "max": 4.4
+  },
+  "5": {
+   "n": 49,
+   "moyenne": 1.5,
+   "mediane": 0.8,
+   "max": 7.2
+  },
+  "6": {
+   "n": 43,
+   "moyenne": 16.1,
+   "mediane": 19.2,
+   "max": 28.2
+  }
+ },
+ "products": {
+  "PLA-005": "Réchaud Sauge",
+  "PLA-017": "Bâtons Halde"
+ },
+ "hourly": [
+  {
+   "h": 960,
+   "at": "2026-04-11 00h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 961,
+   "at": "2026-04-11 01h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 962,
+   "at": "2026-04-11 02h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 963,
+   "at": "2026-04-11 03h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 964,
+   "at": "2026-04-11 04h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 965,
+   "at": "2026-04-11 05h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 966,
+   "at": "2026-04-11 06h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 967,
+   "at": "2026-04-11 07h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 968,
+   "at": "2026-04-11 08h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 969,
+   "at": "2026-04-11 09h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 970,
+   "at": "2026-04-11 10h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 971,
+   "at": "2026-04-11 11h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 3
+   }
+  },
+  {
+   "h": 972,
+   "at": "2026-04-11 12h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 3
+   }
+  },
+  {
+   "h": 973,
+   "at": "2026-04-11 13h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 974,
+   "at": "2026-04-11 14h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 975,
+   "at": "2026-04-11 15h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 976,
+   "at": "2026-04-11 16h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 977,
+   "at": "2026-04-11 17h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 26
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 978,
+   "at": "2026-04-11 18h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 979,
+   "at": "2026-04-11 19h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 980,
+   "at": "2026-04-11 20h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 981,
+   "at": "2026-04-11 21h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 982,
+   "at": "2026-04-11 22h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 983,
+   "at": "2026-04-11 23h",
+   "weekday": 5,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 984,
+   "at": "2026-04-12 00h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 985,
+   "at": "2026-04-12 01h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 986,
+   "at": "2026-04-12 02h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 987,
+   "at": "2026-04-12 03h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 988,
+   "at": "2026-04-12 04h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 989,
+   "at": "2026-04-12 05h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 990,
+   "at": "2026-04-12 06h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 991,
+   "at": "2026-04-12 07h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 992,
+   "at": "2026-04-12 08h",
+   "weekday": 6,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 993,
+   "at": "2026-04-12 09h",
+   "weekday": 6,
+   "queue_items": 3,
+   "queue_work": 4.5,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 2,
+    "PLA-017": 5
+   }
+  },
+  {
+   "h": 994,
+   "at": "2026-04-12 10h",
+   "weekday": 6,
+   "queue_items": 31,
+   "queue_work": 165.2,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 2,
+    "PLA-017": 6
+   }
+  },
+  {
+   "h": 995,
+   "at": "2026-04-12 11h",
+   "weekday": 6,
+   "queue_items": 47,
+   "queue_work": 310.2,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 4,
+    "PLA-017": 7
+   }
+  },
+  {
+   "h": 996,
+   "at": "2026-04-12 12h",
+   "weekday": 6,
+   "queue_items": 47,
+   "queue_work": 310.2,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 4,
+    "PLA-017": 7
+   }
+  },
+  {
+   "h": 997,
+   "at": "2026-04-12 13h",
+   "weekday": 6,
+   "queue_items": 47,
+   "queue_work": 310.2,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 4,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 998,
+   "at": "2026-04-12 14h",
+   "weekday": 6,
+   "queue_items": 68,
+   "queue_work": 382.0,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 4,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 999,
+   "at": "2026-04-12 15h",
+   "weekday": 6,
+   "queue_items": 68,
+   "queue_work": 382.0,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 4,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 1000,
+   "at": "2026-04-12 16h",
+   "weekday": 6,
+   "queue_items": 68,
+   "queue_work": 382.0,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 7,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 1001,
+   "at": "2026-04-12 17h",
+   "weekday": 6,
+   "queue_items": 68,
+   "queue_work": 382.0,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 7,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 1002,
+   "at": "2026-04-12 18h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 7,
+    "PLA-017": 9
+   }
+  },
+  {
+   "h": 1003,
+   "at": "2026-04-12 19h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 8,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1004,
+   "at": "2026-04-12 20h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 11,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1005,
+   "at": "2026-04-12 21h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 11,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1006,
+   "at": "2026-04-12 22h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 11,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1007,
+   "at": "2026-04-12 23h",
+   "weekday": 6,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 12,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1008,
+   "at": "2026-04-13 00h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 13,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1009,
+   "at": "2026-04-13 01h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 13,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1010,
+   "at": "2026-04-13 02h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 13,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1011,
+   "at": "2026-04-13 03h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 14,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1012,
+   "at": "2026-04-13 04h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 16,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1013,
+   "at": "2026-04-13 05h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 16,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1014,
+   "at": "2026-04-13 06h",
+   "weekday": 0,
+   "queue_items": 69,
+   "queue_work": 383.5,
+   "queue_po_items": 18,
+   "queue_before_po": 3,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 16,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1015,
+   "at": "2026-04-13 07h",
+   "weekday": 0,
+   "queue_items": 66,
+   "queue_work": 355.5,
+   "queue_po_items": 18,
+   "queue_before_po": 0,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 16,
+    "PLA-017": 10
+   }
+  },
+  {
+   "h": 1016,
+   "at": "2026-04-13 08h",
+   "weekday": 0,
+   "queue_items": 64,
+   "queue_work": 327.6,
+   "queue_po_items": 16,
+   "queue_before_po": 0,
+   "on_hand": {
+    "PLA-005": 0,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 16,
+    "PLA-017": 12
+   }
+  },
+  {
+   "h": 1017,
+   "at": "2026-04-13 09h",
+   "weekday": 0,
+   "queue_items": 62,
+   "queue_work": 302.6,
+   "queue_po_items": 12,
+   "queue_before_po": 0,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 2,
+    "PLA-017": 12
+   }
+  },
+  {
+   "h": 1018,
+   "at": "2026-04-13 10h",
+   "weekday": 0,
+   "queue_items": 83,
+   "queue_work": 376.1,
+   "queue_po_items": 8,
+   "queue_before_po": 0,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 1
+   },
+   "backorder_qty": {
+    "PLA-005": 1,
+    "PLA-017": 12
+   }
+  },
+  {
+   "h": 1019,
+   "at": "2026-04-13 11h",
+   "weekday": 0,
+   "queue_items": 77,
+   "queue_work": 349.6,
+   "queue_po_items": 1,
+   "queue_before_po": 0,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1020,
+   "at": "2026-04-13 12h",
+   "weekday": 0,
+   "queue_items": 66,
+   "queue_work": 321.7,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1021,
+   "at": "2026-04-13 13h",
+   "weekday": 0,
+   "queue_items": 65,
+   "queue_work": 295.2,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1022,
+   "at": "2026-04-13 14h",
+   "weekday": 0,
+   "queue_items": 66,
+   "queue_work": 270.2,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1023,
+   "at": "2026-04-13 15h",
+   "weekday": 0,
+   "queue_items": 65,
+   "queue_work": 245.2,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1024,
+   "at": "2026-04-13 16h",
+   "weekday": 0,
+   "queue_items": 64,
+   "queue_work": 220.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1025,
+   "at": "2026-04-13 17h",
+   "weekday": 0,
+   "queue_items": 59,
+   "queue_work": 193.8,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 151
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1026,
+   "at": "2026-04-13 18h",
+   "weekday": 0,
+   "queue_items": 56,
+   "queue_work": 168.8,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1027,
+   "at": "2026-04-13 19h",
+   "weekday": 0,
+   "queue_items": 48,
+   "queue_work": 143.8,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1028,
+   "at": "2026-04-13 20h",
+   "weekday": 0,
+   "queue_items": 35,
+   "queue_work": 115.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1029,
+   "at": "2026-04-13 21h",
+   "weekday": 0,
+   "queue_items": 32,
+   "queue_work": 87.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1030,
+   "at": "2026-04-13 22h",
+   "weekday": 0,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1031,
+   "at": "2026-04-13 23h",
+   "weekday": 0,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1032,
+   "at": "2026-04-14 00h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1033,
+   "at": "2026-04-14 01h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1034,
+   "at": "2026-04-14 02h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1035,
+   "at": "2026-04-14 03h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1036,
+   "at": "2026-04-14 04h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1037,
+   "at": "2026-04-14 05h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1038,
+   "at": "2026-04-14 06h",
+   "weekday": 1,
+   "queue_items": 27,
+   "queue_work": 59.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1039,
+   "at": "2026-04-14 07h",
+   "weekday": 1,
+   "queue_items": 19,
+   "queue_work": 32.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1040,
+   "at": "2026-04-14 08h",
+   "weekday": 1,
+   "queue_items": 4,
+   "queue_work": 4.6,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1041,
+   "at": "2026-04-14 09h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1042,
+   "at": "2026-04-14 10h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1043,
+   "at": "2026-04-14 11h",
+   "weekday": 1,
+   "queue_items": 17,
+   "queue_work": 91.6,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 270,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1044,
+   "at": "2026-04-14 12h",
+   "weekday": 1,
+   "queue_items": 16,
+   "queue_work": 66.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1045,
+   "at": "2026-04-14 13h",
+   "weekday": 1,
+   "queue_items": 10,
+   "queue_work": 39.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 150
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1046,
+   "at": "2026-04-14 14h",
+   "weekday": 1,
+   "queue_items": 22,
+   "queue_work": 75.6,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 510
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1047,
+   "at": "2026-04-14 15h",
+   "weekday": 1,
+   "queue_items": 17,
+   "queue_work": 50.9,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 510
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1048,
+   "at": "2026-04-14 16h",
+   "weekday": 1,
+   "queue_items": 10,
+   "queue_work": 24.8,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 510
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1049,
+   "at": "2026-04-14 17h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 570,
+    "PLA-017": 510
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1050,
+   "at": "2026-04-14 18h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1051,
+   "at": "2026-04-14 19h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1052,
+   "at": "2026-04-14 20h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1053,
+   "at": "2026-04-14 21h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1054,
+   "at": "2026-04-14 22h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1055,
+   "at": "2026-04-14 23h",
+   "weekday": 1,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1056,
+   "at": "2026-04-15 00h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1057,
+   "at": "2026-04-15 01h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1058,
+   "at": "2026-04-15 02h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1059,
+   "at": "2026-04-15 03h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1060,
+   "at": "2026-04-15 04h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1061,
+   "at": "2026-04-15 05h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1062,
+   "at": "2026-04-15 06h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1063,
+   "at": "2026-04-15 07h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1064,
+   "at": "2026-04-15 08h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1065,
+   "at": "2026-04-15 09h",
+   "weekday": 2,
+   "queue_items": 15,
+   "queue_work": 31.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1066,
+   "at": "2026-04-15 10h",
+   "weekday": 2,
+   "queue_items": 4,
+   "queue_work": 7.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1067,
+   "at": "2026-04-15 11h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1068,
+   "at": "2026-04-15 12h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1069,
+   "at": "2026-04-15 13h",
+   "weekday": 2,
+   "queue_items": 15,
+   "queue_work": 34.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1070,
+   "at": "2026-04-15 14h",
+   "weekday": 2,
+   "queue_items": 5,
+   "queue_work": 7.3,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1071,
+   "at": "2026-04-15 15h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1072,
+   "at": "2026-04-15 16h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1073,
+   "at": "2026-04-15 17h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 516,
+    "PLA-017": 488
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1074,
+   "at": "2026-04-15 18h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1075,
+   "at": "2026-04-15 19h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1076,
+   "at": "2026-04-15 20h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1077,
+   "at": "2026-04-15 21h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1078,
+   "at": "2026-04-15 22h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  },
+  {
+   "h": 1079,
+   "at": "2026-04-15 23h",
+   "weekday": 2,
+   "queue_items": 0,
+   "queue_work": 0,
+   "queue_po_items": 0,
+   "queue_before_po": null,
+   "on_hand": {
+    "PLA-005": 465,
+    "PLA-017": 463
+   },
+   "backorder_qty": {
+    "PLA-005": 0,
+    "PLA-017": 0
+   }
+  }
+ ]
+}
