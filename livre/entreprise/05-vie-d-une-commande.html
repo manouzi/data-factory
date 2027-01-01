@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La vie d’une commande : CMD-0012867 — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .schema .jour { fill: var(--papier-fonce, #E7E1D4); }
+  .schema .dim { fill: var(--terre-relief, #D9D1BE); }
+  .schema .axe { stroke: var(--encre, #1A2130); stroke-width: 1; }
+  .schema .tj { font-size: 10.5px; fill: var(--encre-2, #454D5C); }
+  .schema .tjb { font-size: 11px; font-weight: 600; fill: var(--encre, #1A2130); }
+  .schema .seg-att { fill: var(--etat-attention-trait, #D49A2A); }
+  .schema .seg-met { fill: var(--flux-metier, #1F4F82); }
+  .schema .seg-phy { fill: var(--flux-physique, #9A4A1F); }
+  .schema .seg-sav { fill: var(--flux-donnees, #1B6B60); }
+  .schema .promise { stroke: var(--etat-critique, #A8261B); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .schema .tp { font-size: 10.5px; fill: var(--etat-critique, #A8261B); font-weight: 600; }
+  .schema .pt { fill: var(--encre, #1A2130); }
+  ol.vie { list-style: none; padding: 0; margin: 0; counter-reset: etape; }
+  ol.vie > li { counter-increment: etape; margin: 0 0 var(--e-6, 32px); }
+  ol.vie > li > h3::before { content: counter(etape) ". "; color: var(--encre-3, #596070); font-family: var(--f-mono, monospace); font-weight: 500; }
+  .horodatage { font: 500 var(--t-s, .85rem)/1.4 var(--f-mono, monospace); color: var(--encre-2, #454D5C); margin: 0 0 var(--e-2, 8px); }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 05 — La vie d'une commande</p>
+  <h1>CMD-0012867 : cinq tuyaux d'arrosage, un camion en retard et deux dédommagements</h1>
+  <p class="doc-chapo">Une vraie commande du run de référence, suivie étape par étape : ce que voit le métier, ce qu'écrit le système d'information, et ce que ni l'un ni l'autre ne voit.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Source : run ref-30j, truth/events.parquet</li><li>Moteur 1.3.0, graine 42, commande CMD-0012867</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'histoire en trente secondes</h2>
+  <p>Mercredi 11 mars 2026 à 13 h 19, un client professionnel de l'hébergement, installé à Calmeterre, commande au comptoir professionnel quatre articles pour 788,25 ƒ, dont cinq tuyaux d'arrosage. On lui promet une livraison pour le lundi 16 mars. Il n'y a plus de tuyaux disponibles : le camion de Verdane Jardin qui devait en apporter à Brévine le mardi 10 n'arrivera que le samedi 14. La commande attend 71 heures, part le samedi soir et arrive le mardi 17, avec un jour de retard.</p>
+  <p>Le retard déclenche automatiquement une pénalité contractuelle de 23,65 ƒ. Le lendemain, le client réclame et obtient en plus un geste commercial de 78,83 ƒ. Ostral rend ainsi 13 % de la commande, soit près d'un tiers de sa marge brute. Le client reste, mais sa satisfaction tombe à 0,55 à la fin du mois, contre 0,80 en moyenne, et sa commande suivante, le 22 mars, sera elle aussi en retard.</p>
+  <p>Personne chez Ostral n'a commis de faute visible. Le retard vient de la rencontre d'un fournisseur qui livre en retard sans prévenir, d'une affectation tout-ou-rien et d'une heure de coupure du transporteur. Puis deux règles de dédommagement raisonnables s'additionnent.</p>
+  <p>Toutes les dates, heures et montants de cette page sont extraits du journal d'événements du run <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42, moteur 1.3.0). La commande a été choisie parce qu'elle traverse l'approvisionnement, la logistique, le service client et la finance. Elle n'est pas représentative : dans ce run, 99,1 % des commandes ont été servies sans attente de stock et 92,3 % livrées à l'heure. Mais elle appartient au seul vrai épisode de rupture du mois : 362 des 375 mises en attente ont eu lieu du 10 au 14 mars.</p>
+
+  <figure class="schema">
+    <svg viewBox="0 0 800 210" role="img" aria-labelledby="ft fd">
+      <title id="ft">Chronologie de CMD-0012867 du 11 au 18 mars 2026</title>
+      <desc id="fd">Attente de stock de 71 heures, préparation et enlèvement le samedi 14, transit jusqu'au mardi 17 alors que la promesse était le lundi 16, pénalité le 17, réclamation et geste commercial le 18.</desc>
+      <!-- 8 jours du 11 au 18 mars : 91 px par jour, origine x=40 -->
+      <rect class="jour" x="40" y="40" width="728" height="70"/>
+      <rect class="dim" x="404" y="40" width="91" height="70"/>
+      <text class="tj" x="449.5" y="126" text-anchor="middle">dim.</text>
+      <g class="tj" text-anchor="middle">
+        <text x="85.5" y="32">mer. 11</text><text x="176.5" y="32">jeu. 12</text><text x="267.5" y="32">ven. 13</text><text x="358.5" y="32">sam. 14</text><text x="540.5" y="32">lun. 16</text><text x="631.5" y="32">mar. 17</text><text x="722.5" y="32">mer. 18</text>
+      </g>
+      <!-- segments : x = 40 + 91 × (jour − 11 + heure/24) -->
+      <rect class="seg-att" x="90.7" y="54" width="270.1" height="16"><title>Attente de stock : 11 mars 13 h 22 → 14 mars 12 h 36 (71 h 14)</title></rect>
+      <rect class="seg-met" x="360.8" y="54" width="8.4" height="16"><title>File et préparation : 12 h 36 → 14 h 49</title></rect>
+      <rect class="seg-att" x="369.2" y="54" width="9" height="16"><title>Colis prêt, en attente d'enlèvement : 14 h 49 → 17 h 12</title></rect>
+      <rect class="seg-phy" x="378.2" y="54" width="242.4" height="16"><title>Transit : 14 mars 17 h 12 → 17 mars 09 h 07 (63 h 55)</title></rect>
+      <rect class="seg-sav" x="620.6" y="82" width="93.3" height="12"><title>Avant la réclamation : 17 mars 09 h 07 → 18 mars 09 h 44 (pénalité automatique à 10 h 07 le 17)</title></rect>
+      <rect class="seg-sav" x="713.9" y="82" width="3" height="12" opacity=".6"><title>Ticket ouvert : 18 mars 09 h 44 → 10 h 24</title></rect>
+      <line class="promise" x1="586" y1="36" x2="586" y2="118"/><text class="tp" x="500" y="140">fin du jour promis</text>
+      <circle class="pt" cx="90.7" cy="62" r="3.5"/><circle class="pt" cx="620.6" cy="62" r="3.5"/><circle class="pt" cx="624.4" cy="88" r="3.5"/><circle class="pt" cx="716.4" cy="88" r="3.5"/>
+      <g class="tj"><rect class="seg-att" x="40" y="160" width="14" height="10"/><text x="60" y="169">attente (stock, enlèvement)</text>
+        <rect class="seg-met" x="220" y="160" width="14" height="10"/><text x="240" y="169">préparation</text>
+        <rect class="seg-phy" x="330" y="160" width="14" height="10"/><text x="350" y="169">transport</text>
+        <rect class="seg-sav" x="440" y="160" width="14" height="10"/><text x="460" y="169">service client, dédommagements</text>
+        <text x="40" y="195">Sur 5 j 19 h 48 entre la commande et la livraison, la commande a attendu le stock 71 h 14 et voyagé 63 h 55 ; la préparation a pris moins de 5 heures.</text></g>
+    </svg>
+    <figcaption>Chronologie réelle de CMD-0012867 (run ref-30j, moteur 1.3.0). La bande foncée est le dimanche ; survolez un segment pour ses horodatages.</figcaption>
+  </figure>
+</section>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Étape par étape</h2>
+  <ol class="vie">
+    <li>
+      <h3>Une décision d'achat, une semaine plus tôt</h3>
+      <p class="horodatage">mer. 4 mars 2026 · 07:22 replenishment.decided (événement 14910) · 07:24 po.sent BC-000149 (événement 14911) · APR · ERP</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>C'est un jour de revue pour Verdane Jardin (tous les trois jours). Pour le tuyau <em>Tuyau Flanelle</em> (JAR-001, jardin, classe A) à Brévine, la position de stock est de 1 068 unités pour une cible de 1 974 : l'approvisionnement en commande 920. Le bon BC-000149 regroupe 19 articles, 3 580 unités, et le fournisseur confirme une livraison pour le mardi 10 mars, six jours plus tard.</p></div>
+        <div><h4>Vue SI</h4><p>INSERT dans <code>erp.replenishment_proposals</code> puis <code>erp.purchase_orders</code> et <code>erp.po_lines</code>. La date confirmée (<code>expected_at = 10 mars 12:00</code>) est figée à l'émission. L'événement porte la règle appliquée, la position et la cible de chaque article : une décision entièrement rejouable.</p></div>
+      </div>
+    </li>
+    <li>
+      <h3>Prise de commande</h3>
+      <p class="horodatage">mer. 11 mars · 13:19 · événement 76502 · order.created · COM · OMS</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Client CLI-0021736, segment professionnels de l'hébergement, zone Calmeterre, canal comptoir professionnel. Quatre lignes : 5 <em>Tuyau Flanelle</em> (JAR-001, Verdane) à 123,71 ƒ, 2 <em>Théière Cèdre</em> (CUI-016, classe C, Atelier Ferrand) à 57,53 ƒ, 2 <em>Housse Flanelle</em> (MAI-017, classe C, Nordhalle) à 10,75 ƒ, 2 <em>Crayons Ardoise</em> (PAP-009, Papeterie Brune) à 16,57 ƒ. Total 788,25 ƒ. Promesse du comptoir professionnel : quatre jours ouvrés, soit le lundi 16 mars.</p></div>
+        <div><h4>Vue SI</h4><p>INSERT dans <code>oms.orders</code> et <code>oms.order_lines</code> ; prix figés sur la ligne ; date promise calculée une fois pour toutes. Aucune cause : la commande n'est liée ni à une campagne ni à un incident.</p></div>
+      </div>
+    </li>
+    <li>
+      <h3>Contrôle, puis attente de stock</h3>
+      <p class="horodatage">mer. 11 mars · 13:21 order.validated (76503) · 13:22 order.backordered (76504) · LOG · WMS · manquant : JAR-001</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Le dépôt de Calmeterre, premier choix pour cette zone, ne détient que les articles de classes A et B : la théière et la housse, classe C, n'y sont pas. Aucun entrepôt ne peut servir les quatre lignes ce jour-là ; la commande est mise en attente à Brévine, le premier entrepôt de la liste qui référence tout. À Brévine, le tuyau est épuisé depuis la veille à 13 h 44, moins de deux heures après l'heure où le camion de Verdane était attendu. Le client n'en sait rien.</p></div>
+        <div><h4>Vue SI</h4><p>INSERT dans <code>wms.backorders</code> avec <code>missing = ["JAR-001"]</code>. Dans <code>oms.orders</code>, le statut devient <em>backordered</em>, et sera écrasé à l'étape suivante. Dans l'ERP, le bon BC-000149 affiche toujours sa date confirmée du 10 : le fournisseur n'a annoncé aucun retard (aucun événement <code>po.delayed</code>).</p></div>
+      </div>
+      <p>Trois articles disponibles attendent un article manquant : c'est la règle d'affectation tout-ou-rien. Une entreprise qui fractionne ses expéditions aurait envoyé la théière, la housse et les crayons tout de suite, et les tuyaux plus tard, au prix d'un second envoi.</p>
+    </li>
+    <li>
+      <h3>Le camion arrive, la commande se débloque</h3>
+      <p class="horodatage">sam. 14 mars · 10:22 po.arrived BC-000149 (101831, retard : 4 jours) · 12:10 stock.received W-BRV/JAR-001 (920 unités, 102888) · 12:36 order.allocated (102893)</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Le camion de Verdane arrive à Brévine le samedi à 10 h 22, avec quatre jours de retard sur la date confirmée : dix jours de délai au lieu de six. L'équipe de réception range les 920 tuyaux à 12 h 10. Cette seule réception débloque 85 commandes en attente ; à Brévine, 135 commandes ont attendu ce tuyau entre le 10 et le 14 mars. CMD-0012867 est réservée à 12 h 36, après 71 heures d'attente.</p></div>
+        <div><h4>Vue SI</h4><p><code>wms.receipts</code> et <code>wms.stock_movements</code> (+920) ; le WMS repasse sur les commandes en attente et crée les tâches de préparation (<code>after_backorder = true</code>). Dans l'ERP, le bon passe de « attendu le 10 » à « reçu le 14 » : si la plateforme data ne conserve que la dernière image, le retard du fournisseur n'est plus mesurable.</p></div>
+      </div>
+      <p>Depuis le moteur 1.2.0, le journal attribue correctement ce déblocage à la réception de l'article manquant (événement 102888). Dans le moteur 1.0.0, il aurait cité la dernière réception de l'heure, quel que soit l'article.</p>
+    </li>
+    <li>
+      <h3>Préparation et enlèvement</h3>
+      <p class="horodatage">sam. 14 mars · 14:49 order.picked (103930) · 17:12 order.shipped (106393) · LOG · WMS puis TMS · expédition EXP-0016027</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Préparée en deux heures, sans erreur, la commande pèse 35,4 kg : elle part en deux colis (tranches de 30 kg). Le camion de Brévine l'enlève à la coupure de 17 h. Le chiffre d'affaires de 788,25 ƒ est reconnu ce jour-là, ainsi que le transport (2 × 6,40 ƒ + 0,35 ƒ/kg, soit 25,19 ƒ).</p></div>
+        <div><h4>Vue SI</h4><p>Clôture de la tâche dans <code>wms.pick_tasks</code> ; INSERT dans <code>tms.shipments</code> et le manifeste <code>tms.pickups</code> ; quatre mouvements de sortie dans <code>wms.stock_movements</code>.</p></div>
+      </div>
+      <p>Le transit de Brévine vers Calmeterre est de deux jours ouvrés, et le dimanche ne compte pas : un colis enlevé le samedi arrive le mardi. Pour tenir la promesse du lundi, il fallait partir le vendredi à 17 h. Le stock est arrivé dix-neuf heures trop tard, et ces dix-neuf heures ont coûté un jour.</p>
+    </li>
+    <li>
+      <h3>Livraison et pénalité</h3>
+      <p class="horodatage">mar. 17 mars · 09:07 order.delivered (125214, retard : 1 jour) · 10:07 refund.issued 23,65 ƒ (125215, pénalité contractuelle) · LOG · TMS puis SAV · ERP</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Livrée du premier coup, sans avarie, un jour après la promesse. Le contrat professionnel prévoit 3 % de pénalité par jour de retard : 23,65 ƒ, versés automatiquement une heure plus tard, sans que personne ne le décide.</p></div>
+        <div><h4>Vue SI</h4><p>Dans la réalité, le statut « livré » n'arrive chez Ostral que le lendemain, par le fichier de nuit du transporteur (<code>tms.tracking_events</code>). La pénalité est un avoir dans <code>erp.credit_notes</code>, avec le drapeau <code>penalty</code>. La finance la voit avant que la donnée de livraison ne soit chargée.</p></div>
+      </div>
+    </li>
+    <li>
+      <h3>Réclamation et geste commercial</h3>
+      <p class="horodatage">mer. 18 mars · 09:44 ticket.opened TKT-000523 (135203) · 10:19 ticket.answered (0,6 h) · 10:21 refund.issued 78,83 ƒ (136012) · 10:24 ticket.resolved (geste commercial)</p>
+      <div class="etape-detail">
+        <div><h4>Vue métier</h4><p>Le lendemain matin, le client écrit pour se plaindre du retard. Un conseiller répond en 35 minutes et accorde le geste commercial habituel pour un retard : 10 % de la commande. Il ne sait pas qu'une pénalité a déjà été versée la veille.</p></div>
+        <div><h4>Vue SI</h4><p><code>hdk.tickets</code> (ouverture, réponse, résolution) et un second avoir dans <code>erp.credit_notes</code>. Pour l'indicateur du service client, c'est un ticket parfait : réponse en moins d'une heure, résolu. Rien ne relie, dans le helpdesk, ce geste à la pénalité de l'ERP.</p></div>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Ce que cette commande enseigne</h2>
+  <h3>Le retard est né chez le fournisseur, une semaine plus tôt, et personne ne l'a vu venir</h3>
+  <p>En remontant la chaîne causale, la première cause n'est ni la préparation ni le transporteur : c'est un bon de commande émis le 4 mars et livré avec quatre jours de retard, sans annonce. Entre le 10 et le 14 mars, l'ERP affichait une date confirmée déjà dépassée ; seul un suivi des bons « attendus et non reçus » aurait signalé le problème. Une relance le 10 à midi aurait au moins permis de prévenir les clients, ou de servir autrement les commandes professionnelles.</p>
+  <h3>Un seuil transforme des heures en jours</h3>
+  <p>Le stock est arrivé le samedi à midi ; il fallait qu'il soit là le vendredi avant 17 h. Dans un système à horaires discrets (coupure du transporteur, dimanche sans transit), les retards ne s'additionnent pas : ils s'arrondissent au créneau suivant.</p>
+  <h3>Deux règles raisonnables, un dédommagement double</h3>
+  <p>Selon la comptabilité du moteur, la commande rapporte 788,25 ƒ de chiffre d'affaires pour 468,07 ƒ d'achats et 25,19 ƒ de transport, soit 295 ƒ de marge après transport. Elle rend 102,48 ƒ au client : la pénalité automatique de l'ERP (3 %) et le geste du service client (10 %). Chacune des deux règles est défendable ; ensemble, elles paient deux fois le même jour de retard, parce qu'aucune ne voit l'autre. Le coût n'apparaît ni dans les indicateurs de l'approvisionnement (le fournisseur n'est pas pénalisé), ni dans ceux de la logistique, qui a préparé et expédié dans les temps, ni dans ceux du service client, qui a répondu en 35 minutes.</p>
+  <aside class="encadre encadre-experience"><h3>Expérience</h3>
+    <p>Rejouez le même mois en ajoutant 50 % de capacité de réception à Brévine (<code>--set 'receive_capacity={"W-BRV":1.5}'</code>, graine 42) et cherchez CMD-0012867. Prédisez d'abord : sera-t-elle à l'heure ? Puis demandez-vous si la capacité de réception était vraiment le problème. Changer une capacité ne change pas la demande tirée (nombres aléatoires communs) : la commande existera avec le même identifiant, mais son destin peut changer. Sur tout le mois, ce scénario fait passer la ponctualité de 92,3 % à 93,0 % (moteur 1.3.0, graine 42).</p>
+  </aside>
+  <aside class="encadre encadre-intuition"><h3>Intuition</h3>
+    <p>Pour comprendre une entreprise, suivre une seule commande en détail apprend plus que regarder mille moyennes : les moyennes disent combien, l'histoire dit comment. Ici, l'histoire dit aussi <em>où regarder</em> : les 135 commandes bloquées sur le même tuyau ont la même cause, un seul camion.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>La chaîne causale telle que le journal la stocke</h2>
+  <p>Chaque événement porte l'identifiant de sa cause. La vie de CMD-0012867 est un chemin dans ce graphe :</p>
+  <pre><code>14910  replenishment.decided BC-000149  (sans cause : décision de revue, JAR-001 position 1068, cible 1974)
+14911  po.sent          BC-000149  SUP-VER  ← 14910
+101831 po.arrived       BC-000149  late_days=4   ← 14911
+102888 stock.received   W-BRV/JAR-001  qty=920   ← 101831
+76502  order.created    CMD-0012867
+76503  order.validated                       ← 76502
+76504  order.backordered  missing=[JAR-001]  ← 76503
+102893 order.allocated  after_backorder      ← 102888
+103930 order.picked     pick_error=false     ← 102893
+106393 order.shipped    EXP-0016027  35,41 kg ← 103930
+125214 order.delivered  late_days=1          ← 106393
+125215 refund.issued    23,65 ƒ  penalty     ← 125214
+135203 ticket.opened    TKT-000523           ← 125214
+136011 ticket.answered  0,6 h                ← 135203
+136012 refund.issued    78,83 ƒ  geste       ← 136011
+136013 ticket.resolved  geste commercial     ← 136011</code></pre>
+  <p>Pour retrouver ce chemin, il suffit de filtrer <code>truth/events.parquet</code> sur <code>entity_id</code> (la commande et son ticket) puis de remonter <code>cause_id</code> jusqu'à un événement sans cause. Remarquez que la chaîne remonte jusqu'à une décision d'achat prise sept jours avant la commande : le graphe relie un client et un fournisseur qui ne se connaissent pas. Le contrat d'API prévoit <code>GET /api/sim/order/CMD-0012867</code>, qui renvoie cette chaîne enrichie des fiches de <code>processes.yaml</code> (étape, processus, vue métier, vue SI, leçon) : c'est la version interactive de cette page. Les parcours « La vie d'un fournisseur » et « La vie d'une rupture » de <code>processes.yaml</code> (section <code>journeys</code>) partent du même bon et de la même rupture.</p>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+    <p>Une seule cause par événement. La livraison en retard a deux causes réelles, l'attente de stock et le dimanche sans transit, mais le journal ne retient que l'expédition comme cause de la livraison. Le calendrier est une contrainte, pas un événement ; il n'apparaît dans aucun <code>cause_id</code>. Expliquer un retard demande donc de combiner le graphe causal et les règles du modèle.</p>
+  </aside>
+  <aside class="encadre encadre-limite"><h3>Limites du modèle</h3>
+    <p>Le retard du bon est tiré indépendamment des autres bons du même fournisseur : le même 4 mars, le bon de Verdane pour Port-Sauge arrive avec un jour de retard, et celui pour Calmeterre avec un jour d'avance. Dans la réalité, les retards d'un fournisseur sont corrélés (même usine, même transporteur). Le retard de ce bon vient de la variabilité ordinaire du délai (tirage log-normal, coefficient de variation 0,2 : dix jours au lieu de six est un tirage rare), que le fournisseur n'annonce jamais ; seuls les aléas de fiabilité, les incidents et la saturation produisent un <code>po.delayed</code>, annoncé cinq minutes après l'envoi du bon, ce qui est trop tôt pour être réaliste. Enfin, le client n'est ni prévenu de l'attente ni livré en partie (demandes D12 et D13 à la simulation), et le cumul de la pénalité et du geste commercial n'est pas arbitré. Ces points figurent dans la revue de réalisme, section « Relecture 1.3.0 ».</p>
+  </aside>
+</section>
+
+<section class="transfert"><h2>Ailleurs</h2>
+  <p>Le même exercice — suivre un cas individuel de bout en bout et noter, à chaque étape, qui agit, quel système écrit et ce que personne ne voit — est la base du « parcours patient » à l'hôpital, du suivi d'un dossier de sinistre chez un assureur ou d'une demande de permis dans une administration. On y découvre presque toujours que le délai total est fait d'attentes entre les étapes plus que de la durée des étapes elles-mêmes, et que deux services peuvent dédommager le même préjudice sans le savoir.</p>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a><a href="04-naissance-des-donnees.html">← La naissance des données</a></footer>
+</body>
+</html>

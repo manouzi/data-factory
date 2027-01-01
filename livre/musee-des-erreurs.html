@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musée des erreurs — Data Factory</title>
+<link rel="stylesheet" href="../assets/df.css">
+<script defer src="../assets/portal.js"></script>
+<style>
+  .fig-musee text { fill: currentColor; font-size: 12px; }
+  .fig-musee .h { font-weight: 700; font-size: 12.5px; }
+  .fig-musee .grid { stroke: currentColor; opacity: .18; }
+  .fig-musee .d-test { fill: #2d6a8a; }
+  .fig-musee .d-obs { fill: #c08a2e; }
+  .fig-musee .d-revue { fill: #b5542c; }
+  .fig-musee .d-hasard { fill: #5b6470; }
+  article.piece { border-top: 1px solid rgba(127,127,127,.4); padding-top: .6rem; margin-top: 1.6rem; }
+  article.piece dl { display: grid; grid-template-columns: 11rem 1fr; gap: .35rem 1rem; }
+  article.piece dt { font-weight: 600; }
+  article.piece dd { margin: 0; }
+  .statut { font-size: .85em; padding: .05rem .45rem; border-radius: .6rem; border: 1px solid currentColor; }
+  @media (max-width: 640px) { article.piece dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 22 — Musée des erreurs</p>
+  <h1>Musée des erreurs</h1>
+  <p class="doc-chapo">Les vraies erreurs commises en construisant Data Factory : ce qu'on a vu, ce qui se passait vraiment, comment on l'a découvert, et ce que cela enseigne au-delà de ce projet.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : moteur, tests, mesures</li><li>Pièces : 17</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Pourquoi un musée</h2>
+  <p>Un système complexe ne se construit pas sans erreurs ; il se construit avec des moyens de les voir. Ce musée conserve chaque erreur significative avec son mécanisme, parce que les erreurs d'un simulateur sont les mêmes que celles d'un système d'information réel : un ordre supposé stable qui ne l'est pas, une horloge qui ment, une correction qui en casse une autre, un paramètre oublié lors d'un changement d'échelle, un indicateur calculé sur un mauvais échantillon.</p>
+  <p>Trois salles. <strong>Salle 1</strong> : les erreurs du premier jet du moteur, révélées par les tests avant la première livraison et corrigées. <strong>Salle 2</strong> : les erreurs trouvées par la revue critique après coup, transmises à l'ingénieur simulation et corrigées depuis (moteur 1.1.0 et 1.2.0). <strong>Salle 3</strong> : les erreurs du deuxième cycle, nées aux frontières entre équipes, versions et définitions. La leçon principale tient dans la figure ci-dessous : les tests d'invariants ont attrapé les erreurs de <em>cohérence</em> ; aucune erreur de <em>calibrage</em> ou de <em>mesure</em> n'a été attrapée par un test.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <figure class="schema">
+    <svg class="fig-musee" viewBox="0 0 900 640" role="img" aria-labelledby="mu-t mu-d">
+      <title id="mu-t">Les dix-sept erreurs classées par nature et par mode de détection</title>
+      <desc id="mu-d">Chaque ligne est une erreur. Les colonnes donnent sa nature : cohérence, échelle, mesure, calibrage, processus. La couleur du point indique comment elle a été détectée : test d'invariant, observation d'une courbe, revue critique, ou par accident.</desc>
+      <text class="h" x="330" y="30" text-anchor="middle">cohérence</text>
+      <text class="h" x="450" y="30" text-anchor="middle">échelle</text>
+      <text class="h" x="570" y="30" text-anchor="middle">mesure / test</text>
+      <text class="h" x="690" y="30" text-anchor="middle">calibrage</text>
+      <text class="h" x="810" y="30" text-anchor="middle">processus</text>
+      <g>
+        <line class="grid" x1="20" y1="45" x2="860" y2="45"/>
+        <text x="20" y="66">1. Ordre d'un ensemble après sérialisation</text><circle class="d-test" cx="330" cy="62" r="8"/>
+        <text x="20" y="96">2. Effet horodaté avant sa cause</text><circle class="d-test" cx="330" cy="92" r="8"/>
+        <text x="20" y="126">3. Préparation pendant une panne du WMS</text><circle class="d-test" cx="330" cy="122" r="8"/>
+        <text x="20" y="156">4. Démarrage à froid</text><circle class="d-obs" cx="330" cy="152" r="8"/>
+        <text x="20" y="186">5. Capacité fournisseur hors échelle</text><circle class="d-obs" cx="450" cy="182" r="8"/>
+        <line class="grid" x1="20" y1="200" x2="860" y2="200"/>
+        <text x="20" y="221">6. Cache de catalogue partagé</text><circle class="d-revue" cx="450" cy="217" r="8"/>
+        <text x="20" y="251">7. Ma mesure contaminée par l'erreur 6</text><circle class="d-hasard" cx="570" cy="247" r="8"/>
+        <text x="20" y="281">8. Test qui compare des compteurs</text><circle class="d-revue" cx="570" cy="277" r="8"/>
+        <text x="20" y="311">9. Capacité gratuite, pression tronquée</text><circle class="d-revue" cx="690" cy="307" r="8"/>
+        <text x="20" y="341">10. Stock à 550 % de l'entrepôt</text><circle class="d-revue" cx="330" cy="337" r="8"/>
+        <text x="20" y="371">11. Satisfaction qui monte quand le service baisse</text><circle class="d-revue" cx="690" cy="367" r="8"/>
+        <text x="890" y="120" text-anchor="end" font-style="italic">salle 1</text>
+        <text x="890" y="290" text-anchor="end" font-style="italic">salle 2</text>
+        <line class="grid" x1="20" y1="385" x2="860" y2="385"/>
+        <text x="20" y="410">12. Référence devenue trop confortable</text><circle class="d-revue" cx="690" cy="406" r="8"/>
+        <text x="20" y="440">13. Sécurité comptée deux fois</text><circle class="d-revue" cx="690" cy="436" r="8"/>
+        <text x="20" y="470">14. Réconciliation cassée par une définition</text><circle class="d-test" cx="330" cy="466" r="8"/>
+        <text x="20" y="500">15. Marqueur de conflit résiduel</text><circle class="d-hasard" cx="810" cy="496" r="8"/>
+        <text x="20" y="530">16. Enquête qui donnait la réponse</text><circle class="d-revue" cx="570" cy="526" r="8"/>
+        <text x="20" y="560">17. Run d'une ancienne version</text><circle class="d-revue" cx="330" cy="556" r="8"/>
+        <text x="890" y="485" text-anchor="end" font-style="italic">salle 3</text>
+      </g>
+      <g transform="translate(20,605)">
+        <circle class="d-test" cx="6" cy="0" r="6"/><text x="18" y="4">test d'invariant</text>
+        <circle class="d-obs" cx="160" cy="0" r="6"/><text x="172" y="4">observation d'une courbe</text>
+        <circle class="d-revue" cx="360" cy="0" r="6"/><text x="372" y="4">revue critique</text>
+        <circle class="d-hasard" cx="520" cy="0" r="6"/><text x="532" y="4">par accident</text>
+      </g>
+    </svg>
+    <figcaption>Classement établi par A5. La nature « mesure / test » désigne une erreur dans l'instrument de vérification lui-même ; « processus » une erreur dans la manière de travailler (ici, la fusion des branches). Pièce 14 : détectée par la réconciliation, un contrôle automatique rangé avec les tests. Pièce 15 : le premier marqueur a été vu à l'œil, par hasard ; les suivants par une recherche systématique.</figcaption>
+  </figure>
+
+  <p>Provenance. L'historique Git ne conserve que la version corrigée du moteur (commit <code>5561fff</code>, premier commit du projet) : les erreurs de la salle 1 sont attestées par le récit du Lead et par les traces qu'elles ont laissées dans le code (commentaires, garde-fous, tests) ; pour les pièces 1 à 3, le mécanisme détaillé est une reconstitution d'A5 à partir de ces traces. Deux d'entre elles ont été <strong>reproduites</strong> en réintroduisant l'erreur par substitution, sans modifier le moteur : <code>uv run python web/portal/fondations/donnees/reproduire_erreurs.py</code> (graine 42 ; résultats dans <code>erreurs-reproduites.json</code>). Les erreurs de la salle 2 sont mesurées par les scripts de <code>web/portal/fondations/donnees/</code> et détaillées dans <code>docs/revues/critique-modele.md</code>.</p>
+
+  <h2>Salle 1 — Le premier jet du moteur</h2>
+
+  <article class="piece" id="e1">
+    <h3>1. L'ensemble dont l'ordre ne survivait pas à la sérialisation <span class="statut">corrigée</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Une simulation interrompue, sauvegardée puis reprise ne produisait pas les mêmes événements qu'une simulation continue de même durée et de même graine.</dd>
+      <dt>Cause</dt><dd>L'assortiment de chaque entrepôt était un <code>set</code> Python. L'ordre d'itération d'un ensemble dépend de l'historique des insertions et de la taille de sa table interne, et, pour des chaînes, du hachage aléatoire propre à chaque processus. Après sérialisation et désérialisation, l'ordre pouvait changer ; or l'approvisionnement parcourt l'assortiment pour tirer des nombres aléatoires : un ordre différent, c'est une suite de tirages attribuée à d'autres produits.</dd>
+      <dt>Détection</dt><dd>Test <code>test_reprise_equivalente_a_execution_continue</code> : l'empreinte des événements (hachage du journal) différait.</dd>
+      <dt>Correction</dt><dd><code>dict.fromkeys(...)</code>, dont l'ordre est garanti (ordre d'insertion). Trace : commentaire de <code>_build_warehouses</code>, ligne 190 de <code>engine.py</code>.</dd>
+      <dt>Leçon transférable</dt><dd>La reproductibilité exige que <em>tout</em> ordre d'itération soit défini. En data : une requête SQL sans <code>ORDER BY</code> n'a pas d'ordre garanti, et un traitement qui numérote des lignes ou déduplique « la première » donne des résultats différents d'une exécution à l'autre. Dans un traitement distribué, l'ordre des partitions varie à chaque exécution.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e2">
+    <h3>2. L'effet horodaté avant sa cause <span class="statut">corrigée</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Des commandes préparées quelques minutes avant d'avoir été affectées à un entrepôt.</dd>
+      <dt>Cause</dt><dd>Le moteur avance par heures ; à l'intérieur d'une heure, la minute de chaque événement est tirée au hasard. Deux événements liés dans la même heure recevaient des minutes indépendantes : l'effet pouvait tomber à 14 h 12 et sa cause à 14 h 47.</dd>
+      <dt>Détection</dt><dd>Test <code>test_causalite</code> : pour tout événement, l'horodatage de sa cause doit être inférieur ou égal au sien.</dd>
+      <dt>Correction</dt><dd>La fonction <code>emit</code> impose désormais <code>ts ≥ ts(cause) + 1</code> minute (lignes 148–152). La garantie est structurelle : elle ne dépend plus de la vigilance de chaque appel.</dd>
+      <dt>Leçon transférable</dt><dd>Dans un système distribué, les horloges de deux machines ne sont jamais parfaitement synchrones : trier des événements par horodatage peut placer un effet avant sa cause. Les journaux sérieux portent un ordre causal explicite (identifiant de cause, numéro de séquence, horloge logique) plutôt que de se fier à l'heure. Pour un analyste : une durée négative entre deux étapes d'un processus est presque toujours un problème d'horodatage, pas un miracle.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e3">
+    <h3>3. Des préparations pendant une panne du WMS <span class="statut">corrigée</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Lors d'une panne simulée du système de gestion d'entrepôt (WMS), de 9 h à 15 h, des commandes apparaissaient « préparées » dans la fenêtre de panne.</dd>
+      <dt>Cause</dt><dd>Un effet secondaire de la correction n° 2. En repoussant un effet à « cause + 1 minute », <code>emit</code> pouvait faire déborder son horodatage dans l'heure suivante — précisément l'heure où le WMS tombait. La préparation avait bien eu lieu avant la panne dans la logique du moteur, mais l'événement publié disait le contraire, et l'horodatage conservé dans la commande n'était pas celui de l'événement.</dd>
+      <dt>Détection</dt><dd>Test <code>test_incident_wms_arrete_la_preparation</code> : aucun <code>order.picked</code> entre le début et la fin de la panne.</dd>
+      <dt>Correction</dt><dd>Une commande affectée pendant l'heure courante n'est préparable qu'à partir de l'heure suivante (ligne 701), ce qui laisse toujours la place à la minute de décalage ; et la commande retient l'horodatage réellement publié (<code>o.t["picked"] = self.last_ts</code>, ligne 721).</dd>
+      <dt>Leçon transférable</dt><dd>Une correction locale est une intervention dans un système : elle a des effets de second ordre. Ici, une garantie de causalité a créé une incohérence avec une autre règle (pas d'activité pendant une panne). C'est pourquoi on garde les tests des erreurs passées : ils protègent contre les corrections futures. Même mécanisme dans un SI : corriger un fuseau horaire dans une source peut faire basculer des transactions d'un jour comptable à l'autre.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e4">
+    <h3>4. Le démarrage à froid qui fabriquait une rupture <span class="statut">corrigée — reproduite</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Chaque simulation commençait par une crise d'approvisionnement : des milliers de commandes en attente de stock la première semaine, puis un retour progressif à la normale.</dd>
+      <dt>Cause</dt><dd>Au jour 0, les entrepôts avaient leur stock cible, mais aucune commande fournisseur n'était en route. Une vraie entreprise a en permanence un flux de marchandises en transit ; sans lui, les 3 à 14 premiers jours (délais des fournisseurs) ne reçoivent rien. La « crise » était un artefact de l'initialisation.</dd>
+      <dt>Détection</dt><dd>Par l'observation des courbes quotidiennes, pas par un test : la forme « creux puis remontée » au début de chaque run, quelle que soit la graine.</dd>
+      <dt>Reproduction</dt><dd>En supprimant les commandes en transit initiales (graine 42, 21 jours) : taux de service par semaine <strong>59,0 % / 50,8 % / 81,2 %</strong> contre <strong>97,1 % / 92,1 % / 94,3 %</strong> avec la correction ; commandes mises en attente la première semaine : <strong>3 807</strong> contre <strong>275</strong>.</dd>
+      <dt>Correction</dt><dd><code>_initial_pipeline</code> (ligne 305) crée au démarrage une commande fournisseur par jour de délai, déjà en route : l'entreprise démarre en régime établi.</dd>
+      <dt>Leçon transférable</dt><dd>Toute simulation a un régime transitoire initial ; tout indicateur calculé dessus ment. Même piège en analyse réelle : les premiers mois d'un nouvel entrepôt, d'un nouveau produit ou d'une nouvelle source de données ne représentent pas le régime normal. La règle : initialiser en régime établi, ou écarter explicitement une période de chauffe.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e5">
+    <h3>5. La capacité fournisseur oubliée lors du changement d'échelle <span class="statut">corrigée — reproduite</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>En profil avancé (4 fois plus de clients), le taux de service s'effondrait au fil des semaines, alors que le profil standard était sain.</dd>
+      <dt>Cause</dt><dd>Les profils multiplient clients et capacités par un même facteur d'échelle. La capacité hebdomadaire des fournisseurs n'était pas multipliée : à l'échelle 4, la demande dépassait ce que les fournisseurs pouvaient livrer, et chaque commande était repoussée d'une semaine, puis d'une autre.</dd>
+      <dt>Détection</dt><dd>Observation : effondrement propre au profil avancé, puis comptage des événements <code>po.delayed</code> de motif « capacité fournisseur saturée ».</dd>
+      <dt>Reproduction</dt><dd>Avancé, graine 42, 30 jours : ponctualité <strong>77,1 %</strong> contre <strong>91,3 %</strong> ; taux de service de la 4<sup>e</sup> semaine <strong>41,9 %</strong> contre <strong>87,2 %</strong> ; <strong>306</strong> bons de commande repoussés pour saturation contre 0.</dd>
+      <dt>Correction</dt><dd><code>cap = sup["weekly_capacity"] * self.scale</code> (ligne 1008).</dd>
+      <dt>Leçon transférable</dt><dd>Changer d'échelle, c'est vérifier chaque grandeur absolue. La même classe d'erreur subsiste d'ailleurs dans le moteur : les quantités minimales de commande ne sont pas mises à l'échelle, et le profil découverte a une dynamique différente (ponctualité 78,1 % contre 92,0 % en standard à 30 jours). En entreprise : un processus qui marche pour 100 commandes par jour casse à 1 000 non pas partout, mais au seul endroit où quelqu'un avait écrit un nombre en dur.</dd>
+    </dl>
+  </article>
+
+  <h2>Salle 2 — Trouvées par la revue critique</h2>
+  <p>Ces erreurs étaient ouvertes lors de la rédaction (moteur 1.0.0) ; l'ingénieur simulation les a corrigées dans les versions 1.1.0 et 1.2.0, chacune avec un test (<code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>). Les chiffres ci-dessous décrivent le comportement de la version 1.0.0.</p>
+
+  <article class="piece" id="e6">
+    <h3>6. Le cache partagé entre simulations <span class="statut">corrigée en 1.1.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Une simulation standard lancée après une simulation découverte dans le même processus ne vend que 72 références au lieu de 120. Dans l'autre sens (avancé puis standard), le moteur plante : <code>KeyError: 'CUI-032'</code>.</dd>
+      <dt>Cause</dt><dd><code>_cat_cache</code> est déclaré au niveau de la classe <code>Simulation</code>, donc partagé par toutes ses instances. Le catalogue mis en cache par la première simulation sert aux suivantes, même si leur profil a un autre nombre de produits.</dd>
+      <dt>Détection</dt><dd>Lecture critique du code (un dictionnaire mutable déclaré en attribut de classe est un signal classique), puis mesure.</dd>
+      <dt>Pourquoi les tests ne l'ont pas vue</dt><dd>Chaque test utilise un seul profil. Le serveur, lui, garde un processus vivant et enchaîne les simulations : c'est l'usage réel qui déclenche l'erreur.</dd>
+      <dt>Leçon transférable</dt><dd>Un état partagé caché transforme des exécutions indépendantes en exécutions couplées ; le résultat dépend de ce qui s'est passé avant. Même famille : les caches de connexion, les variables globales d'un serveur web, les tables temporaires qui survivent d'un traitement à l'autre.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e7">
+    <h3>7. Ma propre mesure contaminée par l'erreur 6 <span class="statut">corrigée dans le script</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>En reproduisant l'erreur 5, la version « corrigée » du profil avancé donnait une ponctualité de 83,7 %, alors qu'une mesure isolée, un peu plus tôt, avait donné 91,3 %.</dd>
+      <dt>Cause</dt><dd>Le script lançait d'abord deux simulations standard, puis les simulations avancées : celles-ci héritaient du catalogue standard mis en cache (erreur 6). L'écart de 7,6 points n'avait rien à voir avec l'expérience.</dd>
+      <dt>Détection</dt><dd>Par hasard : le désaccord avec un chiffre mesuré auparavant. Sans cette mesure antérieure, le chiffre faux aurait été publié.</dd>
+      <dt>Correction</dt><dd>Le script vide le cache avant chaque groupe de simulations (<code>reproduire_erreurs.py</code>) ; la correction de fond appartient au moteur.</dd>
+      <dt>Leçon transférable</dt><dd>Un instrument de mesure peut être contaminé par le défaut même qu'il étudie. Recouper un chiffre avec une mesure indépendante n'est pas du zèle : c'est le seul moyen de voir qu'un résultat plausible est faux.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e8">
+    <h3>8. Le test qui compare des compteurs <span class="statut">corrigée en 1.2.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Aucun. C'est le problème : le test <code>test_nombres_aleatoires_communs</code> passe, mais protège très peu.</dd>
+      <dt>Cause</dt><dd>Il vérifie que deux scénarios (capacité de préparation normale ou augmentée) produisent les mêmes commandes, en comparant leurs identifiants. Or ces identifiants sont des compteurs séquentiels (<code>CMD-0000001</code>, <code>CMD-0000002</code>…) : deux listes de même longueur sont toujours identiques, quelles que soient les commandes.</dd>
+      <dt>Détection</dt><dd>Revue critique des tests ; puis mesure : avec une capacité de préparation réduite de 20 % à Brévine, les commandes quotidiennes divergent dès le jour 3 (1 368 contre 1 372).</dd>
+      <dt>Leçon transférable</dt><dd>Un test qui ne peut pas échouer ne teste rien. Bonne pratique : vérifier qu'un test échoue quand on introduit volontairement l'erreur qu'il prétend détecter (« test de mutation »). En qualité de données : un contrôle d'unicité sur une clé technique auto-incrémentée ne dit rien des doublons métier.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e9">
+    <h3>9. La capacité gratuite et la pression tronquée <span class="statut">corrigée en 1.1.0 et 1.2.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Tripler la capacité de réception des trois entrepôts laisse le coût de personnel inchangé (216 653 ƒ sur 30 jours dans les deux cas). Et sous forte surcharge, le taux d'erreur de préparation n'augmente presque pas (6,08 → 7,85 pour 1 000 lignes avec 30 % de demande en plus).</dd>
+      <dt>Cause</dt><dd>Le coût de réception ignore le multiplicateur de capacité ; la capacité de transport supplémentaire est gratuite aussi. La pression qui fait croître les erreurs est calculée sur les 400 premières commandes de la file seulement : au-delà, elle plafonne (0,97 vue par le moteur contre 6,28 réelle à Brévine), sous le seuil qui déclenche les erreurs.</dd>
+      <dt>Détection</dt><dd>Revue critique, puis mesure (scripts <code>mesures_a5_lot1.py recv</code> et <code>lecons/pression.py</code>).</dd>
+      <dt>Leçon transférable</dt><dd>Deux erreurs de « bonne foi » : une optimisation de performance (tronquer à 400) et un oubli de coût. Toutes deux biaisent les décisions dans le même sens : elles rendent la capacité supplémentaire plus attrayante et la surcharge moins coûteuse qu'elles ne le sont. Dans un modèle d'aide à la décision, l'oubli d'un coût n'est jamais neutre : il désigne un gagnant.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e10">
+    <h3>10. Un entrepôt rempli à 550 % <span class="statut">corrigée en 1.2.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Avec un stock initial de 30 jours, l'entrepôt de Brévine contient 5,5 fois sa capacité ; dans le scénario de référence, la plateforme de Port-Sauge atteint 121 % au deuxième mois.</dd>
+      <dt>Cause</dt><dd>La capacité de stockage ne sert qu'à déclencher une congestion (−15 % de productivité au-delà de 92 %) ; aucune règle n'empêche de recevoir au-delà de 100 %.</dd>
+      <dt>Détection</dt><dd>Revue critique des indicateurs <code>storage_util_*</code> lors d'un balayage de paramètres.</dd>
+      <dt>Leçon transférable</dt><dd>Un invariant physique non codé finit toujours par être violé, et rien ne le signale. Les tests du moteur vérifient la conservation du stock (rien ne se crée ni ne se perd) mais pas sa borne. C'est la différence entre cohérence comptable et réalisme physique. Même situation dans un SI : une base qui accepte une quantité négative, ou une date de livraison antérieure à la commande, parce qu'aucune contrainte ne l'interdit.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e11">
+    <h3>11. La satisfaction qui monte quand le service baisse <span class="statut">corrigée en 1.2.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Sur 12 semaines du scénario de référence, la ponctualité hebdomadaire passe de 98,1 % à 85,0 % ; la satisfaction moyenne des clients passe de 0,755 à 0,812.</dd>
+      <dt>Cause</dt><dd>Trois choix se combinent : une livraison à l'heure tire la satisfaction vers 1 ; un retard d'un jour donne encore une note de 0,82 à 0,87, supérieure à la satisfaction initiale ; et la probabilité d'acheter vaut 1 dès que la satisfaction dépasse 0,75. De plus, l'indicateur est calculé sur un échantillon biaisé vers les clients anciens (0,8148 contre 0,8063 pour la population entière à 90 jours).</dd>
+      <dt>Détection</dt><dd>Revue critique : juxtaposer deux courbes qui devraient bouger ensemble.</dd>
+      <dt>Leçon transférable</dt><dd>C'est une erreur de modèle, pas de code : chaque règle est raisonnable isolément, c'est leur combinaison qui produit un comportement faux. Le test le plus puissant contre ce type d'erreur n'est pas unitaire, c'est la question « ce comportement d'ensemble est-il plausible ? » posée à quelqu'un qui connaît le métier. Dans une entreprise, l'équivalent est un indicateur de satisfaction qui reste vert pendant que les réclamations augmentent : il faut alors douter de l'indicateur avant de se réjouir.</dd>
+    </dl>
+  </article>
+
+  <h2>Salle 3 — Le travail à plusieurs (cycle 2)</h2>
+  <p>Ces erreurs datent du deuxième cycle, quand cinq équipes ont travaillé en parallèle sur le moteur, la plateforme, l'interface et les pages. Aucune n'est une erreur de code au sens strict : ce sont des erreurs aux <strong>frontières</strong>, entre deux versions, deux définitions, deux branches, ou entre un exercice et sa réponse. Les chiffres viennent du journal du moteur (<code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>), de l'historique Git et de la revue <code>docs/revues/critique-produit-cycle2.md</code>.</p>
+
+  <article class="piece" id="e12">
+    <h3>12. Une référence devenue trop confortable <span class="statut">corrigée en 1.3.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Après le recalibrage 1.2.0, le scénario de référence (standard, graine 42, 90 jours) ne connaît plus aucune rupture : taux de service 100,0 % (jusqu'à 100,3 % un jour donné), commandes en attente et lignes perdues ≈ 0, 15 à 24 jours de stock. Les leçons sur les ruptures et le coup de fouet n'ont plus rien à montrer.</dd>
+      <dt>Cause</dt><dd>Chaque correction de la salle 2 était juste prise isolément. Plusieurs allaient dans le même sens : capacités désormais payées, stock de sécurité généreux (pièce 13), entrepôts agrandis. Personne n'avait fixé de <em>bande de réalisme</em> que la référence devait respecter.</dd>
+      <dt>Détection</dt><dd>Le Lead, en lisant les indicateurs de la référence. En 1.3.0 : ponctualité 91,5 %, service 99,1 %, 12,3 commandes en attente et 5,5 lignes perdues par jour, 9,8 jours de stock. Le journal du moteur note aussi que la fourchette demandée (95-98 % de service et 90-94 % de ponctualité) n'est pas atteignable simultanément dans ce modèle.</dd>
+      <dt>Leçon transférable</dt><dd>Corriger les biais un par un peut faire dépasser la cible dans l'autre sens. Un modèle sans défaillance n'enseigne rien : un laboratoire de pensée systémique a besoin de tensions. Une bande de plausibilité (« entre 95 et 98 % de service ») est un test de comportement, au même titre qu'un invariant. Même piège pour un plan de continuité testé seulement par beau temps.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e13">
+    <h3>13. La sécurité comptée deux fois <span class="statut">corrigée en 1.3.0</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Un stock de sécurité qui ne se vide jamais : ruptures quasi absentes et stock élevé, même chez les fournisseurs fiables.</dd>
+      <dt>Cause</dt><dd>En 1.2.0, la formule statistique z·√((L+R)σ² + (f·cv·L)²), avec z = 1,65, couvrait déjà le risque de délai fournisseur (second terme). S'y ajoutait une couverture forfaitaire <code>safety_days</code> de 9 à 14 jours, qui couvrait le même risque. Deux mécanismes conçus séparément protégeaient deux fois contre la même incertitude.</dd>
+      <dt>Détection</dt><dd>Relecture métier de A1 (point R1). Correction en 1.3.0 : z·σ·√(L+R) avec z = 1,0 pour la seule variabilité de la demande, et couvertures graduées selon le risque fournisseur (2 jours pour les locaux, 5 pour Verdane et Lumio, 10 pour Nordhalle, 12 pour Kestrel).</dd>
+      <dt>Leçon transférable</dt><dd>C'est la « marge sur la marge » des organisations : l'acheteur ajoute une sécurité, le planificateur une autre, l'entrepôt une troisième. Chacune est raisonnable, et leur somme immobilise du capital sans que personne ne le voie. Pour chaque tampon, demander : contre quel risque précis, et ce risque est-il déjà couvert ailleurs ?</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e14">
+    <h3>14. La réconciliation cassée par un changement de définition <span class="statut">corrigée en 1.2.0, à surveiller</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>La réconciliation entre la plateforme data et la vérité du moteur signale des jours divergents : 20 jours sur 30 pour le taux de réclamation au moteur 1.1.0. Au passage en 1.2.0, d'autres indicateurs divergent à leur tour.</dd>
+      <dt>Cause</dt><dd>Deux calculs justes de deux définitions différentes. Pour le taux de réclamation, la plateforme mesurait une cohorte de livraison, alors que le moteur rapportait les tickets du jour aux livraisons du jour. En 1.2.0, le moteur change plusieurs définitions : coût par colis au dénominateur du nombre de colis, chaque flux daté par son propre événement, ponctualité fournisseur relative à la date confirmée. La plateforme est réalignée au commit <code>c6168c6</code> (« aucun écart masqué, 0 KPI divergent à 30 et 90 jours »).</dd>
+      <dt>Détection</dt><dd>La réconciliation elle-même : le contrôle a fait son travail. Au moteur 1.3.0, la définition du taux de service change encore (toujours ≤ 1). La note de réconciliation de ce KPI dans <code>kpis.yaml</code> décrivait encore le comportement 1.2.0 lors de la rédaction de cette pièce.</dd>
+      <dt>Leçon transférable</dt><dd>Un écart de réconciliation n'est pas toujours une erreur de données. C'est souvent le signe que deux équipes utilisent le même nom pour deux choses différentes. La définition fait partie du contrat : elle a un propriétaire, une version et une date d'effet. L'étude de cas 3 montre ce qui arrive quand une définition change sans que personne ne le voie (<a href="cas/cas-3-donnee-fausse.html">le chiffre flatteur</a>).</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e15">
+    <h3>15. Le marqueur de conflit qui survit à la fusion <span class="statut">en partie corrigée</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Une ligne <code>||||||| ad59806</code> au milieu de <code>docs/demandes/A4.md</code>, après une fusion de branches. Elle est retirée par le commit <code>3dbbc6e</code> (« Retire un marqueur de conflit résiduel »). Au cycle 3, une recherche systématique en trouve encore deux autres sur <code>main</code> : <code>||||||| 3cef1fd</code> dans <code>docs/demandes/A4.md</code> (retirée par A5) et dans <code>docs/demandes/a2-simulation.md</code> (signalée à son propriétaire).</dd>
+      <dt>Cause</dt><dd>En style <em>diff3</em>, un conflit a trois marqueurs : <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>|||||||</code> (la version commune) et <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. La résolution a supprimé le premier et le dernier, mais oublié celui du milieu. Une recherche de <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> ne le trouve pas. Le Markdown l'affiche comme du texte, et aucun test ne lit la documentation.</dd>
+      <dt>Détection</dt><dd>À l'œil pour le premier. Pour les suivants, par la commande <code>git grep -nE '^(&lt;{7}|\|{7}|&gt;{7})'</code>, qui cherche les trois formes.</dd>
+      <dt>Leçon transférable</dt><dd>Un contrôle qui ne cherche que la forme la plus fréquente d'un défaut laisse passer ses variantes. Le bon contrôle est automatique et exhaustif : une ligne dans <code>check.sh</code> coûte moins qu'une seule relecture. La même erreur, dans un fichier de configuration plutôt que dans un document, peut empêcher un service de démarrer.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e16">
+    <h3>16. L'enquête qui donnait la réponse <span class="statut">corrigée au cycle 2</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>En mode « enquête à cause cachée », l'exercice se résolvait sans enquêter. La liste des 9 incidents possibles restait affichée. Le contrôle en échec s'appelait « erreur d'unité ou de saisie », ce qui écrivait la cause. Le tableau des incidents joués révélait la source d'une enquête encore ouverte (<code>detected_by = ingestion.crm, freshness.crm.customers</code>). Et une variation de marge s'affichait « 128 095,5 % ».</dd>
+      <dt>Cause</dt><dd>L'interface réutilisait les vues du mode normal, conçues pour expliquer. Chaque élément était utile seul ; ensemble, ils donnaient le corrigé.</dd>
+      <dt>Détection</dt><dd>Revue critique du produit au cycle 2, en jouant l'enquête comme un apprenant (critique A5, point 5). Corrigée par A3 et A4 (commit <code>3cb5ba6</code>) : symptômes neutres, diagnostic noté, corrigé graduel. Le contrat exige désormais « aucun texte qui nomme la cause ».</dd>
+      <dt>Leçon transférable</dt><dd>Un exercice, un audit ou un examen dont l'interface laisse fuir la réponse mesure la lecture, pas le raisonnement. C'est la loi de Goodhart appliquée à la pédagogie. En sécurité, on appelle cela un canal auxiliaire : l'information sort par un chemin que personne n'a conçu pour elle.</dd>
+    </dl>
+  </article>
+
+  <article class="piece" id="e17">
+    <h3>17. Le run d'une ancienne version qui casse la session <span class="statut">corrigée au cycle 2</span></h3>
+    <dl>
+      <dt>Symptôme</dt><dd>Charger le run sauvegardé <code>ref-30j</code>, produit par le moteur 1.0.0, est accepté. L'état annonce alors <code>engine_version: "1.2.0"</code> avec l'empreinte du run 1.0.0 (<code>33fb2805923e</code>). Avancer de 24 heures provoque une erreur 500 : <code>AttributeError: 'Simulation' object has no attribute 'lines_demand'</code>.</dd>
+      <dt>Cause</dt><dd>Un instantané (<code>snapshot.pkl</code>) est l'état interne d'une version précise du moteur. Le recharger dans une autre version mélange un état ancien et un code nouveau. La session ment d'abord en silence (elle affiche la mauvaise version), puis plante au premier attribut manquant.</dd>
+      <dt>Détection</dt><dd>Revue critique du produit au cycle 2 (critique A5, point 3). Depuis, l'API refuse l'instantané d'une autre version (409, avec le motif) et propose de <em>relancer</em> le run : mêmes paramètres, même graine, moteur actuel.</dd>
+      <dt>Leçon transférable</dt><dd>Une donnée persistée sans sa version est une dette. Tout format stocké doit porter la version de son producteur, et le lecteur doit refuser ce qu'il ne sait pas lire, plutôt que l'interpréter de travers. Ici, la reproductibilité sauve la situation : comme une simulation est une fonction de (version, entreprise, paramètres, graine), on peut toujours la rejouer au lieu de la réparer.</dd>
+    </dl>
+  </article>
+
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Ce que le musée dit de notre manière de vérifier</h2>
+  <ul>
+    <li><strong>Les tests d'invariants marchent pour ce qu'ils visent</strong> : causalité, conservation, reproductibilité. Les trois erreurs qu'ils ont arrêtées auraient rendu le produit mensonger.</li>
+    <li><strong>Aucun test n'attrape une erreur de calibrage.</strong> Il faut des <em>tests de comportement</em> : « augmenter la capacité augmente le coût » ; « une dégradation durable du service finit par réduire la demande » ; « le stock ne dépasse jamais la capacité ». Chacun aurait attrapé une pièce de la salle 2. Ces tests énoncent une propriété attendue du système, sans fixer un chiffre.</li>
+    <li><strong>Les erreurs d'échelle sont une famille</strong> (pièces 5, 6 et le résidu des quantités minimales) : un test qui compare des indicateurs sans dimension entre deux profils les révélerait.</li>
+    <li><strong>Les frontières sont le lieu des erreurs du travail à plusieurs</strong> (salle 3) : entre deux versions (pièce 17), deux définitions (pièce 14), deux branches (pièce 15), deux mécanismes de sécurité (pièce 13). Aucun test unitaire ne les voit, parce que chaque côté de la frontière est correct. Il faut des contrôles qui regardent les deux côtés à la fois : réconciliation, refus de version, recherche exhaustive.</li>
+    <li><strong>L'instrument de mesure fait partie du système</strong> (pièces 7, 8 et 16). Un test doit être capable d'échouer ; une mesure doit être recoupée.</li>
+  </ul>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3><p>Corriger change les résultats : les corrections de la salle 2 ont fait passer le moteur en 1.1.0 puis 1.2.0, celles de la salle 3 en 1.3.0. Les chiffres publiés dans les leçons, mesurés en 1.0.0, portent désormais un encadré de version ; les études de cas (collection 16) sont mesurées en 1.3.0. Les tests de comportement proposés ci-dessus existent désormais pour plusieurs pièces (stock sous la capacité, compteur de lignes exact, nombres aléatoires communs sur le contenu des commandes).</p></aside>
+  <aside class="encadre encadre-limite"><h3>Limite de ce musée</h3><p>Les erreurs 1 à 3 ne sont pas reproduites : leur récit repose sur le Lead et sur les traces laissées dans le code. Les salles ne contiennent que des erreurs déjà identifiées ; par construction, le musée ne montre pas celles qu'on n'a pas encore vues.</p></aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <p><strong>Aviation civile.</strong> Les systèmes de retour d'expérience y reposent sur un principe proche de ce musée : décrire l'incident, son mécanisme et sa leçon sans chercher de coupable, et diffuser largement, parce que la même erreur se répétera ailleurs.</p>
+  <p><strong>Hôpital.</strong> Les revues de morbidité et de mortalité examinent des cas où quelque chose a mal tourné, pour distinguer l'erreur individuelle du défaut de système (un protocole ambigu, deux écrans qui affichent des unités différentes). Les pièces 2 et 3 du musée en sont l'équivalent logiciel : l'horloge et la règle locale étaient correctes, c'est leur interaction qui produisait l'incohérence.</p>
+  <p><strong>Plateformes de données.</strong> Les incidents les plus coûteux ne sont pas les traitements qui plantent, mais ceux qui réussissent avec un résultat faux : un KPI calculé sur une partition manquante, une jointure qui duplique des lignes. Comme la pièce 11, ils ne se voient que si quelqu'un confronte deux indicateurs qui devraient évoluer ensemble.</p>
+</section>
+
+<section class="questions">
+  <h2>Questions de réflexion</h2>
+  <ol>
+    <li>Quel test de comportement écririez-vous pour attraper la pièce 11 sans fixer de valeur numérique ?</li>
+    <li>La pièce 3 est née d'une correction. Connaissez-vous un cas, dans votre expérience, où corriger un défaut en a créé un autre ailleurs ?</li>
+    <li>Pourquoi la pièce 7 est-elle plus inquiétante que la pièce 6 ?</li>
+    <li>Quelles grandeurs absolues de <code>company.yaml</code> devraient être mises à l'échelle avec le profil, et lesquelles ne le devraient surtout pas ?</li>
+    <li>Quelle erreur de ce musée aurait le plus de conséquences si elle passait inaperçue dans un vrai système d'information ?</li>
+  </ol>
+</section>
+</main>
+<footer class="doc-footer"><a href="index.html">Portail</a> · <a href="glossaire.html">Glossaire</a></footer>
+</body>
+</html>

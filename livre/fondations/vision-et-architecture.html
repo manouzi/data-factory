@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision et architecture — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .fig-archi text { fill: currentColor; font-size: 12px; }
+  .fig-archi .t { font-size: 14px; font-weight: 700; }
+  .fig-archi .c { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 10.5px; opacity: .85; }
+  .fig-archi .bx { fill: rgba(127,127,127,.08); stroke: currentColor; stroke-width: 1.2; }
+  .fig-archi .verite { fill: rgba(45,106,138,.14); stroke: #2d6a8a; stroke-width: 2; }
+  .fig-archi .usage { fill: rgba(181,84,44,.10); stroke: #b5542c; stroke-width: 1.5; }
+  .fig-archi .fl { stroke: currentColor; stroke-width: 1.6; fill: none; marker-end: url(#fa); }
+  .fig-archi .fb { stroke: #b5542c; stroke-width: 2; fill: none; stroke-dasharray: 7 5; marker-end: url(#fb); }
+  .fig-archi .lbl { font-size: 11px; font-style: italic; }
+  .fig-route text { fill: currentColor; font-size: 12px; }
+  .fig-route .n { font-size: 15px; font-weight: 700; }
+  table.mes { border-collapse: collapse; width: 100%; }
+  table.mes th, table.mes td { border-bottom: 1px solid rgba(127,127,127,.35); padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  table.mes td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Fondations — Livraison 0</p>
+  <h1>Vision et architecture</h1>
+  <p class="doc-chapo">Ce que Data Factory doit devenir, comment ses composants s'enchaînent réellement, quelles règles le protègent de la dérive, ce que coûte son fonctionnement sur cette machine, et dans quel ordre le construire.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : moteur, run, plateforme, API, interfaces</li><li>Décisions : ADR-001, ADR-002</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<aside class="encadre encadre-limite version-moteur"><h3>Version du moteur</h3><p>Cette page a été écrite et mesurée avec le moteur 1.0.0 (commit 5561fff). Le moteur actuel est le 1.3.0, recalibré deux fois depuis (<code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>). Lisez chaque chiffre comme « mesuré avec le moteur 1.0.0 ». État des recommandations au moteur 1.3.0 : la boucle données → décision existe en partie (les responsables peuvent décider sur le chiffre publié, <code>decision_source: observed</code>, avec trois incidents de données ; expérience 10 du laboratoire et <a href="../cas/cas-3-donnee-fausse.html">étude de cas 3</a>) ; le journal des prédictions existe (prédictions à bornes, confrontées au résultat) ; la seconde entreprise n'est pas encore construite. Coût machine remesuré en 1.3.0 (<code>uv run python -m datafactory.lab bench --days 30 90 --profile standard</code>, station partagée) : standard 30 j en 14,3 s écoulées (7,5 s CPU), 90 j en 34,7 s (20,9 s CPU), 802 124 événements, mémoire maximale 642 Mio. Le moteur est plus lent qu'en 1.0.0 (5,8 s pour 30 j) : il fait davantage (plan de charge, satisfaction par client, incidents).</p></aside>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>La vision</h2>
+  <p><strong>Data Factory est un simulateur d'entraînement pour architectes de systèmes.</strong> Une entreprise fictive, Ostral, vit dans un temps virtuel que vous contrôlez. Tout ce qui s'y passe est enregistré comme une suite d'événements reliés à leurs causes. Une plateforme data, construite comme dans une vraie entreprise, transforme cette activité en indicateurs dont on peut retracer chaque calcul. Un laboratoire vous permet de rejouer le même monde en changeant une décision et de comparer les futurs.</p>
+  <p>Trois questions guident chaque construction : <em>qu'est-ce que cela permet de comprendre ? peut-on le vérifier ? pourra-t-on encore l'entretenir dans deux ans ?</em></p>
+  <p>Sur cette machine, un mois d'activité d'Ostral (41 164 commandes, 259 330 événements) se simule en 5,8 secondes ; une année complète en une minute. L'outil est donc fait pour être lancé, arrêté, relancé à volonté : rien ne tourne en permanence.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>L'architecture réelle</h2>
+  <figure class="schema">
+    <svg class="fig-archi" viewBox="0 0 960 500" role="img" aria-labelledby="ar-t ar-d">
+      <title id="ar-t">Architecture de Data Factory, des fichiers d'entreprise aux interfaces</title>
+      <desc id="ar-d">En haut, de gauche à droite : company.yaml, le moteur de simulation, le run (événements et vérité), les systèmes sources simulés, l'ingestion. En bas, de droite à gauche : les couches de la plateforme, les KPI avec lignage et qualité, le serveur API, puis les interfaces. Une flèche relie l'API au moteur pour la session vivante. Une flèche en pointillés, proposée, ramène les KPI de la plateforme vers les décisions du moteur.</desc>
+      <defs>
+        <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        <marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b5542c"/></marker>
+      </defs>
+      <!-- rangée haute -->
+      <rect class="bx" x="20" y="40" width="160" height="120" rx="8"/>
+      <text class="t" x="32" y="64">Entreprise</text>
+      <text class="c" x="32" y="84">companies/ostral/</text><text class="c" x="32" y="98">company.yaml</text>
+      <text x="32" y="120">format déclaratif</text><text x="32" y="136">company/1 ; processus</text><text x="32" y="152">(processes.yaml, A1)</text>
+
+      <rect class="verite" x="210" y="40" width="160" height="120" rx="8"/>
+      <text class="t" x="222" y="64">Moteur</text>
+      <text class="c" x="222" y="84">sim/engine.py</text><text class="c" x="222" y="98">sim/params.py</text>
+      <text x="222" y="120">pas horaire + échéancier</text><text x="222" y="136">6 flux aléatoires</text><text x="222" y="152">emit() : cause ≤ effet</text>
+
+      <rect class="verite" x="400" y="40" width="160" height="120" rx="8"/>
+      <text class="t" x="412" y="64">Run</text>
+      <text class="c" x="412" y="84">runs/&lt;id&gt;/ run/1</text><text class="c" x="412" y="98">truth/events.parquet</text>
+      <text x="412" y="120">vérité du simulateur</text><text x="412" y="136">manifest + empreinte</text><text x="412" y="152">snapshot (reprise)</text>
+
+      <rect class="bx" x="590" y="40" width="160" height="120" rx="8"/>
+      <text class="t" x="602" y="64">Systèmes sources</text>
+      <text class="c" x="602" y="84">platform/ (A3)</text>
+      <text x="602" y="104">OMS, WMS, ERP, CRM,</text><text x="602" y="120">TMS, Helpdesk simulés</text><text x="602" y="136">avec leurs défauts :</text><text x="602" y="152">doublons, retards…</text>
+
+      <rect class="bx" x="780" y="40" width="160" height="120" rx="8"/>
+      <text class="t" x="792" y="64">Ingestion</text>
+      <text x="792" y="88">initiale, incrémentale,</text><text x="792" y="104">CDC, reprise,</text><text x="792" y="120">dédoublonnage</text><text x="792" y="144">mesurée (durées, lignes)</text>
+
+      <path class="fl" d="M180 100 H208"/><path class="fl" d="M370 100 H398"/><path class="fl" d="M560 100 H588"/><path class="fl" d="M750 100 H778"/>
+      <path class="fl" d="M860 160 V288"/>
+
+      <!-- rangée basse -->
+      <rect class="bx" x="780" y="290" width="160" height="130" rx="8"/>
+      <text class="t" x="792" y="314">Couches</text>
+      <text class="c" x="792" y="334">DuckDB + Parquet, sql/</text>
+      <text x="792" y="356">brut → historisé →</text><text x="792" y="372">standardisé → métier</text><text x="792" y="388">→ analytique</text><text x="792" y="408">SQL versionné</text>
+
+      <rect class="bx" x="590" y="290" width="160" height="130" rx="8"/>
+      <text class="t" x="602" y="314">KPI et gouvernance</text>
+      <text x="602" y="338">définitions, lignage,</text><text x="602" y="354">qualité, fraîcheur,</text><text x="602" y="370">catalogue ;</text><text x="602" y="386">réconciliation avec</text><text x="602" y="402">la vérité du run</text>
+
+      <rect class="bx" x="400" y="290" width="160" height="130" rx="8"/>
+      <text class="t" x="412" y="314">API locale</text>
+      <text class="c" x="412" y="334">api/app.py (A4)</text><text class="c" x="412" y="348">127.0.0.1:8470</text>
+      <text x="412" y="370">/api/sim /api/runs</text><text x="412" y="386">/api/platform</text><text x="412" y="402">/api/lab</text>
+
+      <rect class="usage" x="20" y="290" width="350" height="130" rx="8"/>
+      <text class="t" x="32" y="314">Interfaces (web/, sans étape de construction)</text>
+      <text x="32" y="340">• Centre de contrôle : horloge, runs, ressources</text>
+      <text x="32" y="358">• Jumeau : carte animée par les événements réels</text>
+      <text x="32" y="376">• Laboratoire : expériences, réplications, rapports</text>
+      <text x="32" y="394">• Portail : leçons, glossaire, musée des erreurs</text>
+      <text x="32" y="412" class="c">lisible hors ligne (file://)</text>
+
+      <path class="fl" d="M780 355 H752"/><path class="fl" d="M590 355 H562"/><path class="fl" d="M400 355 H372"/>
+      <!-- session vivante -->
+      <path class="fl" d="M450 288 L345 162"/>
+      <text class="lbl" x="392" y="210">session vivante</text>
+      <!-- boucle proposée -->
+      <path class="fb" d="M640 288 V245 H270 V162"/>
+      <text class="lbl" x="470" y="240" fill="#b5542c">proposé (C+) : les responsables décident sur les KPI de la plateforme</text>
+      <text class="lbl" x="20" y="460">Bleu : source de vérité (déterministe, reproductible). Orange : usages. Pointillés : boucle données → décision, non construite.</text>
+      <text class="lbl" x="20" y="478">La plateforme ne lit la vérité du run que pour fabriquer ses sources et pour se réconcilier (CONTRATS §2).</text>
+    </svg>
+    <figcaption>Composants et fichiers réels au 2027-01-01. Le moteur, le run et l'API existent ; la plateforme (A3), le laboratoire (A2) et les interfaces (A4) sont en construction sur leurs branches.</figcaption>
+  </figure>
+
+  <h3>Suivre une commande à travers l'architecture</h3>
+  <ol>
+    <li>Le moteur tire une demande du client <code>CLI-…</code> à 19 h ; <code>_create_order</code> émet <code>order.created</code> (département COM, application OMS), puis <code>order.validated</code> dont la cause est le premier événement.</li>
+    <li><code>_allocate</code> réserve le stock dans le premier entrepôt qui couvre toutes les lignes, ou met la commande en attente (<code>order.backordered</code>).</li>
+    <li>Préparation, enlèvement à l'heure de coupure, livraison : chaque étape est un événement qui pointe sur la précédente. Le run les écrit dans <code>truth/events.parquet</code>.</li>
+    <li>La plateforme en déduit ce qu'un vrai OMS aurait enregistré — avec ses défauts — puis l'ingère et le transforme couche après couche jusqu'au KPI « ponctualité ».</li>
+    <li>Depuis l'interface, on remonte du KPI aux lignes, des lignes aux enregistrements sources, des enregistrements aux événements, et des événements à leur cause.</li>
+  </ol>
+
+  <h2>Principes directeurs</h2>
+  <ol>
+    <li><strong>Chaque technologie est justifiée par un besoin démontré.</strong> Elle entre avec une question et une mesure avant/après ; elle sort si la mesure ne la justifie pas.</li>
+    <li><strong>Les animations sont des événements réels.</strong> Un colis qui se déplace sur la carte correspond à un <code>order.shipped</code> du journal ; rien n'est décoratif.</li>
+    <li><strong>Les résultats ne sont jamais forcés.</strong> Si un phénomène attendu n'apparaît pas, on le dit et on explique pourquoi (exemple : le compromis résilience/efficacité n'apparaît pas dans la version 1.0.0, voir <a href="../systemique/resilience.html">la leçon</a>).</li>
+    <li><strong>Reproductibilité.</strong> Une simulation est une fonction de (version du moteur, entreprise, paramètres, graine). Même entrée, même empreinte d'événements ; reprendre un instantané équivaut à une exécution continue. Les deux propriétés sont testées.</li>
+    <li><strong>Nombres aléatoires communs et réplications.</strong> Des flux aléatoires séparés rendent deux scénarios comparables ; comme ils se désynchronisent dès que le comportement des clients diverge, toute conclusion repose sur plusieurs graines.</li>
+    <li><strong>Tout est local et à la demande.</strong> Serveur sur 127.0.0.1 seulement, arrêt propre, aucun service permanent, aucune ressource distante ; le portail se lit hors ligne.</li>
+    <li><strong>Les contrats durent plus que le code.</strong> Formats <code>company/1</code> et <code>run/1</code>, schéma d'événement, API : évolutions additives ; toute rupture passe par une décision écrite.</li>
+    <li><strong>Le modèle déclare ses trous.</strong> Chaque leçon porte un encadré « limite du modèle » ; la revue <code>docs/revues/critique-modele.md</code> liste les hypothèses à risque.</li>
+  </ol>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>La machine et ce qu'elle permet</h2>
+  <p>Station : un PC de 6 cœurs, 30 Gio de mémoire, SSD, partagée avec d'autres travaux. Mesures du 2027-01-01, moteur 1.0.0, graine 42 ; commande de référence <code>uv run datafactory run --days 30 --id ref-30j</code> ; les autres mesures sont dans <code>web/portal/fondations/donnees/</code>.</p>
+  <table class="mes">
+    <thead><tr><th>Mesure</th><th>Découverte</th><th>Standard</th><th>Avancé</th></tr></thead>
+    <tbody>
+      <tr><td>Échelle (clients initiaux)</td><td class="n">0,15 (15 000)</td><td class="n">1 (100 000)</td><td class="n">4 (400 000)</td></tr>
+      <tr><td>Simulation de 30 jours</td><td class="n">1,1 s</td><td class="n">5,8 s</td><td class="n">27,1 s</td></tr>
+      <tr><td>Mémoire maximale (30 j)</td><td class="n">80 Mio</td><td class="n">726 Mio (export compris)</td><td class="n">0,93 Gio</td></tr>
+      <tr><td>Commandes / événements (30 j)</td><td class="n">6 200 / 42 463</td><td class="n">41 164 / 259 330</td><td class="n">166 394 / 1 041 216</td></tr>
+      <tr><td>Export d'un run de 30 j</td><td class="n">—</td><td class="n">3,4 s ; 58 Mo (dont instantané 52 Mo, Parquet 6,4 Mo)</td><td class="n">—</td></tr>
+      <tr><td>Simulation de 90 jours</td><td class="n">—</td><td class="n">17,6 s ; 0,67 Gio ; 833 723 événements</td><td class="n">—</td></tr>
+      <tr><td>Simulation de 365 jours</td><td class="n">—</td><td class="n">58,9 s ; 2,4 Gio ; 3 472 414 événements ; 515 398 commandes</td><td class="n">non mesuré (≤ 90 j autorisés)</td></tr>
+    </tbody>
+  </table>
+  <p>Trois enseignements d'architecture dans ces chiffres :</p>
+  <ul>
+    <li><strong>La mémoire croît linéairement avec la durée</strong> parce que le journal est conservé en mémoire (environ 0,7 Kio par événement au total). Au-delà d'un an standard, il faudra écrire le journal par tranches sur disque.</li>
+    <li><strong>Le format compte plus que la machine</strong> : l'instantané Python (objets sérialisés) pèse huit fois le Parquet colonnaire de la même information. La plateforme doit travailler sur le Parquet, pas sur l'instantané.</li>
+    <li><strong>Le profil n'est pas qu'une taille.</strong> À 30 jours, la ponctualité vaut 78,1 % en découverte contre 92,0 % en standard, et le délai de réponse du service client 22,5 h contre 6,9 h : les petites équipes mutualisent moins la variabilité, et certains paramètres (quantités minimales de commande) ne sont pas mis à l'échelle. On ne compare jamais deux runs de profils différents.</li>
+  </ul>
+
+  <h3>Profils d'usage</h3>
+  <table class="mes">
+    <thead><tr><th>Profil</th><th>Pour quoi</th><th>Enveloppe</th></tr></thead>
+    <tbody>
+      <tr><td>Découverte</td><td>Démonstrations, tests, itérations d'interface ; comprendre un mécanisme en une seconde.</td><td>≈ 1 s par mois simulé ; dynamique différente du standard.</td></tr>
+      <tr><td>Standard</td><td>Référence de toutes les leçons et expériences ; parcours de référence.</td><td>≤ 365 jours par simulation ; ≈ 6 s par mois.</td></tr>
+      <tr><td>Avancé</td><td>Expériences de volume pour la plateforme data (partitionnement, incrémental, DuckDB contre Spark).</td><td>≤ 90 jours sans accord du Lead ; ≈ 27 s par mois, ≈ 1 Gio.</td></tr>
+      <tr><td>Laboratoire</td><td>Réplications : même expérience sur plusieurs graines, intervalles de confiance.</td><td>≤ 4 simulations en parallèle ; 5 graines × 30 j standard ≈ 30 s de calcul (estimation fondée sur 5,8 s par run).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Feuille de route des livraisons 0 à 7</h2>
+  <p>Proposition d'A5, à valider par le Lead. Chaque livraison se termine par un parcours utilisable et un contrôle déterministe (<code>./check.sh</code>).</p>
+  <figure class="schema">
+    <svg class="fig-route" viewBox="0 0 960 250" role="img" aria-labelledby="rt-t rt-d">
+      <title id="rt-t">Feuille de route en huit livraisons</title>
+      <desc id="rt-d">Frise de L0 à L7 : fondations, parcours de référence, plateforme data, jumeau, laboratoire systémique, incidents et boucle données-décision avec seconde entreprise, technologies en expériences comparatives, compilateur d'entreprises et exports ouverts.</desc>
+      <line x1="40" y1="70" x2="930" y2="70" stroke="currentColor" stroke-width="2"/>
+      <g>
+        <circle cx="60" cy="70" r="11" fill="#2d6a8a"/><text class="n" x="60" y="40" text-anchor="middle">L0</text>
+        <text x="60" y="100" text-anchor="middle">Fondations</text><text x="60" y="116" text-anchor="middle">moteur, critique,</text><text x="60" y="132" text-anchor="middle">contrats, ADR</text>
+        <circle cx="180" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="180" y="40" text-anchor="middle">L1</text>
+        <text x="180" y="100" text-anchor="middle">Parcours de</text><text x="180" y="116" text-anchor="middle">référence bout</text><text x="180" y="132" text-anchor="middle">en bout</text>
+        <circle cx="300" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="300" y="40" text-anchor="middle">L2</text>
+        <text x="300" y="100" text-anchor="middle">Plateforme data,</text><text x="300" y="116" text-anchor="middle">KPI traçables</text>
+        <circle cx="420" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="420" y="40" text-anchor="middle">L3</text>
+        <text x="420" y="100" text-anchor="middle">Jumeau, vie d'une</text><text x="420" y="116" text-anchor="middle">commande, d'un</text><text x="420" y="132" text-anchor="middle">produit, d'un KPI</text>
+        <circle cx="540" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="540" y="40" text-anchor="middle">L4</text>
+        <text x="540" y="100" text-anchor="middle">Laboratoire : 8</text><text x="540" y="116" text-anchor="middle">expériences,</text><text x="540" y="132" text-anchor="middle">réplications</text>
+        <circle cx="660" cy="70" r="9" fill="#b5542c"/><text class="n" x="660" y="40" text-anchor="middle">L5</text>
+        <text x="660" y="100" text-anchor="middle">Incidents, enquêtes,</text><text x="660" y="116" text-anchor="middle">boucle données →</text><text x="660" y="132" text-anchor="middle">décision, 2<tspan baseline-shift="super" font-size="9">e</tspan> entreprise</text>
+        <circle cx="780" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="780" y="40" text-anchor="middle">L6</text>
+        <text x="780" y="100" text-anchor="middle">Technologies en</text><text x="780" y="116" text-anchor="middle">expériences</text><text x="780" y="132" text-anchor="middle">comparatives</text>
+        <circle cx="900" cy="70" r="9" fill="#7fa7bd"/><text class="n" x="900" y="40" text-anchor="middle">L7</text>
+        <text x="900" y="100" text-anchor="middle">Compilateur</text><text x="900" y="116" text-anchor="middle">d'entreprises,</text><text x="900" y="132" text-anchor="middle">exports ouverts</text>
+      </g>
+      <text x="40" y="190">Plein : en cours. Orange : livraison où les deux moitiés (entreprise et données) commencent à interagir.</text>
+      <text x="40" y="212">Les corrections P0 du moteur (revue critique) sont un préalable à L1 ; les corrections P1 à L4.</text>
+    </svg>
+    <figcaption>Ordre fondé sur les dépendances : le laboratoire suppose un moteur corrigé ; la boucle données → décision suppose une plateforme ; les expériences technologiques supposent une référence mesurée à comparer.</figcaption>
+  </figure>
+  <table class="mes">
+    <thead><tr><th>Livraison</th><th>Résultat utilisable</th><th>Question d'apprentissage principale</th></tr></thead>
+    <tbody>
+      <tr><td>L0 Fondations</td><td>Moteur 1.0.0 testé, contrats, décisions, critique et vision (ces pages).</td><td>Que faut-il construire, et pourquoi ?</td></tr>
+      <tr><td>L1 Parcours de référence</td><td>Ouvrir, lancer 30 jours, suivre une commande, relancer à +30 % de demande, comparer, rapport, arrêt propre.</td><td>Comment une décision se propage-t-elle entre départements ?</td></tr>
+      <tr><td>L2 Plateforme data</td><td>Sources imparfaites, couches, KPI avec définition et lignage, contrôles qualité, observabilité des traitements.</td><td>Comment un chiffre présenté à la direction a-t-il été calculé ?</td></tr>
+      <tr><td>L3 Jumeau</td><td>Carte à niveaux de zoom, couches affichables, animations issues du journal ; vies d'une commande, d'un produit, d'un fournisseur, d'un KPI.</td><td>Où l'information et la matière circulent-elles, et où s'arrêtent-elles ?</td></tr>
+      <tr><td>L4 Laboratoire</td><td>Les 8 expériences systémiques, avec prédiction, réplications, comparaison, rapport ; moteur recalibré (P1).</td><td>Mon intuition prédit-elle le comportement du système ?</td></tr>
+      <tr><td>L5 Incidents et boucle</td><td>Incidents métier, data et techniques ; enquêtes à cause cachée ; décisions fondées sur les KPI de la plateforme ; une seconde entreprise, petite.</td><td>Comment une erreur de donnée devient-elle une erreur de décision ?</td></tr>
+      <tr><td>L6 Technologies</td><td>PostgreSQL et capture de changements, courtier de messages, Spark contre DuckDB, orchestrateur, télémétrie : chacun avec un verdict écrit.</td><td>À partir de quand une technologie lourde se justifie-t-elle ?</td></tr>
+      <tr><td>L7 Compilateur et exports</td><td>Format d'entreprise généralisé à partir des deux cas, exports ouverts et versionnés pour d'autres projets, bilan de l'année.</td><td>Qu'est-ce qui est général dans ce que j'ai appris ?</td></tr>
+    </tbody>
+  </table>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3><p>Le moteur reste l'unique source de vérité, en mémoire, dans un seul processus. C'est ce qui le rend déterministe, testable et rapide ; c'est aussi ce qui plafonne la durée simulable (≈ 2,4 Gio pour un an standard) et empêche d'exécuter un même monde sur plusieurs machines. Nous acceptons ce plafond tant qu'aucune expérience ne l'exige.</p></aside>
+  <aside class="encadre encadre-limite"><h3>Limite</h3><p>Les temps dépendent de la charge de la machine partagée au moment de la mesure ; ils sont donnés à ± 20 % près. La feuille de route est une proposition d'A5 : le Lead arbitre l'ordre et le contenu.</p></aside>
+</section>
+
+<section class="transfert">
+  <h2>Ailleurs</h2>
+  <p><strong>Finance de marché.</strong> Les systèmes de négociation modernes reposent sur un journal d'événements immuable dont tout état se déduit par rejeu (« event sourcing ») : un régulateur peut exiger de reconstituer l'état exact d'un carnet d'ordres à une milliseconde donnée. Le run de Data Factory applique le même principe à une entreprise entière.</p>
+  <p><strong>Industrie.</strong> Une usine qui installe un « MES » (système d'exécution de la production) commence par rendre traçable un lot de bout en bout avant d'optimiser quoi que ce soit : sans traçabilité, aucune amélioration ne peut être attribuée à sa cause. C'est l'ordre de notre feuille de route : traçabilité (L1–L3) avant expériences (L4).</p>
+</section>
+
+<section class="questions">
+  <h2>Questions de réflexion</h2>
+  <ol>
+    <li>Quelle partie de ce schéma serait la plus coûteuse à changer dans deux ans ? Pourquoi est-elle protégée par un contrat ?</li>
+    <li>La flèche en pointillés crée une boucle entre la plateforme et le moteur. Quels nouveaux modes de défaillance cela introduit-il ?</li>
+    <li>Un an de simulation consomme 2,4 Gio. Quelle architecture permettrait dix ans, et que perdrait-on ?</li>
+    <li>Pourquoi la plateforme ne doit-elle pas lire directement la vérité du simulateur pour calculer ses KPI ?</li>
+    <li>Dans votre organisation, quelle donnée est à la fois source de vérité et reconstruite par plusieurs systèmes ? Qui fait foi en cas de désaccord ?</li>
+  </ol>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a></footer>
+</body>
+</html>

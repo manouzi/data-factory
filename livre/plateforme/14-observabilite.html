@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observabilité des traitements — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  /* compléments locaux, limités aux schémas et tableaux de données de la plateforme */
+  .table-defil { overflow-x: auto; }
+  table.donnees { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92em; }
+  table.donnees th, table.donnees td { padding: .25em .6em; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; vertical-align: top; }
+  pre.code { overflow-x: auto; font-size: .85em; }
+  figure.schema svg { max-width: 100%; height: auto; }
+  .ok { color: #3f7f5b; } .ko { color: #a8413a; } .av { color: #c2703d; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 14 — Observabilité</p>
+  <h1>Observabilité des traitements</h1>
+  <p class="doc-chapo">Durées, volumes, statuts et lignage de chaque exécution, comparés d'une exécution à l'autre.</p>
+  <ul class="doc-meta"><li>Lecture : 10 min</li><li>Composants : orchestrateur, journal, OpenLineage</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-sommaire" aria-label="Pages de la plateforme data"><ul><li><a href="index.html">Vue d&#x27;ensemble</a></li><li><a href="06-architecture.html">06 · Architecture globale</a></li><li><a href="07-bases-de-donnees.html">07 · Bases de données : transactionnel et analytique</a></li><li><a href="08-plateforme-analytique.html">08 · Construire une plateforme analytique</a></li><li><a href="09-traitement-par-lots.html">09 · Traitement par lots</a></li><li><a href="12-qualite.html">12 · Qualité des données</a></li><li><a href="13-gouvernance.html">13 · Gouvernance et traçabilité</a></li><li aria-current="page"><a href="14-observabilite.html">14 · Observabilité des traitements</a></li></ul></nav>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<section class="niveau" data-niveau="directeur"><h2>Savoir ce qui a tourné, et combien de temps</h2><p>Chaque construction laisse un journal : quelles tâches, dans quel ordre,
+combien de lignes, combien de temps, quelles erreurs. On peut ainsi répondre à « pourquoi le tableau de bord est-il en retard
+ce matin ? » sans deviner. Passer de 30 à 90 jours multiplie la durée totale par
+3,7.</p></section><figure class="schema"><svg role="img" aria-label="Durées des tâches" viewBox="0 0 900 284" xmlns="http://www.w3.org/2000/svg" font-family="inherit" font-size="11"><text x="220" y="22" text-anchor="end" fill="currentColor">ingest.crm</text><rect x="228" y="10" width="570.0" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="802.0" y="22" fill="currentColor">6,63 s</text><text x="220" y="44" text-anchor="end" fill="currentColor">ingest.oms</text><rect x="228" y="32" width="454.2" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="686.2" y="44" fill="currentColor">5,28 s</text><text x="220" y="66" text-anchor="end" fill="currentColor">sources</text><rect x="228" y="54" width="447.5" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="679.5" y="66" fill="currentColor">5,21 s</text><text x="220" y="88" text-anchor="end" fill="currentColor">ingest.app</text><rect x="228" y="76" width="343.4" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="575.4" y="88" fill="currentColor">3,99 s</text><text x="220" y="110" text-anchor="end" fill="currentColor">ingest.wms</text><rect x="228" y="98" width="291.1" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="523.1" y="110" fill="currentColor">3,39 s</text><text x="220" y="132" text-anchor="end" fill="currentColor">ingest.erp</text><rect x="228" y="120" width="192.1" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="424.1" y="132" fill="currentColor">2,23 s</text><text x="220" y="154" text-anchor="end" fill="currentColor">governance.catalog</text><rect x="228" y="142" width="110.6" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="342.6" y="154" fill="currentColor">1,29 s</text><text x="220" y="176" text-anchor="end" fill="currentColor">ingest.tms</text><rect x="228" y="164" width="88.7" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="320.7" y="176" fill="currentColor">1,03 s</text><text x="220" y="198" text-anchor="end" fill="currentColor">ingest.hdk</text><rect x="228" y="186" width="77.9" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="309.9" y="198" fill="currentColor">0,91 s</text><text x="220" y="220" text-anchor="end" fill="currentColor">quality.checks</text><rect x="228" y="208" width="72.9" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="304.9" y="220" fill="currentColor">0,85 s</text><text x="220" y="242" text-anchor="end" fill="currentColor">staging.stg_oms__orders</text><rect x="228" y="230" width="62.5" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="294.5" y="242" fill="currentColor">0,73 s</text><text x="220" y="264" text-anchor="end" fill="currentColor">ingest.fin</text><rect x="228" y="252" width="62.4" height="15" fill="#2f5d7c" fill-opacity=".8"/><text x="294.4" y="264" fill="currentColor">0,73 s</text></svg><figcaption>Les 12 tâches les plus longues de la dernière construction de ref-30j.</figcaption></figure><section class="niveau" data-niveau="apprenant"><h2>30 jours contre 90 jours</h2><div class="table-defil"><table class="donnees"><thead><tr><th>Tâche</th><th>Durée ref-30j</th><th>Lignes</th><th>Durée ref-90j</th><th>Lignes</th><th>Rapport</th></tr></thead><tbody><tr><td>ingest.crm</td><td>6,63 s</td><td>241 875</td><td>21,61 s</td><td>316 706</td><td>× 3,3</td></tr><tr><td>ingest.oms</td><td>5,28 s</td><td>344 992</td><td>30,86 s</td><td>1 067 137</td><td>× 5,8</td></tr><tr><td>sources</td><td>5,21 s</td><td>1 327 551</td><td>19,77 s</td><td>3 466 539</td><td>× 3,8</td></tr><tr><td>ingest.app</td><td>3,99 s</td><td>258 686</td><td>26,34 s</td><td>804 580</td><td>× 6,6</td></tr><tr><td>ingest.wms</td><td>3,39 s</td><td>162 523</td><td>23,87 s</td><td>497 795</td><td>× 7,0</td></tr><tr><td>ingest.erp</td><td>2,23 s</td><td>9 858</td><td>5,92 s</td><td>25 588</td><td>× 2,6</td></tr><tr><td>governance.catalog</td><td>1,29 s</td><td>77</td><td>2,59 s</td><td>77</td><td>× 2,0</td></tr><tr><td>ingest.tms</td><td>1,03 s</td><td>78 072</td><td>4,06 s</td><td>251 243</td><td>× 3,9</td></tr><tr><td>ingest.hdk</td><td>0,91 s</td><td>1 969</td><td>2,40 s</td><td>6 995</td><td>× 2,6</td></tr><tr><td>quality.checks</td><td>0,85 s</td><td>101</td><td>1,63 s</td><td>101</td><td>× 1,9</td></tr><tr><td>staging.stg_oms__orders</td><td>0,73 s</td><td>41 337</td><td>0,87 s</td><td>126 546</td><td>× 1,2</td></tr><tr><td>ingest.fin</td><td>0,73 s</td><td>5</td><td>2,90 s</td><td>7</td><td>× 4,0</td></tr></tbody></table></div><p>Ce qui croît plus vite que le volume signale un algorithme à revoir : c'est ainsi que l'extraction des
+tâches de préparation du WMS, qui relisait toute la table à chaque lot, a été corrigée pour filtrer dans la base.</p><h3>Historique des constructions</h3><div class="table-defil"><table class="donnees"><thead><tr><th>Construction</th><th>Libellé</th><th>Statut</th><th>Durée</th><th>Qualité</th></tr></thead><tbody><tr><td>B20270101-034745-821</td><td></td><td><span class="ok">réussi</span></td><td>17,9 s</td><td>98/101</td></tr><tr><td>B20270101-034911-230</td><td></td><td><span class="ok">réussi</span></td><td>18,7 s</td><td>99/101</td></tr><tr><td>B20270101-035830-157</td><td></td><td><span class="ok">réussi</span></td><td>22,6 s</td><td>99/101</td></tr></tbody></table></div></section><section class="niveau" data-niveau="architecte"><h2>OpenLineage, sans serveur</h2><p>Chaque tâche émet des événements <code>START</code> puis <code>COMPLETE</code>
+ou <code>FAIL</code> au format OpenLineage (136 événements pour la dernière construction, dans
+<code>warehouse/_ops/openlineage/&lt;build&gt;.jsonl</code>). Un serveur compatible (Marquez) pourrait les relire tels quels.
+Exemple :</p><pre class="code"><code class="lang-json">{
+ &quot;eventType&quot;: &quot;COMPLETE&quot;,
+ &quot;eventTime&quot;: &quot;2027-01-01T02:58:48.500+00:00&quot;,
+ &quot;producer&quot;: &quot;urn:datafactory:platform:1.0.0&quot;,
+ &quot;schemaURL&quot;: &quot;https://openlineage.io/spec/2-0-2/OpenLineage.json#/definitions/RunEvent&quot;,
+ &quot;run&quot;: {
+  &quot;runId&quot;: &quot;4769a525-c52e-519b-a7f7-3959ac32a47b&quot;,
+  &quot;facets&quot;: {
+   &quot;parent&quot;: {
+    &quot;_producer&quot;: &quot;urn:datafactory:platform:1.0.0&quot;,
+    &quot;_schemaURL&quot;: &quot;https://openlineage.io/spec/2-0-2/OpenLineage.json#/definitions/RunEvent&quot;,
+    &quot;job&quot;: {
+     &quot;namespace&quot;: &quot;datafactory.ostral&quot;,
+     &quot;name&quot;: &quot;build&quot;
+    },
+    &quot;run&quot;: {
+     &quot;runId&quot;: &quot;817edcfa-0fea-5686-a0ed-66fff2654739&quot;
+    }
+   }
+  }
+ },
+ &quot;job&quot;: {
+  &quot;namespace&quot;: &quot;datafactory.ostral&quot;,
+  &quot;name&quot;: &quot;core.fact_order&quot;,
+  &quot;facets&quot;: {
+   &quot;sql&quot;: {
+    &quot;_producer&quot;: &quot;urn:datafactory:platform:1.0.0&quot;,
+    &quot;_schemaURL&quot;: &quot;https://openlineage.io/spec/2-0-2/OpenLineage.json#/definitions/RunEvent&quot;,
+    &quot;query&quot;: &quot;-- Fait « commande » : une ligne par commande, avec son cycle de vie complet.\nwith lines as (\n    select order_id, count(*) as n_lines, sum(qty) as units, sum(qty * unit_price) as lines_value\n    from staging.stg_oms__order_lines group by order_id\n)\nselect\n    o.order_id,\n    o.customer_id,\n    c.customer_sk,\n    o.channel                                           as channel_id,\n    o.zone                                              as zone_id,\n    o.warehouse_id,\n    o.campaign_id,\n    o.status,\n    o.created_at,\n    cast(o.created_at as date)                          as created_date,\n    o.validated_at, o.rejected_at, o.backordered_at, o.allocated_at, o.picked_at,\n    o.shipped_at, o.delivered_at, o.cancelled_at,\n    cast(o.shipped_at as date)                          as shipped_date,\n    cast(o.delivered_at as date)                        as delivered_date,\n    o.promised_date,\n    o.orde</code></pre><aside class="encadre encadre-compromis"><h3>Compromis accepté</h3><p>Pas de Prometheus ni de Grafana : les mesures sont des fichiers JSON lus par le portail et l'API. Ils deviendront utiles quand il faudra des alertes en temps réel et des séries longues.</p></aside></section><section class="transfert"><h2>Ailleurs</h2><p>Une usine trace chaque lot de production (machine, durée, rebuts) pour expliquer un retard de livraison : le journal des tâches est la même idée appliquée aux données.</p></section>
+</main>
+<footer class="doc-footer">
+  <p class="provenance">Chiffres issus d'exécutions réelles : <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42) puis <code>uv run python -m datafactory.platform build ref-30j</code> ; et de même pour <code>ref-90j</code> (90 jours, graine 42). Pages générées le 2027-01-01 par <code>uv run python -m datafactory.platform.portal</code>. Simulation fictive : ces chiffres illustrent des mécanismes, pas une vérité économique.</p>
+  <a href="index.html">Plateforme data</a> · <a href="../index.html">Portail</a>
+</footer>
+</body>
+</html>

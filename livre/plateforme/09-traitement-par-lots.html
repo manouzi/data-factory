@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lots nocturnes, incrémental et reprise — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  /* compléments locaux, limités aux schémas et tableaux de données de la plateforme */
+  .table-defil { overflow-x: auto; }
+  table.donnees { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92em; }
+  table.donnees th, table.donnees td { padding: .25em .6em; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; vertical-align: top; }
+  pre.code { overflow-x: auto; font-size: .85em; }
+  figure.schema svg { max-width: 100%; height: auto; }
+  .ok { color: #3f7f5b; } .ko { color: #a8413a; } .av { color: #c2703d; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 09 — Traitement par lots</p>
+  <h1>Lots nocturnes, incrémental et reprise</h1>
+  <p class="doc-chapo">Comment la plateforme extrait chaque nuit ce qui est nouveau, sans rien perdre ni rien compter deux fois.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composants : ingestion, CDC, filigranes</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-sommaire" aria-label="Pages de la plateforme data"><ul><li><a href="index.html">Vue d&#x27;ensemble</a></li><li><a href="06-architecture.html">06 · Architecture globale</a></li><li><a href="07-bases-de-donnees.html">07 · Bases de données : transactionnel et analytique</a></li><li><a href="08-plateforme-analytique.html">08 · Construire une plateforme analytique</a></li><li aria-current="page"><a href="09-traitement-par-lots.html">09 · Traitement par lots</a></li><li><a href="12-qualite.html">12 · Qualité des données</a></li><li><a href="13-gouvernance.html">13 · Gouvernance et traçabilité</a></li><li><a href="14-observabilite.html">14 · Observabilité des traitements</a></li></ul></nav>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+<section class="niveau" data-niveau="directeur"><h2>Chaque nuit, à 06:30</h2><p>La plateforme ne lit pas les applications en continu : elle passe chaque nuit et prend
+ce qui est disponible. Conséquence directe pour la direction : le chiffre du matin porte sur la veille, et peut être complété
+plus tard si une source a publié en retard.</p></section><figure class="schema"><svg role="img" aria-label="Chronologie des lots nocturnes" viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg" font-family="inherit" font-size="11"><line x1="40" y1="100" x2="880" y2="100" stroke="#8a8f98"/><rect x="60" y="70" width="150" height="30" fill="#2f5d7c" fill-opacity=".15"/><text x="135" y="90" text-anchor="middle" fill="currentColor">jour 0 : activité</text><line x1="225" y1="55" x2="225" y2="130" stroke="#c2703d" stroke-width="2"/><text x="225" y="48" text-anchor="middle" fill="#c2703d">lot 0 · 06:30</text><text x="225" y="146" text-anchor="middle" fill="#8a8f98">filigrane → LSN max</text><rect x="260" y="70" width="150" height="30" fill="#2f5d7c" fill-opacity=".15"/><text x="335" y="90" text-anchor="middle" fill="currentColor">jour 1 : activité</text><line x1="425" y1="55" x2="425" y2="130" stroke="#c2703d" stroke-width="2"/><text x="425" y="48" text-anchor="middle" fill="#c2703d">lot 1 · 06:30</text><text x="425" y="146" text-anchor="middle" fill="#8a8f98">filigrane → LSN max</text><rect x="460" y="70" width="150" height="30" fill="#2f5d7c" fill-opacity=".15"/><text x="535" y="90" text-anchor="middle" fill="currentColor">jour 2 : activité</text><line x1="625" y1="55" x2="625" y2="130" stroke="#c2703d" stroke-width="2"/><text x="625" y="48" text-anchor="middle" fill="#c2703d">lot 2 · 06:30</text><text x="625" y="146" text-anchor="middle" fill="#8a8f98">filigrane → LSN max</text><rect x="660" y="70" width="150" height="30" fill="#2f5d7c" fill-opacity=".15"/><text x="735" y="90" text-anchor="middle" fill="currentColor">jour 3 : activité</text><line x1="825" y1="55" x2="825" y2="130" stroke="#c2703d" stroke-width="2"/><text x="825" y="48" text-anchor="middle" fill="#c2703d">lot 3 · 06:30</text><text x="825" y="146" text-anchor="middle" fill="#8a8f98">filigrane → LSN max</text><text x="40" y="180" fill="currentColor">Chaque lot n'extrait que ce qui était publié avant 06:30 : le fichier transporteur (05:30) entre, un événement publié en retard attend le lot suivant.</text></svg><figcaption>Lots nocturnes et filigranes.</figcaption></figure><section class="niveau" data-niveau="apprenant"><h2>Ce que font les lots</h2><div class="table-defil"><table class="donnees"><thead><tr><th>Source</th><th>Lots</th><th>Lignes reçues</th><th>Doublons détectés</th><th>Arrivées tardives</th></tr></thead><tbody><tr><td>OMS</td><td>30</td><td>344 992</td><td>0</td><td>0</td></tr><tr><td>ERP</td><td>30</td><td>9 858</td><td>0</td><td>0</td></tr><tr><td>WMS</td><td>30</td><td>162 523</td><td>0</td><td>0</td></tr><tr><td>TMS</td><td>30</td><td>78 072</td><td>0</td><td>504</td></tr><tr><td>CRM</td><td>30</td><td>241 875</td><td>0</td><td>0</td></tr><tr><td>HDK</td><td>30</td><td>1 969</td><td>0</td><td>0</td></tr><tr><td>FIN</td><td>30</td><td>5</td><td>0</td><td>0</td></tr><tr><td>APP</td><td>30</td><td>258 686</td><td>752</td><td>1 742</td></tr></tbody></table></div>
+<ul><li><strong>Chargement initial puis incrémental</strong> : le premier appel à l'API du CRM a renvoyé 100 078 fiches
+(201 page(s), 100078 fiche(s)) ; le lot 5 n'en a renvoyé que 1 414 (3 page(s), 1414 fiche(s), depuis 2026-03-07T05:28:00Z).</li>
+<li><strong>CDC</strong> : l'OMS est lu par son journal, LSN après LSN ; aucun état intermédiaire n'est perdu.</li>
+<li><strong>Doublons</strong> : le flux d'événements est livré « au moins une fois » ; la clé <code>event_id</code> permet de les retirer
+exactement (le test <code>test_dedoublonnage_et_arrivees_tardives</code> le vérifie).</li>
+<li><strong>Arrivées tardives</strong> : un événement publié dans le fichier d'une heure postérieure est compté, puis rangé à sa vraie date.</li></ul>
+<aside class="encadre encadre-experience"><h3>Expérience : interrompre puis reprendre</h3><p><code>uv run python -m datafactory.platform build ref-30j --fail-at crm:12</code> interrompt l'ingestion du CRM au lot 12 ; <code>… build ref-30j --resume</code> ne rejoue que ce qui a échoué. Les KPI obtenus sont identiques à ceux d'une exécution sans interruption (test automatisé).</p></aside></section><section class="niveau" data-niveau="architecte"><h2>Politiques</h2><ul>
+<li><strong>Atomicité</strong> : fichier de lot écrit sous un nom temporaire puis renommé ; état de la source validé ensuite. Rejouer un lot
+réécrit le même fichier : idempotence.</li>
+<li><strong>Schéma</strong> : ajout de colonne accepté et consigné ; disparition ou renommage = quarantaine et blocage de la source.
+Mieux vaut un chiffre en retard qu'un chiffre faux.</li>
+<li><strong>Filigrane sur <code>updated_at</code></strong> (WMS, CRM) : simple, mais aveugle aux changements qui n'avancent pas la date
+— c'est exactement l'incident « historisation incorrecte ».</li></ul><p>Mesuré (incident <code>changement_schema</code>, jour 12) : 20 520 lignes mises en quarantaine, source ERP « bloquée : changement de schéma sur erp/items ».</p><aside class="encadre encadre-limite"><h3>Limite du modèle</h3><p>Les lots sont rejoués après coup, à partir d'un run terminé : la plateforme « fait comme si » elle avait tourné chaque nuit. Une vraie exploitation ajouterait les pannes de l'ingestion elle-même, la planification et les relances automatiques.</p></aside></section><section class="transfert"><h2>Ailleurs</h2><p>Les opérateurs télécoms facturent encore par lots nocturnes de tickets d'appel : mêmes filigranes, mêmes tickets tardifs (itinérance), même nécessité de refacturer quand ils arrivent.</p></section>
+</main>
+<footer class="doc-footer">
+  <p class="provenance">Chiffres issus d'exécutions réelles : <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42) puis <code>uv run python -m datafactory.platform build ref-30j</code> ; et de même pour <code>ref-90j</code> (90 jours, graine 42). Pages générées le 2027-01-01 par <code>uv run python -m datafactory.platform.portal</code>. Simulation fictive : ces chiffres illustrent des mécanismes, pas une vérité économique.</p>
+  <a href="index.html">Plateforme data</a> · <a href="../index.html">Portail</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les processus d'Ostral — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .schema .n { fill: var(--calque, #FAF8F3); stroke: var(--encre, #1A2130); stroke-width: 1.2; }
+  .schema .n-dg { fill: var(--encre, #1A2130); }
+  .schema .nt { font-size: 13px; font-weight: 600; fill: var(--encre, #1A2130); }
+  .schema .nw { font-size: 13px; font-weight: 600; fill: var(--encre-inverse, #F6F3EC); }
+  .schema .ns { font-size: 10.5px; fill: var(--encre-3, #596070); }
+  .schema .f-phy { stroke: var(--flux-physique, #9A4A1F); fill: none; }
+  .schema .f-met { stroke: var(--flux-metier, #1F4F82); fill: none; }
+  .schema .f-inf { stroke: var(--flux-donnees, #1B6B60); fill: none; }
+  .schema .f-con { stroke: var(--etat-inactif, #8D919A); fill: none; stroke-width: 1.4; stroke-dasharray: 2 3; }
+  .schema .f-abs { stroke: var(--flux-causal, #8B2F5C); fill: none; stroke-width: 1.4; stroke-dasharray: 6 4; }
+  .schema .lab { font-size: 11px; fill: var(--encre, #1A2130); font-family: var(--f-mono, monospace); }
+  .schema .lab2 { font-size: 10.5px; fill: var(--encre-2, #454D5C); }
+  .schema .labc { font-size: 10.5px; fill: var(--flux-causal, #8B2F5C); font-style: italic; }
+  .schema .leg { font-size: 11px; fill: var(--encre-2, #454D5C); }
+  .schema a:focus-visible .n, .schema a:hover .n { stroke-width: 2.5; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 03 — Les processus</p>
+  <h1>Onze processus, un seul système</h1>
+  <p class="doc-chapo">Un processus décrit le travail d'un département ; les événements qui passent d'un processus à l'autre décrivent l'entreprise.</p>
+  <ul class="doc-meta"><li>Lecture : 15 min</li><li>Sources : processes.yaml, run ref-30j (truth/events.parquet)</li><li>Moteur 1.3.0, graine 42</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>La carte des interactions, mesurée</h2>
+  <p>Le schéma ci-dessous n'est pas dessiné d'après un organigramme : ses flèches pleines comptent les <strong>liens de causalité réels</strong> entre départements dans le journal d'événements du run de référence (<code>uv run datafactory run --days 30 --id ref-30j</code>, graine 42, moteur 1.3.0). Un lien existe quand un événement d'un département est la cause directe d'un événement d'un autre : une commande validée par le commerce provoque une affectation par la logistique, une livraison en retard provoque une réclamation au service client. Sur 257 936 événements, 212 168 portent une cause ; 43 926 de ces liens traversent une frontière entre départements.</p>
+  <figure class="schema">
+    <svg viewBox="0 0 800 520" role="img" aria-labelledby="fig-titre fig-desc">
+      <title id="fig-titre">Interactions entre départements d'Ostral</title>
+      <desc id="fig-desc">Liens causaux mesurés sur 30 jours : Commerce vers Logistique 40 851, Logistique vers Service client 2 108, Service client vers Logistique 489, Approvisionnement vers Logistique 272, Service client vers Marketing 157, Logistique vers Commerce 2. Les contraintes RH et DSI, les ventes perdues en rupture et les indicateurs imparfaits n'ont pas de lien causal dans la référence. Le plan de charge de la logistique n'est toujours pas prévenu des campagnes.</desc>
+      <defs>
+        <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9A4A1F"/></marker>
+        <marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F4F82"/></marker>
+        <marker id="ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1B6B60"/></marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8D919A"/></marker>
+        <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8B2F5C"/></marker>
+      </defs>
+
+      <!-- flux mesurés -->
+      <path class="f-met" stroke-width="7.9" marker-end="url(#am)" d="M205,300 L318,300"/>
+      <text class="lab" x="262" y="288" text-anchor="middle">40 851</text><text class="lab2" x="262" y="322" text-anchor="middle">commandes à servir</text>
+      <path class="f-inf" stroke-width="5.7" marker-end="url(#ai)" d="M482,292 L588,292"/>
+      <text class="lab" x="535" y="280" text-anchor="middle">2 108</text><text class="lab2" x="535" y="266" text-anchor="middle">réclamations, avoirs</text>
+      <path class="f-phy" stroke-width="4.6" marker-end="url(#ap)" d="M600,322 C560,360 500,360 470,332"/>
+      <text class="lab" x="535" y="372" text-anchor="middle">489</text><text class="lab2" x="535" y="386" text-anchor="middle">retours au quai</text>
+      <path class="f-phy" stroke-width="4.2" marker-end="url(#ap)" d="M400,180 L400,262"/>
+      <text class="lab" x="410" y="222">272</text><text class="lab2" x="410" y="236">bons arrivés au quai</text>
+      <path class="f-inf" stroke-width="3.8" marker-end="url(#ai)" d="M650,270 C640,190 560,106 480,106 L250,106 C225,106 212,114 204,126"/>
+      <text class="lab" x="290" y="99" text-anchor="middle">157</text><text class="lab2" x="306" y="99">départs de clients</text>
+      <path class="f-met" stroke-width="1.2" marker-end="url(#am)" d="M330,318 C300,345 230,345 200,322"/>
+      <text class="lab" x="262" y="356" text-anchor="middle">2</text><text class="lab2" x="262" y="370" text-anchor="middle">annulations</text>
+
+      <!-- contraintes et décisions sans événement dans la référence -->
+      <path class="f-con" marker-end="url(#ag)" d="M290,425 L360,336"/>
+      <path class="f-con" marker-end="url(#ag)" d="M510,425 L440,336"/>
+      <path class="f-con" marker-end="url(#ag)" d="M470,440 C300,470 150,420 135,336"/>
+      <path class="f-con" marker-end="url(#ag)" d="M400,72 L400,118"/>
+      <!-- interactions non modélisées -->
+      <path class="f-abs" marker-end="url(#ac)" d="M170,176 C240,240 300,250 340,264"/>
+      <text class="labc" x="196" y="250">I15 plan de charge</text>
+      <path class="f-con" marker-end="url(#ag)" d="M340,160 C250,190 200,230 160,262"/>
+      <text class="leg" x="64" y="200">I17 article indisponible</text><text class="leg" x="64" y="213">(111 ventes perdues)</text>
+      <path class="f-con" marker-end="url(#ag)" d="M640,128 C600,60 520,45 480,45"/>
+      <text class="leg" x="628" y="70">I21 indicateurs imparfaits (option)</text>
+
+      <!-- nœuds -->
+      <a href="#p-pil"><rect class="n n-dg" x="320" y="22" width="160" height="50"/><text class="nw" x="400" y="44" text-anchor="middle">DG</text><text class="ns" x="400" y="60" text-anchor="middle" style="fill:#F6F3EC">pilotage (inactif par défaut)</text></a>
+      <a href="#p-mkt"><rect class="n" x="60" y="124" width="140" height="52"/><text class="nt" x="130" y="146" text-anchor="middle">Marketing</text><text class="ns" x="130" y="163" text-anchor="middle">CRM · 4 203 év.</text></a>
+      <a href="#p-stk"><rect class="n" x="330" y="124" width="140" height="56"/><text class="nt" x="400" y="146" text-anchor="middle">Approvisionnement</text><text class="ns" x="400" y="163" text-anchor="middle">ERP · 494 év.</text></a>
+      <a href="#p-data"><rect class="n" x="600" y="124" width="140" height="52"/><text class="nt" x="670" y="146" text-anchor="middle">Data</text><text class="ns" x="670" y="163" text-anchor="middle">DWH, BI</text></a>
+      <a href="#p-o2c"><rect class="n" x="60" y="270" width="145" height="60"/><text class="nt" x="132" y="294" text-anchor="middle">Commerce</text><text class="ns" x="132" y="311" text-anchor="middle">OMS · 82 787 év.</text></a>
+      <a href="#p-prep"><rect class="n" x="320" y="262" width="162" height="74"/><text class="nt" x="400" y="290" text-anchor="middle">Logistique</text><text class="ns" x="400" y="307" text-anchor="middle">WMS, TMS</text><text class="ns" x="400" y="321" text-anchor="middle">163 900 év.</text></a>
+      <a href="#p-sav"><rect class="n" x="590" y="270" width="150" height="56"/><text class="nt" x="665" y="294" text-anchor="middle">Service client</text><text class="ns" x="665" y="311" text-anchor="middle">HDK · 6 551 év.</text></a>
+      <a href="#p-rh"><rect class="n" x="210" y="425" width="130" height="44"/><text class="nt" x="275" y="445" text-anchor="middle">RH</text><text class="ns" x="275" y="460" text-anchor="middle">absentéisme, intérim</text></a>
+      <a href="#p-run"><rect class="n" x="460" y="425" width="130" height="44"/><text class="nt" x="525" y="445" text-anchor="middle">DSI</text><text class="ns" x="525" y="460" text-anchor="middle">6 applications</text></a>
+
+      <!-- légende -->
+      <g transform="translate(20,490)">
+        <line x1="0" y1="0" x2="26" y2="0" stroke="#1F4F82" stroke-width="3"/><text class="leg" x="32" y="4">flux métier</text>
+        <line x1="112" y1="0" x2="138" y2="0" stroke="#9A4A1F" stroke-width="3"/><text class="leg" x="144" y="4">flux physique</text>
+        <line x1="238" y1="0" x2="264" y2="0" stroke="#1B6B60" stroke-width="3"/><text class="leg" x="270" y="4">information client</text>
+        <line x1="388" y1="0" x2="414" y2="0" class="f-con"/><text class="leg" x="420" y="4">contrainte ou décision sans événement ici</text>
+        <line x1="640" y1="0" x2="666" y2="0" class="f-abs"/><text class="leg" x="672" y="4">non modélisé</text>
+      </g>
+    </svg>
+    <figcaption>Épaisseur proportionnelle au logarithme du nombre de liens causaux (run ref-30j). Non représentés : Logistique → Marketing (46) et Commerce → Marketing (1), départs de clients après une livraison très en retard ou une annulation. En gris, I17 (un article indisponible fait renoncer le client : 111 événements demand.lost, sans cause dans le journal car la rupture est un état, pas un événement) et I21 (modélisée depuis 1.3.0, inactive dans la référence). Les nombres d'événements par département sont ceux du même run.</figcaption>
+  </figure>
+  <p>Trois lectures de directeur. <strong>Un flux domine tout</strong> : 93 % des liens inter-départements vont du commerce à la logistique, c'est la chaîne de la commande. <strong>Les retours d'information sont rares mais lourds</strong> : 157 départs de clients causés par une réclamation pèsent, à terme, plus que des milliers de commandes bien servies. <strong>Les décisions sont presque absentes</strong> : dans la référence, seule la logistique décide, une fois par semaine, son plan de charge (9 décisions en 30 jours, internes au département) ; RH et DSI n'émettent aucun événement. Dès qu'on active le pilotage ou qu'on simule un incident, de nouvelles flèches apparaissent ; c'est l'objet des expériences.</p>
+</section>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Le catalogue des processus</h2>
+  <p>Le niveau 3 du jumeau numérique décompose l'entreprise en onze processus. Chacun a un département pilote, des applications, des étapes, des entrées, des sorties, des indicateurs et des risques, décrits dans <code>companies/ostral/processes.yaml</code>.</p>
+  <table class="tableau">
+    <caption>Processus d'Ostral (généré depuis processes.yaml)</caption>
+    <thead><tr><th>Processus</th><th>Pilote</th><th>Applications</th><th>Étapes</th><th>Risque principal</th></tr></thead>
+    <tbody>
+    <tr id="p-o2c"><td><strong>De la commande à l&#x27;encaissement (Order-to-Cash)</strong><br><span class="etiquette">P-O2C</span></td><td>Commerce</td><td>OMS, CRM, WMS, TMS, ERP</td><td>Prise de commande → Contrôle et paiement → Affectation et réservation → Attente de stock → Annulation → Reconnaissance du chiffre d&#x27;affaires</td><td>Promesse de délai identique pour toutes les zones alors que le transit varie de 1 à 3 jours</td></tr>
+    <tr id="p-p2p"><td><strong>De l&#x27;achat au paiement (Procure-to-Pay)</strong><br><span class="etiquette">P-P2P</span></td><td>Approvisionnement</td><td>ERP, WMS</td><td>Émission du bon de commande → Suivi fournisseur → Arrivée au quai → Réception et mise en stock</td><td>Fournisseurs maritimes à délai long et variable (Nordhalle 14 j, Kestrel 10 j, coefficient de variation 0,3 à 0,4)</td></tr>
+    <tr id="p-stk"><td><strong>Gestion des stocks et réapprovisionnement</strong><br><span class="etiquette">P-STK</span></td><td>Approvisionnement</td><td>ERP, WMS</td><td>Mise à jour de la prévision → Décision de réapprovisionnement</td><td>Prévision qui apprend avec retard (lissage exponentiel) : elle suit les pics au lieu de les anticiper</td></tr>
+    <tr id="p-prep"><td><strong>Préparation et expédition</strong><br><span class="etiquette">P-PREP</span></td><td>Logistique</td><td>WMS, TMS</td><td>Préparation → Enlèvement transporteur → Enlèvement manqué</td><td>File de préparation qui déborde : les commandes ratent la coupure et perdent un jour</td></tr>
+    <tr id="p-liv"><td><strong>Transport et livraison</strong><br><span class="etiquette">P-LIV</span></td><td>Logistique</td><td>TMS</td><td>Tentative de livraison → Livraison</td><td>Zone rurale (Haute-Comté) servie depuis un entrepôt à 2-3 jours pour une promesse de 3 jours</td></tr>
+    <tr id="p-sav"><td><strong>Service client, réclamations et retours</strong><br><span class="etiquette">P-SAV</span></td><td>Service client</td><td>HDK, WMS, ERP, CRM</td><td>Réclamation → Réponse du conseiller → Résolution → Retour de marchandise → Remboursement</td><td>Le service client reçoit la facture des défauts des autres départements</td></tr>
+    <tr id="p-mkt"><td><strong>Marketing, acquisition et campagnes</strong><br><span class="etiquette">P-MKT</span></td><td>Marketing</td><td>CRM</td><td>Acquisition de clients → Perte de clients → Campagne</td><td>Campagne lancée sans prévenir la logistique ni l&#x27;approvisionnement</td></tr>
+    <tr id="p-pil"><td><strong>Pilotage et arbitrages de direction</strong><br><span class="etiquette">P-PIL</span></td><td>Direction générale</td><td>BI</td><td>Mesure des indicateurs → Décision de pilotage</td><td>Délai entre la mesure et l&#x27;action qui transforme une correction en oscillation</td></tr>
+    <tr id="p-rh"><td><strong>Gestion des capacités humaines</strong><br><span class="etiquette">P-RH</span></td><td>Ressources humaines</td><td>ERP</td><td>Absentéisme du jour → Demande d&#x27;intérim → Arrivée des intérimaires → Fin de mission</td><td>Renfort qui arrive quand le pic est passé</td></tr>
+    <tr id="p-run"><td><strong>Exploitation du SI et gestion des incidents</strong><br><span class="etiquette">P-RUN</span></td><td>Informatique</td><td>OMS, WMS, ERP, CRM, TMS, HDK</td><td>Incident → Rétablissement</td><td>OMS indisponible : demande perdue sans trace dans les ventes</td></tr>
+    <tr id="p-data"><td><strong>Chaîne data : de la collecte aux indicateurs</strong><br><span class="etiquette">P-DATA</span></td><td>Data</td><td>DWH, BI</td><td>Collecte et journalisation → Calcul des indicateurs</td><td>Données de livraison arrivées le lendemain : ponctualité de la veille sous-estimée</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Comment lire un processus</h2>
+  <p>Prenons la préparation-expédition. Son <em>entrée</em> est une file de commandes affectées ; sa <em>capacité</em> est un nombre de lignes par heure (effectif présent × productivité) ; sa <em>contrainte</em> est l'heure de coupure du transporteur ; sa <em>sortie</em> est un colis remis, qui déclenche la reconnaissance du chiffre d'affaires. Chacun de ces éléments relie le processus à un autre : l'entrée au commerce, la capacité aux RH, la contrainte au transporteur, la sortie à la finance. Un processus n'est jamais autonome ; ce qui le rend lisible, c'est de nommer ses frontières.</p>
+  <p>Observez aussi les horizons de temps. La prise de commande dure quelques minutes, la préparation quelques heures, le transport un à trois jours, l'approvisionnement trois à quatorze jours, l'acquisition de clients des mois. Quand deux processus aux horizons très différents sont couplés, le plus lent impose sa dynamique au plus rapide : c'est la source des ruptures, des oscillations de stock et des décisions qui arrivent trop tard.</p>
+  <aside class="encadre encadre-experience"><h3>Expérience</h3>
+    <p>Dans le run de 90 jours, augmentez de 20 % la capacité de préparation de Port-Sauge (<code>--set 'pick_capacity={"W-PSG":1.2}'</code>, 90 jours, graine 42) : son utilisation moyenne passe de 75,5 % à 67,9 %, et la ponctualité globale ne gagne que 0,4 point (92,2 % contre 91,8 %, moteur 1.3.0). Port-Sauge n'est plus le goulot : le plan de charge hebdomadaire ajuste déjà ses équipes. Les semaines en retard sont celles des ruptures d'approvisionnement, et une capacité ajoutée hors du goulot ne les touche pas. Avant de lancer, notez votre prédiction.</p>
+  </aside>
+  <aside class="encadre encadre-intuition"><h3>Intuition</h3>
+    <p>Une flèche épaisse dit où passe le volume ; une flèche fine peut dire où se décide l'avenir. Le lien service client → marketing (157 départs) est cent fois plus mince que le lien commerce → logistique, mais c'est lui qui façonne la clientèle du trimestre suivant.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Processus, étapes, événements : le modèle de données de la carte</h2>
+  <p>La carte repose sur trois niveaux reliés par identifiants : <code>processes[]</code> (par exemple <code>P-O2C</code>), <code>steps</code> (par exemple <code>o2c.affectation</code>, rattachée à un processus, un département, une application) et <code>event_types</code> (par exemple <code>order.allocated</code>, rattaché à une étape). Un test (<code>tests/test_processes.py</code>) vérifie que chaque type émis par le moteur a une fiche, que le département et l'application déclarés sont ceux que le moteur émet réellement, et que toutes les références existent dans <code>company.yaml</code>. C'est ce qui permet au jumeau numérique de descendre d'un processus jusqu'à ses événements sans table de correspondance manuelle.</p>
+  <p>Les interactions sont une quatrième structure (<code>interactions[]</code>) : vingt-trois relations typées (physique, information, décision, contrainte, financier), dont dix-sept sont produites par le moteur (moteur 1.3.0) et six sont explicitement marquées <code>modeled: false</code>. Les marquer plutôt que les taire est un choix d'architecte : une carte qui ne montre que ce qui est modélisé fait croire que le reste n'existe pas.</p>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+    <p>La mesure des flux passe par le champ <code>cause_id</code>, qui ne retient qu'une cause par événement. Une commande débloquée par l'arrivée de deux articles n'en cite qu'un. Le graphe sous-estime donc les causes multiples ; il reste fidèle sur les volumes.</p>
+  </aside>
+  <aside class="encadre encadre-limite"><h3>Limite du modèle, corrigée</h3>
+    <p>Jusqu'au moteur 1.1.0, la cause d'une affectation après rupture était la dernière réception de l'heure dans l'entrepôt, pas forcément celle de l'article manquant : 267 déblocages sur 2 091 seulement pointaient vers le bon article. Depuis 1.2.0 (demande D1), la cause est la réception d'un article qui manquait : dans le run de référence 1.3.0, c'est le cas de 359 des 369 déblocages, et les 10 autres sont des retours clients remis en stock. Reste la limite du compromis ci-dessus : une seule cause par événement.</p>
+  </aside>
+</section>
+
+<section class="transfert"><h2>Ailleurs</h2>
+  <p>La même méthode — compter les causalités qui franchissent une frontière d'équipe — s'applique à une architecture logicielle : les appels entre microservices d'un système de réservation de trains, par exemple. Les services qui échangent le plus ne sont pas toujours ceux dont la panne coûte le plus ; le flux fin qui relie le paiement à la fidélité peut compter davantage que le flux épais qui relie la recherche au catalogue.</p>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a><a href="02-organisation.html">← L'organisation</a><a href="04-naissance-des-donnees.html">Suite : la naissance des données →</a></footer>
+</body>
+</html>

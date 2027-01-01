@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découvrir Ostral — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .schema .terre { fill: var(--terre, #E9E4D8); stroke: var(--terre-relief, #D9D1BE); }
+  .schema .mer { fill: var(--mer, #D3DCDB); }
+  .schema .route { stroke: var(--route, #BDB39E); stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; }
+  .schema .zone { fill: var(--calque, #FAF8F3); stroke: var(--encre-2, #454D5C); stroke-width: 1; }
+  .schema .entrepot { fill: var(--encre, #1A2130); }
+  .schema .fourn { fill: var(--flux-physique, #9A4A1F); }
+  .schema .t { font-size: 12px; fill: var(--encre, #1A2130); }
+  .schema .t2 { font-size: 10.5px; fill: var(--encre-3, #596070); }
+  .schema .tb { font-size: 12px; font-weight: 600; fill: var(--encre, #1A2130); }
+  .schema .imp { stroke: var(--flux-physique, #9A4A1F); stroke-width: 1.5; fill: none; marker-end: url(#fl1); }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 01 — Découvrir l'entreprise</p>
+  <h1>Ostral, comptoir omnicanal des Marches d'Ilvane</h1>
+  <p class="doc-chapo">Une entreprise qui promet trois jours à ses clients et attend quatorze jours ses fournisseurs : tout ce que vous observerez dans ce laboratoire découle de cet écart.</p>
+  <ul class="doc-meta"><li>Lecture : 10 min</li><li>Sources : company.yaml, run ref-30j</li><li>Moteur 1.3.0, graine 42</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>L'entreprise en une page</h2>
+  <p><strong>Ostral est une entreprise entièrement fictive.</strong> Fondée en 2011 à Port-Sauge par une ancienne quincaillière et un logisticien de la coopérative portuaire, elle vend des équipements durables pour la maison, la cuisine, le jardin et le plein air. D'abord comptoir physique, elle est devenue distributeur omnicanal : site web, application mobile, place de marché partenaire (Halvo) et comptoir professionnel pour l'hôtellerie et les gîtes. Elle facture en florins d'Ilvane (ƒ), une monnaie qui n'existe pas.</p>
+  <p>Sa promesse — <em>« Des objets qui durent, livrés sans détour »</em> — l'engage à livrer en trois jours ouvrés. Or la moitié de son assortiment arrive par la mer ou par la route avec des délais de huit à quatorze jours, variables. Entre ces deux horloges, il y a le stock, trois entrepôts, un transporteur et une centaine de personnes qui prennent des décisions avec des objectifs différents.</p>
+
+  <h3>Trente jours d'activité simulée</h3>
+  <p>Les chiffres ci-dessous sont ceux d'une exécution réelle du moteur, du lundi 2 mars au mardi 31 mars 2026 du calendrier virtuel : <code>uv run datafactory run --days 30 --id ref-30j</code> (profil standard, graine 42, moteur 1.3.0). Ils décrivent le comportement du modèle, pas une vérité économique.</p>
+  <div class="chiffres-cles">
+    <div class="chiffre-cle"><div class="cv">41 337</div><div class="cl">commandes en 30 jours (1 378 par jour)</div></div>
+    <div class="chiffre-cle"><div class="cv">11,4 M ƒ</div><div class="cl">chiffre d'affaires reconnu à l'expédition</div></div>
+    <div class="chiffre-cle"><div class="cv">5,5 %</div><div class="cl">marge opérationnelle (objectif : 8 %)</div></div>
+    <div class="chiffre-cle"><div class="cv">92,3 %</div><div class="cl">livraisons à la date promise (objectif : 92 %)</div></div>
+    <div class="chiffre-cle"><div class="cv">12,1 j</div><div class="cl">de stock en moyenne (plafond : 15 jours)</div></div>
+  </div>
+  <p>Autres repères du même run : 99 821 clients actifs en fin de période ; panier moyen de 288,6 ƒ, mais panier médian de 176,2 ƒ ; 99,1 % des commandes servies sans attente de stock, 375 mises en attente et 111 ventes perdues parce qu'un article était affiché indisponible ; 1 490 réclamations ; 2 191 clients perdus et 2 012 acquis. Presque toutes les attentes de stock (362 sur 375) se concentrent du 10 au 14 mars ; 349 ne manquent que d'articles de jardin, fournis par Verdane, et 276 sont à Brévine, où un camion de Verdane attendu le 10 arrive le 14. C'est l'histoire de la collection 05.</p>
+
+  <aside class="encadre encadre-limite"><h3>Ce que ces chiffres ne disent pas</h3>
+    <p>La ponctualité de 92 % est une moyenne qui masque des creux : sur le run de 90 jours (<code>--days 90 --id ref-90j</code>, même graine, moteur 1.3.0), elle vaut 98 % la première semaine (files vides au démarrage : une période de chauffe), 87,1 % la troisième, 93 à 94 % la plupart des semaines suivantes, puis 85,0 % et 88,9 % les semaines 11 et 12. Les creux ne viennent plus des entrepôts, dont le plan de charge hebdomadaire suit la saison, mais de l'approvisionnement : la montée du printemps (jardin, plein air) dépasse une prévision qui apprend avec retard. La revue de réalisme (<code>docs/revues/realisme-metier.md</code>) détaille ce constat et les autres écarts du modèle.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Le modèle économique</h2>
+  <p>Ostral achète à six fournisseurs, stocke dans trois entrepôts et revend avec une marge brute qui va de 30 % (petit électroménager) à 55 % (cadeaux et papeterie). Sur le run de référence, la marge brute s'établit à 39,6 % du chiffre d'affaires. Tout le reste se joue dans ce qu'il en reste :</p>
+  <table class="tableau">
+    <caption>Du chiffre d'affaires au résultat — run ref-30j</caption>
+    <thead><tr><th>Poste</th><th class="num">Montant (ƒ)</th><th class="num">% du CA</th><th>Qui le pilote</th></tr></thead>
+    <tbody>
+      <tr><td>Chiffre d'affaires reconnu</td><td class="num">11 439 354</td><td class="num">100,0</td><td>Commerce, Marketing</td></tr>
+      <tr><td>Coût d'achat des marchandises vendues</td><td class="num">6 908 700</td><td class="num">60,4</td><td>Approvisionnement</td></tr>
+      <tr><td>Frais fixes : loyers des entrepôts (799 200), siège (1 140 000), informatique (270 000), divers (240 000)</td><td class="num">2 449 200</td><td class="num">21,4</td><td>Direction générale</td></tr>
+      <tr><td>Transport (6,40 ƒ par colis de 30 kg au plus + 0,35 ƒ/kg)</td><td class="num">473 134</td><td class="num">4,1</td><td>Logistique</td></tr>
+      <tr><td>Personnel d'entrepôt (préparation, réception, soutien)</td><td class="num">336 306</td><td class="num">2,9</td><td>Logistique, RH</td></tr>
+      <tr><td>Commissions de la place de marché</td><td class="num">197 995</td><td class="num">1,7</td><td>Commerce</td></tr>
+      <tr><td>Remboursements et gestes commerciaux</td><td class="num">163 350</td><td class="num">1,4</td><td>Service client (causés ailleurs)</td></tr>
+      <tr><td>Marketing (60 ƒ par client acquis)</td><td class="num">120 720</td><td class="num">1,1</td><td>Marketing</td></tr>
+      <tr><td>Coût de possession du stock (25 %/an)</td><td class="num">53 808</td><td class="num">0,5</td><td>Approvisionnement</td></tr>
+      <tr><td>Service client</td><td class="num">51 480</td><td class="num">0,5</td><td>Service client</td></tr>
+      <tr><td>Coût des bons de commande (30 à 1 200 ƒ par bon)</td><td class="num">45 050</td><td class="num">0,4</td><td>Approvisionnement</td></tr>
+      <tr><td>Pénalités de retard versées aux professionnels</td><td class="num">5 067</td><td class="num">0,0</td><td>Logistique, Commerce</td></tr>
+      <tr><td><strong>Résultat opérationnel</strong></td><td class="num"><strong>634 545</strong></td><td class="num"><strong>5,5</strong></td><td>Direction générale</td></tr>
+    </tbody>
+  </table>
+  <p>Lecture de directeur : avec des frais fixes qui absorbent plus d'un cinquième du chiffre d'affaires, Ostral vit de son volume. Chaque point de chiffre d'affaires perdu par une rupture ou un client parti pèse lourd ; chaque point de coût logistique économisé pèse peu (le personnel d'entrepôt ne représente que 2,9 % du chiffre d'affaires). C'est pour cette raison qu'une politique de réduction des effectifs ne gagne presque rien et coûte des clients (collection 02, et l'expérience 1 du laboratoire). Depuis le moteur 1.3.0, les frais fixes sont décomposés en postes et la marge en résulte : elle n'est plus réglée sur un objectif.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Le territoire et ses acteurs</h2>
+  <figure class="schema">
+    <svg viewBox="0 0 800 420" role="img" aria-label="Carte des Marches d'Ilvane : cinq zones de clientèle, trois entrepôts, six fournisseurs">
+      <defs><marker id="fl1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9A4A1F"/></marker></defs>
+      <rect class="mer" x="0" y="0" width="800" height="420"/>
+      <path class="terre" d="M90,40 C240,10 520,20 760,50 L780,380 C600,410 300,405 150,395 C120,330 60,300 70,240 C80,170 60,110 90,40 z"/>
+      <!-- routes entre entrepôts -->
+      <path class="route" d="M144,260 L400,200"/><path class="route" d="M400,200 L640,126"/><path class="route" d="M144,260 C300,330 520,300 640,126"/>
+      <!-- zones (x,y de company.yaml × 800 × 420) -->
+      <circle class="zone" cx="144" cy="260" r="46"/><text class="tb" x="144" y="322" text-anchor="middle">Port-Sauge</text><text class="t2" x="144" y="336" text-anchor="middle">port dense · 24 % des clients</text>
+      <circle class="zone" cx="400" cy="200" r="40"/><text class="tb" x="400" y="256" text-anchor="middle">Brévine</text><text class="t2" x="400" y="270" text-anchor="middle">carrefour · 18 %</text>
+      <circle class="zone" cx="640" cy="126" r="54"/><text class="tb" x="640" y="196" text-anchor="middle">Calmeterre</text><text class="t2" x="640" y="210" text-anchor="middle">métropole · 32 %</text>
+      <circle class="zone" cx="528" cy="294" r="36"/><text class="tb" x="528" y="345" text-anchor="middle">Les Lisières</text><text class="t2" x="528" y="359" text-anchor="middle">périurbain · 16 %</text>
+      <circle class="zone" cx="288" cy="67" r="30"/><text class="tb" x="288" y="112" text-anchor="middle">Haute-Comté</text><text class="t2" x="288" y="126" text-anchor="middle">rural montagneux · 10 %</text>
+      <!-- entrepôts -->
+      <rect class="entrepot" x="136" y="252" width="16" height="16"/><text class="t" x="160" y="250">W-PSG plateforme portuaire</text>
+      <rect class="entrepot" x="390" y="190" width="20" height="20"/><text class="t" x="416" y="186">W-BRV entrepôt central</text>
+      <rect class="entrepot" x="634" y="120" width="12" height="12"/><text class="t" x="652" y="118">W-CLM dépôt urbain</text>
+      <!-- fournisseurs -->
+      <circle class="fourn" cx="430" cy="226" r="5"/><text class="t2" x="438" y="230">Atelier Ferrand (3 j)</text>
+      <circle class="fourn" cx="540" cy="270" r="5"/><text class="t2" x="548" y="274">Verdane Jardin (6 j)</text>
+      <circle class="fourn" cx="120" cy="238" r="5"/><text class="t2" x="20" y="226">Papeterie Brune (4 j)</text>
+      <path class="imp" d="M20,380 C60,340 100,300 132,272"/><text class="t2" x="14" y="398">Nordhalle (mer, 14 j) · Kestrel (mer, 10 j)</text>
+      <path class="imp" d="M790,240 C720,230 470,220 414,206"/><text class="t2" x="646" y="258">Lumio (route, 8 j)</text>
+    </svg>
+    <figcaption>Le territoire fictif d'Ostral. Positions et parts de clientèle issues de <code>companies/ostral/company.yaml</code> ; délais fournisseurs contractuels, avant aléas.</figcaption>
+  </figure>
+  <h3>Trois entrepôts aux rôles différents</h3>
+  <ul>
+    <li><strong>Brévine (W-BRV)</strong>, l'entrepôt central : tout l'assortiment, la plus grande équipe (7,4 préparateurs par équipe), enlèvement à 17 h, fermé le dimanche.</li>
+    <li><strong>Port-Sauge (W-PSG)</strong>, la plateforme portuaire : elle reçoit les importations et sert l'ouest ; 4 préparateurs par équipe, enlèvement dès 16 h. Sur 90 jours (moteur 1.3.0), le plan de charge hebdomadaire la maintient à 76 % d'utilisation en moyenne, contre 82 % à Brévine, l'entrepôt le plus chargé.</li>
+    <li><strong>Calmeterre (W-CLM)</strong>, le dépôt urbain : seulement les références les plus vendues (classes A et B), ouvert sept jours sur sept, enlèvement à 18 h. Une commande de la métropole qui contient une seule référence peu courante part de Brévine, à deux jours.</li>
+  </ul>
+  <h3>Cinq familles de clients</h3>
+  <p>Foyers urbains (34 % des clients), familles périurbaines (30 %), amateurs de plein air (14 %), clients occasionnels (18 %) et professionnels de l'hébergement (4 %). Ces derniers commandent souvent et en grande quantité, et sont les plus sensibles aux retards. Dans le run de référence, ils passent 13,7 % des commandes et représentent 39,5 % de la valeur commandée. La revue de réalisme avait jugé excessif le poids qu'ils avaient dans le moteur 1.0.0 (58,7 %) ; la calibration 1.2.0 l'a réduit à un niveau plausible pour un distributeur qui sert l'hôtellerie.</p>
+  <aside class="encadre encadre-intuition"><h3>Intuition</h3>
+    <p>Regardez la carte et demandez-vous où Ostral sera le plus souvent en retard. La Haute-Comté est loin de tout entrepôt, et la promesse y est la même qu'ailleurs : trois jours. Sur 90 jours simulés (moteur 1.3.0), c'est bien la zone la moins ponctuelle (80,2 %), devant Calmeterre (89,8 %), servie en partie depuis Brévine ; les autres zones dépassent 94 %.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Les tensions qui font l'intérêt du modèle</h2>
+  <p>La stratégie affiche quatre objectifs : croître de 15 % par an, livrer 92 % des commandes à la date promise, maintenir 8 % de marge opérationnelle, ne pas dépasser 15 jours de stock. Pris un par un, chacun est raisonnable. Ensemble, ils se contredisent :</p>
+  <ul>
+    <li>La promesse pousse à stocker davantage ; l'objectif de stock pousse à stocker moins.</li>
+    <li>Les promotions dopent le chiffre d'affaires mais saturent les entrepôts et dégradent la promesse.</li>
+    <li>Réduire les effectifs améliore le coût par colis mais allonge les files de préparation.</li>
+  </ul>
+  <p>Ces tensions ne sont pas des défauts d'Ostral : elles existent dans toute entreprise qui vend plus vite qu'elle ne s'approvisionne. La collection 02 montre qui, dans l'organisation, porte chaque objectif et qui arbitre.</p>
+  <aside class="encadre encadre-experience"><h3>Expérience</h3>
+    <p>Lancez le même mois avec 30 % de demande en plus : <code>uv run datafactory run --days 30 --set demand_multiplier=1.3 --id demande-130</code>. Sur nos essais (graine 42, moteur 1.3.0), la ponctualité tombe à 65,8 %, les réclamations passent de 1 490 à 5 122… et la marge opérationnelle monte à 8,7 %, contre 5,5 %. Avant de lire la suite, demandez-vous pourquoi le compte de résultat ne voit pas encore la catastrophe.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Comment Ostral est décrite</h2>
+  <p>Toute l'entreprise tient dans deux fichiers lisibles : <code>companies/ostral/company.yaml</code> (format <code>datafactory.company/1</code> : zones, entrepôts, transporteur, catégories, fournisseurs, segments, canaux, départements, applications) et <code>companies/ostral/processes.yaml</code> (processus, systèmes sources, interactions, fiches des types d'événements). Le catalogue de 120 références (profil standard) est généré de façon déterministe à partir d'une graine propre au catalogue (7), indépendante de la graine de simulation : deux scénarios partagent ainsi les mêmes produits.</p>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+    <p>Une vraie enseigne d'équipement de la maison gère des milliers de références. Le modèle en garde 120, classées A, B, C par popularité, pour que chaque article reste observable et que le run de 30 jours s'exécute en une dizaine de secondes. Les mécanismes (rotation, ruptures, saisonnalité par catégorie) sont préservés ; les effets de très longue traîne ne le sont pas.</p>
+  </aside>
+  <aside class="encadre encadre-limite"><h3>Limite du modèle</h3>
+    <p>Pas de concurrence, pas d'élasticité-prix, pas de budget marketing pilotable (chaque client acquis coûte 60 ƒ, même venu par le bouche-à-oreille), pas de retours de rétractation, un seul transporteur. La liste complète des interactions non modélisées figure dans <code>processes.yaml</code> (section <code>interactions</code>, <code>modeled: false</code>).</p>
+  </aside>
+</section>
+
+<section class="transfert"><h2>Ailleurs</h2>
+  <p>L'écart entre le délai promis au client et le délai d'approvisionnement structure bien d'autres secteurs : une pharmacie hospitalière (urgence immédiate, fournisseurs à plusieurs semaines), un constructeur de vélos (saison courte, composants d'Asie), un éditeur scolaire (rentrée fixe, impression longue). Dans chaque cas, cherchez où se loge l'écart : stock, capacité de réserve, ou promesse ajustée.</p>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a><a href="02-organisation.html">Suite : l'organisation →</a></footer>
+</body>
+</html>

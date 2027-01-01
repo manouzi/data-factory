@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypothèses du modèle — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 15 — Le laboratoire d'expériences</p>
+  <h1>Les hypothèses du modèle</h1>
+  <p class="doc-chapo">Ce que le moteur d'Ostral simule, ce qu'il simplifie, et ce qu'il ignore. À lire avant de croire un résultat.</p>
+  <ul class="doc-meta"><li>Lecture : 20 min</li><li>Composant : moteur de simulation 1.3.0</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+  <section class="niveau" data-niveau="directeur">
+    <h2>En une minute</h2>
+    <p>Le moteur est un <strong>modèle</strong> : une caricature chiffrée et cohérente d'une entreprise imaginaire.
+    Il sert à voir des <strong>mécanismes</strong> (files d'attente, délais, amplifications, effets différés) et à
+    comparer des décisions toutes choses égales par ailleurs. Il ne prédit rien du monde réel. Ses ordres de
+    grandeur ont été calibrés pour être vraisemblables (ponctualité 91 à 93 %, taux de service 99 % avec des
+    ruptures réelles mais rares, 10 à 13 jours de stock, marge opérationnelle 7 % en standard), pas mesurés sur une entreprise existante.</p>
+    <aside class="encadre encadre-limite"><h3>Trois limites à garder en tête</h3>
+      <ul>
+        <li>Les responsables sont des <strong>règles</strong> fixes, pas des personnes qui apprennent ou négocient.</li>
+        <li>Il n'y a <strong>ni concurrent, ni trésorerie, ni élasticité prix</strong> hors promotions.</li>
+        <li>Les effets au-delà de l'horizon simulé (clients perdus pour des années) ne sont <strong>pas comptés</strong>.</li>
+      </ul></aside>
+  </section>
+
+  <section class="niveau" data-niveau="apprenant">
+    <h2>Temps et hasard</h2>
+    <ul>
+      <li><strong>Pas de temps d'une heure.</strong> Chaque heure : acquisition de clients, demande, affectation,
+      préparation, enlèvement transporteur (à heure de coupure), livraisons, service client. Les événements sont
+      horodatés à la minute et respectent la causalité (un effet n'est jamais daté avant sa cause).</li>
+      <li><strong>Six flux aléatoires indépendants</strong> (demande, contenu des commandes, logistique,
+      fournisseurs, service, clients), réinitialisés chaque jour à partir de (graine, flux, jour). Deux scénarios
+      de même graine partagent donc leurs tirages : c'est la technique des <em>nombres aléatoires communs</em>.
+      Elle n'est pas parfaite : si un scénario fait partir un client, ses commandes futures disparaissent ; c'est
+      une rétroaction voulue, pas un défaut. Mesuré : 84 % des commandes restent identiques sur 12 jours quand on
+      réduit de 25 % la capacité d'un entrepôt.</li>
+      <li><strong>Chauffe.</strong> La simulation démarre files vides : la première semaine est trop favorable
+      (ponctualité ≈ 97 %). Les expériences observent à partir du jour 7 à 21.</li>
+    </ul>
+
+    <h2>Clients et demande</h2>
+    <ul>
+      <li>Quatre segments (occasionnels, familles, passionnés, professionnels) ; demande de Poisson par segment,
+      zone et heure, modulée par le jour de la semaine, la saison, les campagnes et la satisfaction.</li>
+      <li><strong>Satisfaction</strong> : mémoire exponentielle asymétrique (une mauvaise expérience pèse 0,45, une
+      bonne 0,20). Probabilité d'acheter = min(1, satisfaction / 0,80). Attrition quotidienne qui croît quand la
+      satisfaction baisse. Bouche-à-oreille : l'acquisition dépend du carré de la satisfaction moyenne du segment.</li>
+      <li><strong>Campagnes</strong> : hausse de fréquence × sensibilité du segment, remise sur toutes les commandes
+      éligibles, et report d'achat (30 % par défaut des achats supplémentaires ne sont qu'avancés, d'où un creux
+      après la campagne).</li>
+      <li><strong>Rupture</strong> : sur le web, l'application et la place de marché, un article indisponible dans
+      tous les entrepôts fait renoncer le client avec probabilité 0,6 (vente perdue) ; le B2B attend.</li>
+      <li><strong>Absent</strong> : élasticité prix permanente, concurrence, saturation du marché, effets de
+      notoriété durables.</li>
+    </ul>
+
+    <h2>Entrepôts et transport</h2>
+    <ul>
+      <li>Trois entrepôts, affectation <em>tout ou rien</em> au meilleur entrepôt qui a tout le stock (pas de
+      fractionnement, pas de transfert entre entrepôts). Conséquence mesurée : une commande en attente de stock
+      attend le délai de l'importateur et sera presque toujours en retard ; sous 98 % de taux de service, la ponctualité
+      passe sous 90 %.</li>
+      <li><strong>Préparation</strong> : capacité en lignes par heure d'ouverture, files FIFO (ou triées par urgence
+      si la consigne est donnée). Productivité réduite jusqu'à 30 % quand l'entrepôt est plein à plus de 85 %
+      (congestion). Erreur de préparation par ligne, plus fréquente sous pression.</li>
+      <li><strong>Plan de charge</strong> : chaque lundi, l'effectif est ajusté sur les lignes de la semaine passée
+      et la saison (utilisation visée 85 %, paliers de 5 %). Au-delà de 1,1 fois l'effectif nominal, le renfort est de l'intérim (39 ƒ/h, productivité
+      75 %) ; sous l'effectif nominal, la baisse est limitée à 5 % par semaine (préavis). Intérim de crise optionnel,
+      avec trois jours de délai. Chaque préparateur s'accompagne de 0,8 ETP de soutien
+      (emballage, chargement, encadrement) : une capacité de réserve coûte, même inoccupée.</li>
+      <li><strong>Stockage</strong> borné : au-delà de la capacité, la réception d'un bon est différée.</li>
+      <li><strong>Transport</strong> : une capacité en colis par entrepôt et par jour ; les colis au-delà attendent le
+      lendemain. Un colis fait au plus 30 kg. Capacité au-delà du contrat payée 1,5 ƒ par colis-jour.</li>
+      <li><strong>Livraison</strong> : délai aléatoire selon la zone, incidents possibles (échec, casse).</li>
+    </ul>
+
+    <h2>Approvisionnement</h2>
+    <ul>
+      <li>Six fournisseurs ; délais aléatoires (dont grèves et retards en option) ; date confirmée = délai nominal
+      plus le report de capacité connu à la commande.</li>
+      <li>Politique de stock de base, revue périodique par fournisseur (7 jours pour les importateurs, 2 à 3 jours
+      sinon), prévision par lissage exponentiel, stock de sécurité z·√((L+R)σ² + (cv·L·d)²) plus une couverture
+      de sécurité, minimum de commande, coût fixe de 60 ƒ par bon, possession 25 % par an (capital 10 %, stockage et
+      manutention 8 %, démarque et obsolescence 7 %). Stock de sécurité statistique z = 1,0 sur la seule variabilité de la demande ; le risque de
+      délai est couvert par une couverture graduée (2 jours pour les locaux, 5 pour les régionaux, 10 à 12 pour les
+      importateurs). Coût d'un bon : 30 ƒ en local, 1 200 ƒ pour un import (fret, dédouanement).
+      Les ruptures viennent surtout des importateurs (Kestrel, Nordhalle) et de la montée saisonnière du printemps.</li>
+      <li>Les fournisseurs ne rationnent pas et ne réagissent pas à la variabilité des commandes.</li>
+    </ul>
+
+    <h2>Service client</h2>
+    <ul>
+      <li>Réclamations ouvertes après un retard, une erreur, une casse ; conseillers de 8 h à 19 h, fermé le dimanche.</li>
+      <li>Sous consigne de rapidité : accusés de réception et clôtures hâtives, qui rouvrent (au plus deux fois).</li>
+      <li>Remboursements, gestes commerciaux, pénalités contractuelles B2B (3 % par jour de retard, plafond 15 %).</li>
+    </ul>
+  </section>
+
+  <section class="niveau" data-niveau="architecte">
+    <h2>Pilotage et comptabilité</h2>
+    <ul>
+      <li><strong>Responsables</strong> (optionnels) : une règle hebdomadaire par département, qui lit ses propres
+      indicateurs de la semaine mesurée et agit sur un levier après un délai. En mode centralisé, un arbitre refuse
+      les décisions qui dégradent un objectif global et coordonne les promotions avec la logistique. Les règles ne
+      lisent pas les indicateurs de la plateforme data (limite identifiée par la critique du modèle).</li>
+      <li><strong>Résultat opérationnel</strong> = marge brute des expéditions − logistique (personnel, transport,
+      réception, possession) − service client − marketing (campagnes et acquisition) − remboursements et pénalités
+      − commissions − achats (coût fixe des bons) − frais fixes décomposés (loyer proportionnel à la capacité de
+      stockage, informatique, siège, divers : 81 640 ƒ par jour calendaire au profil standard) ; la marge en résulte.
+      Les frais fixes étant imputés par jour calendaire, la marge d'un dimanche est très négative : lisez la marge
+      glissante sur 7 jours (<code>op_margin_7d</code>).</li>
+      <li>Chiffre d'affaires reconnu à l'expédition. Pas de trésorerie, de créances, ni de financement du stock.</li>
+      <li><strong>Profils</strong> : découverte = 15 % de la taille d'Ostral. Les files y sont plus courtes, donc plus
+      sensibles au hasard ; la marge y est plus élevée (près de 10 % contre 7 %), car le loyer suit la capacité de stockage du profil. En 1.3.0, ponctualité et ruptures sont
+      comparables entre les deux profils (écart de 1,5 point au plus sur 90 jours, graines 42 et 7). Les
+      expériences du portail tournent en découverte ; l'expérience 6 (résilience) a été
+      rejouée en profil standard pour contrôle (voir sa page) ; les autres ne l'ont pas été.</li>
+    </ul>
+    <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+      <p>Un pas horaire plutôt qu'un moteur à événements continus : plus simple à lire et à rejouer, mais les
+      phénomènes de moins d'une heure (micro-files, pics de quelques minutes) sont lissés.</p></aside>
+    <h2>Performance mesurée</h2>
+    <p>Profil standard, graine 42, machine partagée chargée (les temps écoulés sont donc majorés) : 30 jours en 11 s,
+    90 jours en 34 s, 365 jours en 89 s avec journal des événements (3,3 millions d'événements, 2,4 Go de mémoire
+    au maximum) ; 365 jours sans journal : 1,3 Go. Commande : <code>uv run python -m datafactory.lab bench --days 30 90 365</code>.</p>
+    <h2>Pour aller plus loin</h2>
+    <p>Journal des versions et des corrections : <code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>. Critique
+    indépendante du modèle : <code>docs/revues/critique-modele.md</code>. Revue de réalisme métier :
+    <code>docs/revues/realisme-metier.md</code>.</p>
+  </section>
+</main>
+<footer class="doc-footer"><a href="index.html">Laboratoire</a> · <a href="../index.html">Portail</a></footer>
+</body>
+</html>

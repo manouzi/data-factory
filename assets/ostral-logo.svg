@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Ostral">
+  <!-- Logotype d'Ostral : un « O » ouvert d'où part une route droite. « Livré sans détour. » -->
+  <path d="M24.6 9.2A11 11 0 1 0 24.6 22.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/>
+  <path d="M10.5 16H29" fill="none" stroke="currentColor" stroke-width="2.2"/>
+  <path d="M25 11.8 29.3 16 25 20.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>
+  <circle cx="10" cy="16" r="2.4" fill="currentColor"/>
+</svg>

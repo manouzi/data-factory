@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'organisation d'Ostral — Data Factory</title>
+<link rel="stylesheet" href="../../assets/df.css">
+<script defer src="../../assets/portal.js"></script>
+<style>
+  .schema .boite { fill: var(--calque, #FAF8F3); stroke: var(--encre, #1A2130); stroke-width: 1; }
+  .schema .boite-dg { fill: var(--encre, #1A2130); }
+  .schema .t { font-size: 12px; fill: var(--encre, #1A2130); }
+  .schema .tw { font-size: 12px; fill: var(--encre-inverse, #F6F3EC); font-weight: 600; }
+  .schema .tb { font-size: 12.5px; font-weight: 600; fill: var(--encre, #1A2130); }
+  .schema .t2 { font-size: 10.5px; fill: var(--encre-3, #596070); }
+  .schema .tension { stroke: var(--flux-causal, #8B2F5C); stroke-width: 1.6; fill: none; stroke-dasharray: 5 3; }
+  .schema .tt { font-size: 10.5px; fill: var(--flux-causal, #8B2F5C); font-style: italic; }
+  .schema .lien { stroke: var(--filet-fort, #A39A86); stroke-width: 1; fill: none; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 02 — L'organisation</p>
+  <h1>Neuf départements, quatre objectifs, aucun chef de la promesse</h1>
+  <p class="doc-chapo">Chaque département d'Ostral est évalué sur ses propres indicateurs. La promesse faite au client, elle, n'appartient à personne : elle est produite par tous.</p>
+  <ul class="doc-meta"><li>Moteur 1.3.0, run ref-30j, graine 42</li><li>Lecture : 12 min</li><li>Sources : company.yaml, processes.yaml, engine.py (pilotage)</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<nav class="doc-niveaux" aria-label="Niveau de lecture">
+  <button data-niveau="directeur">Directeur</button><button data-niveau="apprenant">Apprenant</button><button data-niveau="architecte">Architecte</button>
+</nav>
+<main class="doc-body">
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Qui fait quoi</h2>
+  <table class="tableau">
+    <caption>Départements, responsabilités, indicateurs suivis (company.yaml)</caption>
+    <thead><tr><th>Département</th><th>Responsable</th><th>Ce qu'il fait</th><th>Jugé sur</th><th>Outils</th></tr></thead>
+    <tbody>
+      <tr><td><strong>DG</strong> Direction générale</td><td>Directrice générale</td><td>Fixe les objectifs, arbitre entre promesse et marge</td><td>chiffre d'affaires, marge opérationnelle, ponctualité</td><td>BI</td></tr>
+      <tr><td><strong>COM</strong> Commerce</td><td>Directeur commercial</td><td>Prend les commandes sur quatre canaux, fixe la promesse de délai, lance des promotions réactives</td><td>chiffre d'affaires, commandes, panier moyen</td><td>OMS, CRM</td></tr>
+      <tr><td><strong>MKT</strong> Marketing</td><td>Responsable marketing</td><td>Acquiert des clients, conçoit les campagnes</td><td>clients actifs, conversion, rentabilité des campagnes</td><td>CRM</td></tr>
+      <tr><td><strong>APR</strong> Approvisionnement</td><td>Responsable approvisionnement</td><td>Prévoit la demande, décide des commandes aux six fournisseurs selon leur calendrier de revue</td><td>jours de stock, taux de service, ponctualité fournisseurs</td><td>ERP</td></tr>
+      <tr><td><strong>LOG</strong> Logistique</td><td>Directeur des opérations</td><td>Reçoit, prépare, expédie depuis trois entrepôts ; gère le transporteur</td><td>file de préparation, coût par colis, utilisation</td><td>WMS, TMS</td></tr>
+      <tr><td><strong>SAV</strong> Service client</td><td>Responsable relation client</td><td>Traite les réclamations, accorde gestes et remboursements, autorise les retours</td><td>tickets ouverts, temps de réponse, satisfaction</td><td>HDK</td></tr>
+      <tr><td><strong>RH</strong> Ressources humaines</td><td>Responsable RH</td><td>Gère l'absentéisme et l'intérim des entrepôts</td><td>absentéisme, intérim</td><td>ERP</td></tr>
+      <tr><td><strong>DSI</strong> Informatique</td><td>DSI</td><td>Exploite les six applications transactionnelles</td><td>disponibilité, incidents</td><td>OMS, WMS, ERP, CRM, TMS, HDK</td></tr>
+      <tr><td><strong>DATA</strong> Data</td><td>Responsable data</td><td>Construit l'entrepôt de données et les indicateurs</td><td>fraîcheur, qualité</td><td>DWH, BI</td></tr>
+    </tbody>
+  </table>
+  <p>Remarquez ce qui manque : <strong>aucun département n'est jugé sur la ponctualité, sauf la direction générale.</strong> La logistique la produit en grande partie, mais elle est évaluée sur le coût et la file ; le commerce la promet, mais il est évalué sur le chiffre d'affaires ; l'approvisionnement la rend possible par le stock, mais il est évalué sur les jours de stock. La ponctualité est un résultat collectif sans propriétaire opérationnel, ce qui est très fréquent dans les entreprises réelles.</p>
+</section>
+
+<section class="niveau" data-niveau="directeur">
+  <h2>Les objectifs contradictoires</h2>
+  <figure class="schema">
+    <svg viewBox="0 0 800 380" role="img" aria-label="Tensions entre les objectifs des départements">
+      <defs><marker id="at" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8B2F5C"/></marker></defs>
+      <rect class="boite-dg" x="310" y="20" width="180" height="50"/><text class="tw" x="400" y="42" text-anchor="middle">Direction générale</text><text class="tw" x="400" y="59" text-anchor="middle" style="font-weight:400;font-size:10.5px">arbitre : promesse ↔ marge</text>
+      <path class="lien" d="M400,70 L400,100 M110,100 L690,100 M110,100 L110,130 M290,100 L290,130 M510,100 L510,130 M690,100 L690,130"/>
+      <rect class="boite" x="30" y="130" width="160" height="62"/><text class="tb" x="110" y="152" text-anchor="middle">Commerce</text><text class="t2" x="110" y="170" text-anchor="middle">plus de commandes</text><text class="t2" x="110" y="183" text-anchor="middle">promesse courte</text>
+      <rect class="boite" x="210" y="130" width="160" height="62"/><text class="tb" x="290" y="152" text-anchor="middle">Approvisionnement</text><text class="t2" x="290" y="170" text-anchor="middle">moins de stock</text><text class="t2" x="290" y="183" text-anchor="middle">(≤ 15 jours)</text>
+      <rect class="boite" x="430" y="130" width="160" height="62"/><text class="tb" x="510" y="152" text-anchor="middle">Logistique</text><text class="t2" x="510" y="170" text-anchor="middle">coût par colis bas</text><text class="t2" x="510" y="183" text-anchor="middle">équipes au plus juste</text>
+      <rect class="boite" x="610" y="130" width="160" height="62"/><text class="tb" x="690" y="152" text-anchor="middle">Marketing</text><text class="t2" x="690" y="170" text-anchor="middle">campagnes, remises</text><text class="t2" x="690" y="183" text-anchor="middle">plus de clients</text>
+      <path class="tension" d="M110,192 L110,212 L290,212 L290,192"/><text class="tt" x="200" y="230" text-anchor="middle">promesse courte ↔ stock bas</text>
+      <path class="tension" d="M540,192 L540,212 L690,212 L690,192"/><text class="tt" x="615" y="230" text-anchor="middle">pics de campagne ↔ équipes justes</text>
+      <path class="tension" marker-end="url(#at)" d="M470,192 L470,260 L390,260 L390,288"/><text class="tt" x="462" y="250" text-anchor="end">erreurs sous pression → réclamations</text>
+      <path class="tension" marker-end="url(#at)" d="M640,288 L640,250 L560,250 L560,196"/><text class="tt" x="648" y="270">renfort tardif</text>
+      <rect class="boite" x="230" y="290" width="160" height="62"/><text class="tb" x="310" y="312" text-anchor="middle">Service client</text><text class="t2" x="310" y="330" text-anchor="middle">répondre vite</text><text class="t2" x="310" y="343" text-anchor="middle">aux défauts des autres</text>
+      <rect class="boite" x="560" y="290" width="160" height="62"/><text class="tb" x="640" y="312" text-anchor="middle">RH</text><text class="t2" x="640" y="330" text-anchor="middle">renforts lents (3 j)</text><text class="t2" x="640" y="343" text-anchor="middle">et coûteux (39 ƒ/h)</text>
+    </svg>
+    <figcaption>Chaque flèche en tirets relie deux objectifs qu'on ne peut pas maximiser ensemble. Seule la direction générale voit les deux extrémités.</figcaption>
+  </figure>
+  <p>Ces tensions ne se règlent pas une fois pour toutes : elles se règlent chaque semaine, par des décisions. Le laboratoire permet de les rejouer. Sur 30 jours (graine 42, moteur 1.3.0), un responsable logistique qui réduit ses équipes de 8 % dès que le coût par colis dépasse sa cible (<code>--set 'managers={"LOG":"cost"}'</code>) fait baisser ce coût de 20,45 à 20,21 ƒ. La ponctualité passe de 92,3 % à 91,8 %, les réclamations de 1 490 à 1 586, et la marge opérationnelle ne bouge pas (5,5 %) : les 8 200 ƒ économisés en personnel sont repris par 12 600 ƒ de remboursements supplémentaires. Son indicateur s'améliore ; le résultat de l'entreprise, non, et ce sont les clients qui paient la différence. Remarquez aussi que deux régulateurs agissent sur le même effectif : la règle du responsable et le plan de charge hebdomadaire, qui remonte Brévine à ×1,05 la dernière semaine.</p>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Qui arbitre quoi</h2>
+  <p>Dans le moteur, les comportements de pilotage sont <strong>désactivés par défaut</strong>, sauf le plan de charge hebdomadaire de la logistique, qui est une fonction normale de l'entreprise : la référence est une entreprise où aucun responsable ne réagit à ses indicateurs, pour que l'effet de chaque politique puisse être isolé. On les active par le paramètre <code>managers</code>. Tous décident tous les sept jours, sur la fenêtre des sept derniers jours.</p>
+  <table class="tableau">
+    <caption>Règles de décision disponibles (engine.py, moteur 1.3.0)</caption>
+    <thead><tr><th>Décideur</th><th>Politique</th><th>Observe</th><th>Décide</th><th>Levier</th></tr></thead>
+    <tbody>
+      <tr><td>LOG</td><td><em>plan de charge</em> (actif par défaut)</td><td>lignes demandées la semaine écoulée, saison attendue</td><td>effectif visé pour 85 % d'utilisation, par paliers de 5 % ; au-delà de ×1,1 la capacité ajoutée est de l'intérim (39 ƒ/h, 75 % de productivité) ; baisse de 5 % par semaine au plus</td><td>effectif de préparation par entrepôt</td></tr>
+      <tr><td>LOG</td><td><code>cost</code></td><td>coût logistique par colis</td><td>−8 % d'effectif si coût &gt; cible + 3 % ; +3 % si &lt; cible − 5 % (cible par défaut : −5 % sur le coût de la première semaine observée)</td><td>effectif de préparation par entrepôt</td></tr>
+      <tr><td>LOG</td><td><code>service</code></td><td>file de préparation, utilisation</td><td>+12 % si file &gt; 0,6 jour ; −5 % si utilisation &lt; 70 %</td><td>effectif de préparation</td></tr>
+      <tr><td>LOG</td><td><code>otd</code></td><td>ponctualité</td><td>sous l'objectif (92 %) : préparer d'abord les commandes encore livrables à temps, les retards attendront</td><td>ordre de préparation</td></tr>
+      <tr><td>APR</td><td><code>stock</code></td><td>jours de stock</td><td>z −0,3 si au-dessus de la cible (par défaut −15 % sur la première semaine observée)</td><td>stock de sécurité z</td></tr>
+      <tr><td>APR</td><td><code>service</code></td><td>taux de service</td><td>z +0,3 si &lt; 95 %</td><td>stock de sécurité z</td></tr>
+      <tr><td>COM</td><td><code>revenue</code></td><td>chiffre d'affaires de la semaine</td><td>promotion −12 % pendant 5 jours si sous l'objectif + 5 % (objectif par défaut : la première semaine observée)</td><td>campagnes</td></tr>
+      <tr><td>SAV</td><td><code>speed</code></td><td>délai de réponse</td><td>au-dessus de 6 h : répondre plus vite, quitte à clore sans résoudre</td><td>consigne aux conseillers</td></tr>
+      <tr><td>DG</td><td><code>global</code></td><td>ponctualité, taux de service, marge</td><td>si ponctualité &lt; 90 % : renforce les entrepôts chargés et relève z ; si marge &lt; 6 % et ponctualité &gt; 94 % : allège et abaisse z</td><td>effectifs et z</td></tr>
+    </tbody>
+  </table>
+  <p>Deux paramètres transforment ces règles en expériences de pensée systémique : <code>decision_delay_days</code> (le temps entre la mesure et l'action) et la combinaison des politiques. Avec LOG et APR en mode service et la DG en mode global (90 jours, graine 42, moteur 1.3.0), la ponctualité monte à 92,5 % contre 91,8 % sans pilotage, mais l'utilisation de la préparation la dernière semaine tombe à 40 % à Port-Sauge (67 % sans pilotage) et à 70 % à Brévine (82 %) : les renforts décidés pendant les semaines tendues ne sont presque jamais repris. C'est un effet cliquet, fréquent dans les organisations réelles.</p>
+  <aside class="encadre encadre-experience"><h3>Expérience</h3>
+    <p>Prédisez d'abord : si la direction agit avec une semaine de retard (<code>decision_delay_days=7</code>), la ponctualité sera-t-elle meilleure, pire ou identique ? Puis lancez les deux scénarios dans le laboratoire (expérience 4, délais de réaction) et comparez.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="apprenant">
+  <h2>Ce que chacun voit, et ce qu'il ne voit pas</h2>
+  <ul>
+    <li><strong>Le commerce</strong> voit les commandes dès leur création, mais pas la file de préparation : il ne sait pas qu'une commande prise à 17 h 05 à Brévine partira le lendemain.</li>
+    <li><strong>L'approvisionnement</strong> voit la demande le soir même (affectée ou en attente), mais il ne voit pas les ventes perdues pendant une panne du site ou quand un article est affiché indisponible, ni les dates réelles d'arrivée : l'ERP ne lui montre que des quantités en commande.</li>
+    <li><strong>La logistique</strong> voit sa file et son quai, mais découvre les campagnes par leurs effets, et les erreurs de préparation par les réclamations, plusieurs jours plus tard.</li>
+    <li><strong>Le service client</strong> voit les conséquences de tous les autres, jamais leurs causes.</li>
+    <li><strong>La direction</strong> voit des indicateurs sur sept jours, donc avec retard, et décide sur des moyennes.</li>
+  </ul>
+  <aside class="encadre encadre-intuition"><h3>Intuition</h3>
+    <p>Une organisation découpe un système continu en morceaux, et donne à chaque morceau une mesure. Les problèmes intéressants se logent presque toujours aux coutures : là où l'effet d'une décision sort du périmètre de celui qui l'a prise.</p>
+  </aside>
+</section>
+
+<section class="niveau" data-niveau="architecte">
+  <h2>Propriété des applications et des données</h2>
+  <p>La DSI possède les six applications transactionnelles, mais chacune a un propriétaire métier distinct : l'OMS appartient au commerce, le WMS et le TMS à la logistique, l'ERP à l'approvisionnement, le CRM au marketing, le helpdesk au service client (<code>processes.yaml</code>, section <code>source_systems</code>, champs <code>owner_dept</code> et <code>business_owner</code>). Cette double propriété est la source de la plupart des conflits de gouvernance : qui décide qu'un champ de l'OMS doit garder son historique ? La DSI, qui paie le stockage, ou le commerce, qui n'en a pas besoin pour travailler, alors que la data en a besoin pour expliquer la ponctualité ?</p>
+  <aside class="encadre encadre-compromis"><h3>Compromis accepté</h3>
+    <p>Les responsables du moteur sont des règles déterministes et non des agents qui apprennent. Elles sont assez simples pour être lues, contestées et modifiées, au prix d'un comportement plus mécanique que celui d'humains réels, qui anticipent, négocient et se parlent.</p>
+  </aside>
+  <aside class="encadre encadre-limite"><h3>Limite du modèle</h3>
+    <p>Par défaut, les décideurs lisent les indicateurs parfaits du moteur (<code>truth/daily</code>), pas ceux, retardés et imparfaits, de la plateforme data. Dans une entreprise réelle, la direction pilote sur des chiffres faux de quelques pour cent et incomplets sur les derniers jours. Depuis le moteur 1.3.0, on peut les faire décider sur des chiffres déformés (<code>decision_source: observed</code> et <code>data_incidents</code> : définition incohérente, mauvaise unité, arrivée tardive ; interaction I21 de <code>processes.yaml</code>, expérience 10 du laboratoire). La référence ne l'active pas.</p>
+  </aside>
+</section>
+
+<section class="transfert"><h2>Ailleurs</h2>
+  <p>À l'hôpital, les urgences sont jugées sur le temps d'attente, les services sur le taux d'occupation des lits, la direction sur le budget : la fluidité du parcours patient n'appartient à personne, comme la ponctualité chez Ostral. Cherchez dans votre propre organisation l'indicateur que tout le monde produit et que personne ne possède.</p>
+</section>
+</main>
+<footer class="doc-footer"><a href="../index.html">Portail</a><a href="01-decouvrir.html">← Découvrir Ostral</a><a href="03-processus.html">Suite : les processus →</a></footer>
+</body>
+</html>

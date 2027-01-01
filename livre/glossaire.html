@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossaire — Data Factory</title>
+<link rel="stylesheet" href="../assets/df.css">
+<script defer src="../assets/portal.js"></script>
+<script type="application/json" id="glossaire-schema">
+{
+ "format": "datafactory.glossaire/1",
+ "selecteur": "article.terme",
+ "attributs": {
+  "id": "identifiant stable « t-<slug> », ne change jamais (ancre et clé de réutilisation)",
+  "data-terme": "libellé français",
+  "data-domaine": [
+   "metier",
+   "supply-chain",
+   "data",
+   "architecture",
+   "simulation",
+   "systemique"
+  ],
+  "data-lecon": "chemin relatif (depuis web/portal/) de la leçon principale, ou vide"
+ },
+ "enfants": {
+  "h3": "libellé, et équivalent anglais dans span[lang=en]",
+  "p.def": "définition",
+  "p.ostral": "exemple dans Ostral (valeurs de company.yaml ou mesures citées)",
+  "p.voir": "liens vers la leçon et les termes liés (#t-…)"
+ },
+ "mesures": "web/portal/fondations/donnees/mesures-a5.json (clés r_*, r2_*)",
+ "controle": "uv run python web/portal/fondations/donnees/verifier_glossaire.py",
+ "nombre_de_termes": 126
+}
+</script>
+<style>
+.gl-outils { position: sticky; top: 0; z-index: 2; padding: .75rem 0; background: var(--df-fond, Canvas); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.gl-recherche { width: 100%; max-width: 36rem; font: inherit; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; background: transparent; color: inherit; }
+.gl-filtres { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 .3rem; padding: 0; }
+.gl-filtre { font: inherit; font-size: .85rem; padding: .25rem .6rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.gl-filtre[aria-pressed="true"] { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 600; }
+.gl-n { opacity: .6; font-variant-numeric: tabular-nums; }
+.gl-compteur { font-size: .85rem; opacity: .75; margin: .2rem 0 0; }
+.gl-alpha { display: flex; flex-wrap: wrap; gap: .15rem .5rem; margin: .4rem 0 0; font-size: .85rem; }
+.gl-alpha a { text-decoration: none; }
+.gl-alpha a[aria-disabled="true"] { opacity: .3; pointer-events: none; }
+.gl-liste { display: grid; gap: 1rem; margin-top: 1rem; }
+.gl-liste .terme { padding: .8rem 1rem; border-left: 3px solid color-mix(in srgb, currentColor 20%, transparent); scroll-margin-top: 11rem; }
+.gl-liste .terme h3 { margin: 0 0 .1rem; }
+.gl-liste .terme [lang="en"] { font-weight: normal; font-style: italic; opacity: .7; font-size: .9em; }
+.gl-dom { margin: 0 0 .4rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+.gl-liste .terme .voir { font-size: .9rem; }
+.gl-liste .terme:target, .gl-liste .terme.gl-vise { border-left-color: #b5542c; background: color-mix(in srgb, #b5542c 8%, transparent); }
+.gl-liste .terme[hidden] { display: none; }
+.gl-vide { font-style: italic; }
+</style>
+</head>
+<body class="df-doc">
+<header class="doc-header">
+  <p class="doc-collection">Collection 24 — Glossaire</p>
+  <h1>Glossaire de Data Factory</h1>
+  <p class="doc-chapo">126 termes réellement employés dans le projet, du métier d'Ostral au moteur de simulation. Chaque définition est illustrée dans Ostral et renvoie à la leçon qui l'approfondit.</p>
+  <ul class="doc-meta"><li>Consultation</li><li>Sources : company.yaml, mesures A5 avec le moteur 1.0.0 (moteur actuel : 1.3.0)</li><li>Mise à jour : 2027-01-01</li></ul>
+</header>
+<main class="doc-body">
+  <section class="gl-avertissement">
+    <p>Les chiffres cités proviennent d'exécutions réelles du moteur 1.0.0, graine 42 en profil standard sauf mention ; les clés entre parenthèses (<code>r_base90</code>, <code>r2_goulot</code>…) renvoient au fichier <a href="fondations/donnees/mesures-a5.json">mesures-a5.json</a> et aux scripts qui les produisent. Ce sont les résultats d'une simulation fictive : ils illustrent des mécanismes, pas une vérité économique. Le moteur a depuis été recalibré (1.1.0 à 1.3.0 : stock de sécurité, capacités, coûts, satisfaction ; voir <code>src/datafactory/sim/JOURNAL_MOTEUR.md</code>) : les valeurs d'exemple sont celles du moteur 1.0.0 ; les définitions, le stock de sécurité et la satisfaction ont été mis à jour pour 1.3.0.</p>
+  </section>
+  <div class="gl-outils" role="search">
+    <label for="gl-q">Rechercher un terme</label><br>
+    <input id="gl-q" class="gl-recherche" type="search" placeholder="ex. goulot, ponctualite, lignage…" autocomplete="off">
+    <div class="gl-filtres" role="group" aria-label="Filtrer par domaine">
+      <button type="button" class="gl-filtre" data-domaine="" aria-pressed="true">Tous <span class="gl-n">126</span></button><button type="button" class="gl-filtre" data-domaine="metier" aria-pressed="false">Métier <span class="gl-n">22</span></button><button type="button" class="gl-filtre" data-domaine="supply-chain" aria-pressed="false">Supply chain <span class="gl-n">26</span></button><button type="button" class="gl-filtre" data-domaine="data" aria-pressed="false">Données <span class="gl-n">25</span></button><button type="button" class="gl-filtre" data-domaine="architecture" aria-pressed="false">Architecture <span class="gl-n">17</span></button><button type="button" class="gl-filtre" data-domaine="simulation" aria-pressed="false">Simulation <span class="gl-n">18</span></button><button type="button" class="gl-filtre" data-domaine="systemique" aria-pressed="false">Systémique <span class="gl-n">18</span></button>
+    </div>
+    <p class="gl-compteur" id="gl-compteur" aria-live="polite">126 termes</p>
+    <nav class="gl-alpha" id="gl-alpha" aria-label="Index alphabétique"></nav>
+  </div>
+  <div class="gl-liste" id="gl-liste">
+<article class="terme" id="t-absenteisme" data-terme="Absentéisme" data-domaine="metier" data-lecon="">
+  <h3>Absentéisme <span lang="en">(absenteeism)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Part de l'effectif prévu absente un jour donné ; elle réduit la capacité de préparation et de réception sans réduire la masse salariale payée.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Tirée chaque jour par entrepôt autour de 5 % (écart-type 2,5 points, borné à 30 %) dans <code>_day_start</code>.</p>
+  <p class="voir">Voir aussi : <a href="#t-utilisation">Taux d'utilisation</a>, <a href="#t-interim">Intérim</a></p>
+</article>
+<article class="terme" id="t-acquisition" data-terme="Acquisition" data-domaine="metier" data-lecon="systemique/boucles.html">
+  <h3>Acquisition <span lang="en">(customer acquisition)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Arrivée de nouveaux clients. Par défaut calibrée pour compenser l'attrition de base, elle est modulée par le bouche-à-oreille <code>(satisfaction moyenne / 0,80)²</code> (0,75 dans le moteur 1.0.0) et par les campagnes (<code>acquisition_boost</code>).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> ≈ 67 nouveaux clients par jour pour 100 000 clients (100 000 × 0,02 / 30), voir <code>_acquisition_churn</code>.</p>
+  <p class="voir">Leçon : <a href="systemique/boucles.html">boucles</a> · Voir aussi : <a href="#t-attrition">Attrition</a>, <a href="#t-satisfaction">Satisfaction client</a>, <a href="#t-boucle-renforcante">Boucle renforçante</a></p>
+</article>
+<article class="terme" id="t-affectation" data-terme="Affectation (allocation)" data-domaine="supply-chain" data-lecon="">
+  <h3>Affectation (allocation) <span lang="en">(order allocation)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Choix de l'entrepôt qui servira une commande et réservation de son stock. Dans Ostral, toute la commande va à un seul entrepôt, le premier de la liste de préférence de la zone qui couvre toutes les lignes.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une commande de Calmeterre essaie le dépôt urbain, puis Brévine, puis Port-Sauge (<code>allocation_preference</code>, <code>_allocate</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-backorder">Commande en attente de stock</a>, <a href="#t-preparation">Préparation de commandes</a></p>
+</article>
+<article class="terme" id="t-annulation" data-terme="Annulation sur attente" data-domaine="metier" data-lecon="systemique/delais.html">
+  <h3>Annulation sur attente <span lang="en">(backorder cancellation)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Abandon d'une commande en attente par le client, une fois la date promise dépassée. Probabilité quotidienne : <code>backorder_cancel_per_day</code> × sensibilité au délai du segment.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Paramètre par défaut 0,06 par jour. 17 annulations en 30 jours au régime de référence, 125 avec une demande ×1,45 (<code>uv run datafactory run --days 30 --seed 42</code>). Codé dans <code>_backorder_cancellations</code>.</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-backorder">Commande en attente de stock</a>, <a href="#t-segment">Segment de clientèle</a>, <a href="#t-satisfaction">Satisfaction client</a></p>
+</article>
+<article class="terme" id="t-attrition" data-terme="Attrition" data-domaine="metier" data-lecon="systemique/second-ordre.html">
+  <h3>Attrition <span lang="en">(churn)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Départ définitif d'un client. Deux composantes dans le moteur : une attrition de base (2 % par mois) et une attrition provoquée par une expérience dégradée, d'autant plus probable que le score est bas et que le segment est sensible au délai.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 2 191 départs pour 2 024 acquisitions sur 30 jours (<code>uv run datafactory run --days 30 --seed 42</code>). Sur 365 jours, la clientèle active passe de 99 810 à 92 171 (<code>r2_an</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/second-ordre.html">second-ordre</a> · Voir aussi : <a href="#t-acquisition">Acquisition</a>, <a href="#t-satisfaction">Satisfaction client</a>, <a href="#t-second-ordre">Effet de second ordre</a></p>
+</article>
+<article class="terme" id="t-echantillonnage" data-terme="Biais d'échantillonnage" data-domaine="data" data-lecon="systemique/modeles-mentaux.html">
+  <h3>Biais d'échantillonnage <span lang="en">(sampling bias)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Écart systématique dû à un échantillon qui ne représente pas la population.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La satisfaction publiée moyenne les 300 premiers clients de chaque liste, surtout des clients anciens : 0,8148 contre 0,8063 sur tous les clients actifs au jour 90 (<code>r_base90</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/modeles-mentaux.html">modeles-mentaux</a> · Voir aussi : <a href="#t-satisfaction">Satisfaction client</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-boucle-equilibrante" data-terme="Boucle équilibrante" data-domaine="systemique" data-lecon="systemique/boucles.html">
+  <h3>Boucle équilibrante <span lang="en">(balancing loop)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Chaîne causale fermée qui ramène un système vers une cible : un écart déclenche une action qui le réduit.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Réapprovisionnement : la position de stock baisse sous la cible, une commande fournisseur la ramène (<code>_replenish</code>). Intérim : la file dépasse le seuil, des renforts arrivent.</p>
+  <p class="voir">Leçon : <a href="systemique/boucles.html">boucles</a> · Voir aussi : <a href="#t-boucle-renforcante">Boucle renforçante</a>, <a href="#t-order-up-to">Politique de stock de base</a>, <a href="#t-delai">Délai (retard de rétroaction)</a></p>
+</article>
+<article class="terme" id="t-boucle-renforcante" data-terme="Boucle renforçante" data-domaine="systemique" data-lecon="systemique/boucles.html">
+  <h3>Boucle renforçante <span lang="en">(reinforcing loop)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Chaîne causale fermée qui amplifie un écart : une hausse entraîne une hausse (cercle vertueux ou vicieux).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Satisfaction → bouche-à-oreille <code>(sat/0,75)²</code> → acquisition → plus de clients → plus de charge → retards → satisfaction. Sur un an, la clientèle passe de 99 810 à 92 171.</p>
+  <p class="voir">Leçon : <a href="systemique/boucles.html">boucles</a> · Voir aussi : <a href="#t-boucle-equilibrante">Boucle équilibrante</a>, <a href="#t-satisfaction">Satisfaction client</a>, <a href="#t-acquisition">Acquisition</a></p>
+</article>
+<article class="terme" id="t-branche" data-terme="Branche de scénario" data-domaine="simulation" data-lecon="">
+  <h3>Branche de scénario <span lang="en">(branch)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Copie de l'état courant dont on modifie les paramètres pour la suite, afin de comparer deux futurs à partir d'un même passé.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>branch({'demand_multiplier': 1.3})</code> au jour 4 : la branche produit plus de commandes que l'original sur les jours suivants (<code>test_branche</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-instantane">Instantané</a>, <a href="#t-nac">Nombres aléatoires communs</a></p>
+</article>
+<article class="terme" id="t-campagne" data-terme="Campagne promotionnelle" data-domaine="metier" data-lecon="systemique/second-ordre.html">
+  <h3>Campagne promotionnelle <span lang="en">(promotional campaign)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Période pendant laquelle la demande des segments ciblés est multipliée (<code>uplift</code>, pondéré par la sensibilité promo) et les prix réduits (<code>discount</code>). Le moteur ne modélise ni report d'achat ni creux post-promotion.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Campagne de 7 jours (×1,5, −15 %) à partir du jour 7 : commandes +54 % pendant la campagne, mais chiffre d'affaires +7 % seulement (capacité plafonnée), ponctualité sur 35 jours 91,1 % → 81,5 %, tickets +80 % (<code>r_promo</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/second-ordre.html">second-ordre</a> · Voir aussi : <a href="#t-second-ordre">Effet de second ordre</a>, <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-ticket">Ticket de réclamation</a></p>
+</article>
+<article class="terme" id="t-canal" data-terme="Canal de vente" data-domaine="metier" data-lecon="">
+  <h3>Canal de vente <span lang="en">(sales channel)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Voie par laquelle la commande arrive ; il fixe la promesse et la commission. Chaque client est rattaché à un canal tiré selon son segment (<code>_new_customer</code>).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Site web, application, place de marché Halvo (commission 12 %), comptoir professionnel (réservé au segment PRO à 90 %).</p>
+  <p class="voir">Voir aussi : <a href="#t-segment">Segment de clientèle</a>, <a href="#t-promesse">Promesse client</a>, <a href="#t-marge-op">Marge opérationnelle</a></p>
+</article>
+<article class="terme" id="t-capacite-fournisseur" data-terme="Capacité fournisseur" data-domaine="supply-chain" data-lecon="musee-des-erreurs.html">
+  <h3>Capacité fournisseur <span lang="en">(supplier capacity)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Volume maximal qu'un fournisseur peut livrer par semaine ; au-delà, la commande glisse à la semaine suivante.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> De 15 000 (Lumio) à 22 000 unités par semaine (Nordhalle), multipliées par le facteur d'échelle du profil. L'oubli de cette mise à l'échelle figure au musée des erreurs.</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-delai-appro">Délai d'approvisionnement</a>, <a href="#t-profil">Profil d'usage</a></p>
+</article>
+<article class="terme" id="t-capacite-transport" data-terme="Capacité transporteur" data-domaine="supply-chain" data-lecon="systemique/goulots.html">
+  <h3>Capacité transporteur <span lang="en">(carrier capacity)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Nombre maximal de colis enlevés par jour et par entrepôt ; le reste attend l'enlèvement suivant.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Messageries Ravel : 1 250 colis par jour à Brévine, 560 à Port-Sauge, 280 à Calmeterre. Sous une demande ×1,3, dès que la préparation est renforcée de 50 %, Port-Sauge atteint 98,6 % d'utilisation du transport (<code>r2_goulot</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/goulots.html">goulots</a> · Voir aussi : <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-heure-coupure">Heure de coupure</a></p>
+</article>
+<article class="terme" id="t-cdc" data-terme="Capture des changements" data-domaine="data" data-lecon="">
+  <h3>Capture des changements <span lang="en">(change data capture, CDC)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Lecture des modifications (insertion, mise à jour, suppression) d'une base source à partir de son journal, au lieu de recopier les tables.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une commande passe par <code>created</code>, <code>allocated</code>, <code>shipped</code>… : en CDC, la plateforme reçoit chaque transition de l'OMS plutôt qu'un instantané quotidien.</p>
+  <p class="voir">Voir aussi : <a href="#t-ingestion">Ingestion</a>, <a href="#t-incremental">Chargement incrémental</a>, <a href="#t-scd">Dimension à évolution lente</a></p>
+</article>
+<article class="terme" id="t-catalogue" data-terme="Catalogue de données" data-domaine="data" data-lecon="">
+  <h3>Catalogue de données <span lang="en">(data catalog)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Inventaire des jeux de données : description, propriétaire, schéma, fraîcheur, qualité, dépendances.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Exposé par <code>/api/platform/{run_id}/catalog</code> (A3).</p>
+  <p class="voir">Voir aussi : <a href="#t-dictionnaire">Dictionnaire de données</a>, <a href="#t-lignage">Lignage</a>, <a href="#t-gouvernance">Gouvernance des données</a></p>
+</article>
+<article class="terme" id="t-cause-id" data-terme="Cause d'un événement" data-domaine="data" data-lecon="musee-des-erreurs.html">
+  <h3>Cause d'un événement <span lang="en">(cause_id)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Identifiant de l'événement qui a provoqué celui-ci. Il permet de remonter une chaîne causale ; <code>emit</code> garantit qu'un effet n'est jamais horodaté avant sa cause.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une livraison en retard → un ticket → un remboursement : chaque maillon pointe vers le précédent. Le test <code>test_causalite</code> le vérifie.</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-evenement">Événement</a>, <a href="#t-invariant">Invariant</a>, <a href="#t-lignage">Lignage</a></p>
+</article>
+<article class="terme" id="t-incremental" data-terme="Chargement incrémental" data-domaine="data" data-lecon="">
+  <h3>Chargement incrémental <span lang="en">(incremental load)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Ne charger que ce qui a changé depuis le dernier passage, à l'aide d'un marqueur (date de modification, identifiant croissant).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Les identifiants d'événements croissent strictement : <code>/api/sim/events?since=&lt;event_id&gt;</code> est un chargement incrémental par marqueur.</p>
+  <p class="voir">Voir aussi : <a href="#t-ingestion">Ingestion</a>, <a href="#t-idempotence">Idempotence</a>, <a href="#t-evenement-tardif">Événement tardif</a></p>
+</article>
+<article class="terme" id="t-chiffre-affaires" data-terme="Chiffre d'affaires" data-domaine="metier" data-lecon="">
+  <h3>Chiffre d'affaires <span lang="en">(revenue)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Ventes facturées. Dans le moteur, reconnu à l'expédition (<code>_carrier_pickup</code>), pas à la commande : une commande bloquée en entrepôt n'en produit pas.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 16,5 M ƒ sur 30 jours au régime de référence ; il plafonne autour de 18,5 M ƒ dès une demande ×1,15, car la préparation limite le débit (<code>r2_seuil</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-marge-op">Marge opérationnelle</a></p>
+</article>
+<article class="terme" id="t-abc" data-terme="Classe ABC" data-domaine="supply-chain" data-lecon="">
+  <h3>Classe ABC <span lang="en">(ABC classification)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Classement des références par popularité : A = les 20 % les plus vendues, B = jusqu'à 50 %, C = le reste.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le dépôt urbain de Calmeterre ne stocke que les classes A et B (<code>assortment: top</code>, <code>_build_warehouses</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-affectation">Affectation (allocation)</a></p>
+</article>
+<article class="terme" id="t-backorder" data-terme="Commande en attente de stock" data-domaine="metier" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Commande en attente de stock <span lang="en">(backorder)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Commande validée dont au moins une ligne ne peut être réservée dans aucun entrepôt. Elle attend un réapprovisionnement, puis est réaffectée ; passé la date promise, elle peut être annulée par le client.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Dans <code>_allocate</code>, la commande entière est mise en attente (pas d'expédition partielle) ; <code>_retry_backorders</code> la réaffecte à chaque réception. 2 217 mises en attente sur 30 jours (<code>uv run datafactory run --days 30 --seed 42</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-rupture">Rupture de stock</a>, <a href="#t-affectation">Affectation (allocation)</a>, <a href="#t-annulation">Annulation sur attente</a>, <a href="#t-position-stock">Position de stock</a></p>
+</article>
+<article class="terme" id="t-bon-commande" data-terme="Commande fournisseur" data-domaine="supply-chain" data-lecon="">
+  <h3>Commande fournisseur <span lang="en">(purchase order, PO)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Ordre d'achat envoyé à un fournisseur pour un entrepôt ; identifiant <code>BC-</code>. Événements <code>replenishment.decided</code> → <code>po.sent</code> → (<code>po.delayed</code>) → <code>po.arrived</code> → <code>stock.received</code>.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 628 commandes fournisseurs sur la référence 30 jours (<code>r2_little</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-delai-appro">Délai d'approvisionnement</a>, <a href="#t-reception">Réception</a>, <a href="#t-cause-id">Cause d'un événement</a></p>
+</article>
+<article class="terme" id="t-congestion" data-terme="Congestion d'entrepôt" data-domaine="supply-chain" data-lecon="systemique/seuils.html">
+  <h3>Congestion d'entrepôt <span lang="en">(warehouse congestion)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Perte de productivité due à l'encombrement. Dans le moteur, un effet de seuil : au-delà de 92 % de la capacité de stockage, la préparation perd 15 %.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Port-Sauge atteint 121,6 % de sa capacité au deuxième mois (<code>r_base90</code>) : le moteur ne borne pas physiquement le stockage, il ne fait que ralentir.</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-seuil">Seuil (effet de)</a>, <a href="#t-non-linearite">Non-linéarité</a>, <a href="#t-preparation">Préparation de commandes</a></p>
+</article>
+<article class="terme" id="t-couche-brute" data-terme="Couche brute" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Couche brute <span lang="en">(raw / bronze layer)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Copie fidèle des données reçues, défauts compris, jamais corrigée. Elle permet de rejouer les transformations.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Premier étage de la plateforme prévue (CONTRATS §8, <code>/api/platform/build</code>).</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-couche-historisee">Couche historisée</a>, <a href="#t-lignage">Lignage</a></p>
+</article>
+<article class="terme" id="t-couche-historisee" data-terme="Couche historisée" data-domaine="data" data-lecon="">
+  <h3>Couche historisée <span lang="en">(historized layer)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Conservation de toutes les versions successives d'un enregistrement, avec ses dates de validité.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Permet de savoir quelle était l'adresse, le segment ou le statut d'une commande à une date donnée.</p>
+  <p class="voir">Voir aussi : <a href="#t-scd">Dimension à évolution lente</a>, <a href="#t-couche-brute">Couche brute</a></p>
+</article>
+<article class="terme" id="t-couche-metier" data-terme="Couche métier" data-domaine="data" data-lecon="">
+  <h3>Couche métier <span lang="en">(business / gold layer)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Modèle orienté usage : faits, dimensions, agrégats et KPI avec leurs définitions.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La ponctualité publiée à la direction y est calculée, puis doit être réconciliée avec <code>truth/daily.parquet</code>.</p>
+  <p class="voir">Voir aussi : <a href="#t-fait">Table de faits</a>, <a href="#t-dimension">Dimension</a>, <a href="#t-kpi">Indicateur clé</a>, <a href="#t-reconciliation">Réconciliation</a></p>
+</article>
+<article class="terme" id="t-couche-standardisee" data-terme="Couche standardisée" data-domaine="data" data-lecon="">
+  <h3>Couche standardisée <span lang="en">(standardized / silver layer)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Données nettoyées et normalisées : types, unités, fuseaux, doublons, référentiels communs.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Les incidents data prévus (unité, fuseau, doublons) doivent être corrigés ici, pas dans les tableaux de bord.</p>
+  <p class="voir">Voir aussi : <a href="#t-qualite">Qualité des données</a>, <a href="#t-couche-metier">Couche métier</a></p>
+</article>
+<article class="terme" id="t-cout-detention" data-terme="Coût de détention" data-domaine="supply-chain" data-lecon="systemique/resilience.html">
+  <h3>Coût de détention <span lang="en">(holding cost)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Coût annuel de possession du stock (capital immobilisé, assurance, obsolescence), exprimé en fraction de sa valeur.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 10 % par an (<code>HOLDING_RATE_YEAR</code>), bas pour la distribution ; c'est l'une des raisons pour lesquelles un stock de sécurité élevé ne coûte presque rien dans le modèle.</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-stock-securite">Stock de sécurité</a>, <a href="#t-jours-stock">Jours de stock</a></p>
+</article>
+<article class="terme" id="t-cout-colis" data-terme="Coût par colis" data-domaine="supply-chain" data-lecon="systemique/goodhart.html">
+  <h3>Coût par colis <span lang="en">(cost per parcel)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Coût logistique (transport + préparation + réception + intérim) divisé par le nombre de colis expédiés.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Environ 18,1 ƒ entre les jours 30 et 60, alors que la cible par défaut du responsable logistique « coût » est 9,5 ƒ (<code>r_goodhart</code>) : une cible inatteignable déclenche des coupes sans fin.</p>
+  <p class="voir">Leçon : <a href="systemique/goodhart.html">goodhart</a> · Voir aussi : <a href="#t-goodhart">Loi de Goodhart</a>, <a href="#t-responsable-pilote">Responsable à objectif</a>, <a href="#t-marge-op">Marge opérationnelle</a></p>
+</article>
+<article class="terme" id="t-crm" data-terme="CRM (relation client)" data-domaine="architecture" data-lecon="">
+  <h3>CRM (relation client) <span lang="en">(customer relationship management)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Application qui gère les clients, leurs segments et les campagnes.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> SaaS accessible par une API REST simulée ; émet <code>customer.acquired</code>, <code>customer.churned</code>, <code>campaign.*</code>.</p>
+  <p class="voir">Voir aussi : <a href="#t-oms">OMS (gestion des commandes)</a>, <a href="#t-campagne">Campagne promotionnelle</a></p>
+</article>
+<article class="terme" id="t-adr" data-terme="Décision d'architecture (ADR)" data-domaine="architecture" data-lecon="fondations/alternatives.html">
+  <h3>Décision d'architecture (ADR) <span lang="en">(architecture decision record)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Document court qui fixe une décision : contexte, choix, conséquences, alternatives écartées.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> ADR-001 retient le noyau déterministe et une plateforme en couches ; ADR-002 fixe le modèle de simulation (<code>docs/decisions/</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-jumeau">Jumeau numérique</a>, <a href="#t-duckdb">DuckDB</a></p>
+</article>
+<article class="terme" id="t-delai" data-terme="Délai (retard de rétroaction)" data-domaine="systemique" data-lecon="systemique/delais.html">
+  <h3>Délai (retard de rétroaction) <span lang="en">(delay)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Temps entre une action et son effet, ou entre un fait et sa perception. Un délai dans une boucle équilibrante produit des dépassements et des oscillations.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une direction générale qui arbitre avec 7 jours de retard plutôt qu'aucun : ponctualité 56,9 % contre 70,0 % sous une demande ×1,2, jours 20 à 60 (<code>r2_delais</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-boucle-equilibrante">Boucle équilibrante</a>, <a href="#t-coup-de-fouet">Effet coup de fouet</a>, <a href="#t-interim">Intérim</a></p>
+</article>
+<article class="terme" id="t-delai-appro" data-terme="Délai d'approvisionnement" data-domaine="supply-chain" data-lecon="systemique/delais.html">
+  <h3>Délai d'approvisionnement <span lang="en">(lead time)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Temps entre l'envoi d'une commande fournisseur et sa réception. Dans le moteur, tiré selon une loi log-normale autour du délai moyen, allongé en cas d'aléa de fiabilité, d'incident ou de capacité saturée.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> De 3 jours (Atelier Ferrand, local) à 14 jours (Nordhalle Textiles, import maritime, coefficient de variation 0,30). Voir <code>_send_po</code>.</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-lognormale">Loi log-normale</a>, <a href="#t-fiabilite-fournisseur">Fiabilité fournisseur</a>, <a href="#t-capacite-fournisseur">Capacité fournisseur</a></p>
+</article>
+<article class="terme" id="t-delai-reponse" data-terme="Délai de réponse" data-domaine="metier" data-lecon="systemique/seuils.html">
+  <h3>Délai de réponse <span lang="en">(response time)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Temps entre l'ouverture d'un ticket et la première réponse. Chaque heure d'attente pénalise le score de satisfaction (0,012 par heure, plafonné à 0,35).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 6,9 h en moyenne au régime de référence, 35,1 h avec une demande ×1,3, 80,7 h à ×1,45 (<code>uv run datafactory run --days 30 --seed 42</code>) : la file du service client hérite de la saturation de l'entrepôt.</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-ticket">Ticket de réclamation</a>, <a href="#t-congestion">Congestion d'entrepôt</a>, <a href="#t-non-linearite">Non-linéarité</a></p>
+</article>
+<article class="terme" id="t-demarrage-froid" data-terme="Démarrage à froid" data-domaine="simulation" data-lecon="musee-des-erreurs.html">
+  <h3>Démarrage à froid <span lang="en">(cold start / warm-up bias)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Biais des premières périodes d'une simulation partie d'un état vide ou artificiel.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sans commandes fournisseurs déjà en route au démarrage (<code>_initial_pipeline</code>), Ostral subissait une rupture artificielle ; la première semaine reste atypique (98,1 % de ponctualité, marge −3,3 %, <code>r_promo</code>).</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-regime-etabli">Régime établi</a>, <a href="#t-pipeline">Stock en transit (pipeline)</a></p>
+</article>
+<article class="terme" id="t-departement" data-terme="Département" data-domaine="metier" data-lecon="fondations/critique-initiale.html">
+  <h3>Département <span lang="en">(department)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Unité organisationnelle qui porte des décisions, des applications et des indicateurs. Chaque événement du journal est attribué à un département.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Neuf départements : DG, COM, MKT, APR, LOG, SAV, RH, DSI, DATA. La logistique (LOG) suit l'utilisation et le coût par colis, l'approvisionnement (APR) les jours de stock.</p>
+  <p class="voir">Voir aussi : <a href="#t-optimisation-locale">Optimisation locale</a>, <a href="#t-evenement">Événement</a></p>
+</article>
+<article class="terme" id="t-dictionnaire" data-terme="Dictionnaire de données" data-domaine="data" data-lecon="">
+  <h3>Dictionnaire de données <span lang="en">(data dictionary)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Définition de chaque champ : signification, type, unité, valeurs possibles, règle de calcul.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Exemple : <code>ts_min</code> = minutes depuis minuit de <code>start_date</code> (2026-03-02).</p>
+  <p class="voir">Voir aussi : <a href="#t-catalogue">Catalogue de données</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-dimension" data-terme="Dimension" data-domaine="data" data-lecon="">
+  <h3>Dimension</h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Table descriptive qui sert d'axe d'analyse : client, produit, entrepôt, date, canal.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>products</code> (catégorie, fournisseur, classe ABC), <code>warehouses</code>, <code>customers</code> (segment, zone, canal).</p>
+  <p class="voir">Voir aussi : <a href="#t-fait">Table de faits</a>, <a href="#t-scd">Dimension à évolution lente</a></p>
+</article>
+<article class="terme" id="t-scd" data-terme="Dimension à évolution lente" data-domaine="data" data-lecon="">
+  <h3>Dimension à évolution lente <span lang="en">(slowly changing dimension, SCD)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Technique de conservation de l'historique d'une dimension ; le type 2 ajoute une ligne par changement avec dates de validité.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Un client qui change de segment ou un produit dont le prix change : sans SCD 2, l'analyse rétroactive réécrit le passé.</p>
+  <p class="voir">Voir aussi : <a href="#t-dimension">Dimension</a>, <a href="#t-couche-historisee">Couche historisée</a></p>
+</article>
+<article class="terme" id="t-duckdb" data-terme="DuckDB" data-domaine="architecture" data-lecon="fondations/alternatives.html">
+  <h3>DuckDB</h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Moteur SQL analytique embarqué (une bibliothèque, pas un serveur), en colonnes et vectorisé.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Support de la plateforme data retenue (ADR-001). Une question d'expérience : à partir de quel volume Spark le dépasse-t-il sur cette machine ?</p>
+  <p class="voir">Voir aussi : <a href="#t-parquet">Parquet</a>, <a href="#t-polars">Polars</a></p>
+</article>
+<article class="terme" id="t-coup-de-fouet" data-terme="Effet coup de fouet" data-domaine="supply-chain" data-lecon="systemique/delais.html">
+  <h3>Effet coup de fouet <span lang="en">(bullwhip effect)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Amplification de la variabilité quand on remonte la chaîne : les commandes passées aux fournisseurs varient davantage que la demande finale.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sur 60 jours, la variance des commandes fournisseurs vaut 9,2 fois celle de la demande ; 2,0 fois avec un ajustement sur 3 jours (mais taux de service 76,9 %), 22,6 fois avec α = 0,6 (<code>r_bullwhip</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-lissage-exponentiel">Lissage exponentiel</a>, <a href="#t-moq">Minimum de commande</a>, <a href="#t-order-up-to">Politique de stock de base</a>, <a href="#t-delai">Délai (retard de rétroaction)</a></p>
+</article>
+<article class="terme" id="t-second-ordre" data-terme="Effet de second ordre" data-domaine="systemique" data-lecon="systemique/second-ordre.html">
+  <h3>Effet de second ordre <span lang="en">(second-order effect)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Conséquence indirecte d'une décision, qui passe par un autre mécanisme, souvent avec retard et ailleurs.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sur un an, la crise de service des deuxième et troisième trimestres (ponctualité 62-64 %) devient une crise de marge au quatrième (−7,9 %) alors que la ponctualité est revenue à 88,5 % : la clientèle perdue ne revient pas (<code>r2_an</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/second-ordre.html">second-ordre</a> · Voir aussi : <a href="#t-attrition">Attrition</a>, <a href="#t-delai">Délai (retard de rétroaction)</a>, <a href="#t-campagne">Campagne promotionnelle</a></p>
+</article>
+<article class="terme" id="t-empreinte" data-terme="Empreinte" data-domaine="simulation" data-lecon="">
+  <h3>Empreinte <span lang="en">(fingerprint / digest)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Hachage qui identifie un scénario (paramètres + version du moteur) ou le contenu exact d'un journal d'événements.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>params_fingerprint</code> (12 caractères) nomme le scénario ; <code>events_digest</code> (16 caractères) prouve que deux exécutions ont produit exactement les mêmes événements.</p>
+  <p class="voir">Voir aussi : <a href="#t-reproductibilite">Reproductibilité</a>, <a href="#t-graine">Graine</a></p>
+</article>
+<article class="terme" id="t-dwh" data-terme="Entrepôt de données" data-domaine="architecture" data-lecon="">
+  <h3>Entrepôt de données <span lang="en">(data warehouse)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Base analytique qui intègre les données des sources pour l'analyse.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Application DWH (DuckDB + Parquet), propriété du département DATA, alimentée par l'OMS, le WMS, l'ERP, le CRM, le TMS et le Helpdesk.</p>
+  <p class="voir">Voir aussi : <a href="#t-duckdb">DuckDB</a>, <a href="#t-bi">Informatique décisionnelle (BI)</a>, <a href="#t-couche-metier">Couche métier</a></p>
+</article>
+<article class="terme" id="t-erp" data-terme="ERP (progiciel de gestion)" data-domaine="architecture" data-lecon="">
+  <h3>ERP (progiciel de gestion) <span lang="en">(enterprise resource planning)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Progiciel qui porte achats, finance et ressources humaines.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Émet les décisions de réapprovisionnement et les commandes fournisseurs ; en panne, <code>_replenish</code> ne commande plus rien.</p>
+  <p class="voir">Voir aussi : <a href="#t-bon-commande">Commande fournisseur</a>, <a href="#t-wms">WMS (gestion d'entrepôt)</a></p>
+</article>
+<article class="terme" id="t-erreur-preparation" data-terme="Erreur de préparation" data-domaine="supply-chain" data-lecon="systemique/seuils.html">
+  <h3>Erreur de préparation <span lang="en">(picking error)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Mauvais article ou mauvaise quantité. Taux de base 0,6 % par ligne, majoré quand la file dépasse huit heures de capacité et quand des intérimaires travaillent.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 612 erreurs sur 30 jours au régime de référence, 909 avec une demande ×1,3 (<code>uv run datafactory run --days 30 --seed 42</code>). Chaque erreur coûte un ticket, un retour et un remboursement partiel.</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-congestion">Congestion d'entrepôt</a>, <a href="#t-ticket">Ticket de réclamation</a>, <a href="#t-interim">Intérim</a></p>
+</article>
+<article class="terme" id="t-echeancier" data-terme="Échéancier d'événements discrets" data-domaine="simulation" data-lecon="">
+  <h3>Échéancier d'événements discrets <span lang="en">(discrete-event scheduler)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">File de priorité d'événements futurs datés, dépilés quand leur heure arrive.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>heapq</code> : arrivées fournisseurs, livraisons, retours, tickets, décisions différées, arrivée des intérimaires (<code>schedule</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-pas-horaire">Pas horaire</a>, <a href="#t-delai">Délai (retard de rétroaction)</a></p>
+</article>
+<article class="terme" id="t-evenement" data-terme="Événement" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Événement <span lang="en">(event)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Fait daté et nommé au passé : <code>(event_id, ts_min, type, entity, entity_id, dept, app, cause_id, data)</code> (CONTRATS §3).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>order.picked</code> émis par <code>_pick</code> : département LOG, application WMS, cause = l'événement <code>order.allocated</code> de la même commande.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-journal-evenements">Journal d'événements</a>, <a href="#t-cause-id">Cause d'un événement</a></p>
+</article>
+<article class="terme" id="t-evenement-tardif" data-terme="Événement tardif" data-domaine="data" data-lecon="">
+  <h3>Événement tardif <span lang="en">(late-arriving data)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Donnée qui arrive dans la plateforme après la période à laquelle elle se rapporte ; un calcul déjà publié devient faux.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Figure dans le laboratoire des incidents data du mandat. Dans la vérité, un ticket est daté jusqu'à 30 h après la livraison (<code>_post_delivery</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-incremental">Chargement incrémental</a>, <a href="#t-fraicheur">Fraîcheur</a></p>
+</article>
+<article class="terme" id="t-facteur-z" data-terme="Facteur de sécurité z" data-domaine="supply-chain" data-lecon="systemique/resilience.html">
+  <h3>Facteur de sécurité z <span lang="en">(safety factor)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Multiplicateur de l'écart-type de la demande dans le stock de sécurité ; en loi normale, z = 1,65 correspond à environ 95 % de cycles sans rupture.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Paramètre <code>safety_z</code> = 1,0 depuis le moteur 1.3.0 (1,65 auparavant), appliqué à la seule variabilité de la demande ; le risque de délai est couvert par une couverture en jours graduée par fournisseur (<code>safety_days</code> : 2 j pour les locaux, 10 à 12 j pour les importateurs). Levier <code>levers['z']</code> que les responsables APR et DG peuvent modifier (entre 0 et 3,5).</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-stock-securite">Stock de sécurité</a>, <a href="#t-responsable-pilote">Responsable à objectif</a></p>
+</article>
+<article class="terme" id="t-fastapi" data-terme="FastAPI" data-domaine="architecture" data-lecon="fondations/vision-et-architecture.html">
+  <h3>FastAPI</h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Cadre Python de services web typés.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une seule application, <code>datafactory.api.app:app</code>, sur 127.0.0.1:8470, jamais exposée (CONTRATS §5).</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-observabilite">Observabilité</a></p>
+</article>
+<article class="terme" id="t-fiabilite-fournisseur" data-terme="Fiabilité fournisseur" data-domaine="supply-chain" data-lecon="">
+  <h3>Fiabilité fournisseur <span lang="en">(supplier reliability)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Probabilité qu'une commande arrive sans aléa majeur ; sinon le délai est multiplié par 1,5 à 2.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Kestrel Outdoor est le moins fiable (0,82), Atelier Ferrand le plus fiable (0,97).</p>
+  <p class="voir">Voir aussi : <a href="#t-delai-appro">Délai d'approvisionnement</a>, <a href="#t-resilience">Résilience</a></p>
+</article>
+<article class="terme" id="t-fifo" data-terme="File premier entré, premier servi" data-domaine="systemique" data-lecon="systemique/goulots.html">
+  <h3>File premier entré, premier servi <span lang="en">(FIFO queue)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Discipline de file où l'on sert dans l'ordre d'arrivée, sans priorité.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Préparation, réception et service client sont des files FIFO (<code>deque</code>) : une commande professionnelle urgente attend derrière les autres.</p>
+  <p class="voir">Leçon : <a href="systemique/goulots.html">goulots</a> · Voir aussi : <a href="#t-loi-little">Loi de Little</a>, <a href="#t-goulot">Goulot d'étranglement</a></p>
+</article>
+<article class="terme" id="t-flux-aleatoire" data-terme="Flux aléatoire indépendant" data-domaine="simulation" data-lecon="">
+  <h3>Flux aléatoire indépendant <span lang="en">(random stream)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Générateur dédié à un domaine, issu de la même graine, pour que les tirages d'un domaine ne décalent pas ceux des autres.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Six flux : demande, opérations, approvisionnement, service, clients, pilotage (<code>SeedSequence(seed).spawn(6)</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-nac">Nombres aléatoires communs</a>, <a href="#t-graine">Graine</a></p>
+</article>
+<article class="terme" id="t-format-entreprise" data-terme="Format déclaratif d'entreprise" data-domaine="architecture" data-lecon="fondations/alternatives.html">
+  <h3>Format déclaratif d'entreprise <span lang="en">(company format)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Description d'une entreprise en données (<code>datafactory.company/1</code>) plutôt qu'en code : zones, entrepôts, fournisseurs, segments, canaux, départements, applications.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>companies/ostral/company.yaml</code>, 152 lignes. Un autre secteur s'écrirait sans toucher au moteur, tant qu'il en partage les mécanismes.</p>
+  <p class="voir">Voir aussi : <a href="#t-jumeau">Jumeau numérique</a>, <a href="#t-adr">Décision d'architecture (ADR)</a></p>
+</article>
+<article class="terme" id="t-fraicheur" data-terme="Fraîcheur" data-domaine="data" data-lecon="">
+  <h3>Fraîcheur <span lang="en">(freshness)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Écart entre l'instant présent et la date de la donnée la plus récente disponible.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> KPI du département DATA (<code>freshness</code>). Une panne de l'export CSV du Helpdesk dégraderait la fraîcheur des indicateurs SAV.</p>
+  <p class="voir">Voir aussi : <a href="#t-qualite">Qualité des données</a>, <a href="#t-evenement-tardif">Événement tardif</a>, <a href="#t-observabilite">Observabilité</a></p>
+</article>
+<article class="terme" id="t-geste-commercial" data-terme="Geste commercial" data-domaine="metier" data-lecon="">
+  <h3>Geste commercial <span lang="en">(goodwill refund)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Compensation financière accordée sans retour de marchandise pour apaiser un client mécontent.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Un ticket pour retard donne lieu à un remboursement de 10 % de la valeur de la commande (<code>_customer_service</code>) ; un colis endommagé est remboursé en totalité, sans réexpédition modélisée.</p>
+  <p class="voir">Voir aussi : <a href="#t-ticket">Ticket de réclamation</a>, <a href="#t-marge-op">Marge opérationnelle</a></p>
+</article>
+<article class="terme" id="t-goulot" data-terme="Goulot d'étranglement" data-domaine="systemique" data-lecon="systemique/goulots.html">
+  <h3>Goulot d'étranglement <span lang="en">(bottleneck)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Ressource dont la capacité limite le débit de tout le système ; améliorer ailleurs ne sert à rien.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sous une demande ×1,3, la préparation est saturée (utilisation 100 %, ponctualité 58,8 %) ; +50 % de préparation : 82,6 %, et le goulot passe au transport (Port-Sauge 98,6 %) ; +40 % de transport : 86,3 %, et il passe à l'approvisionnement (taux de service 78,3 %) (<code>r2_goulot</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/goulots.html">goulots</a> · Voir aussi : <a href="#t-utilisation">Taux d'utilisation</a>, <a href="#t-theorie-contraintes">Théorie des contraintes</a>, <a href="#t-capacite-transport">Capacité transporteur</a></p>
+</article>
+<article class="terme" id="t-gouvernance" data-terme="Gouvernance des données" data-domaine="data" data-lecon="">
+  <h3>Gouvernance des données <span lang="en">(data governance)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Ensemble des règles et responsabilités qui garantissent qu'une donnée est définie, possédée, contrôlée et digne de confiance.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Dans company.yaml, le DWH et la BI appartiennent au département DATA, les applications transactionnelles à la DSI.</p>
+  <p class="voir">Voir aussi : <a href="#t-catalogue">Catalogue de données</a>, <a href="#t-qualite">Qualité des données</a></p>
+</article>
+<article class="terme" id="t-graine" data-terme="Graine" data-domaine="simulation" data-lecon="">
+  <h3>Graine <span lang="en">(random seed)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Nombre qui initialise le générateur pseudo-aléatoire ; à graine égale, tirages identiques.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Graine 42 par défaut. La ponctualité sur 30 jours varie de 90,2 % à 92,2 % entre les graines 1 à 5 : un écart plus petit entre deux scénarios ne prouve rien.</p>
+  <p class="voir">Voir aussi : <a href="#t-reproductibilite">Reproductibilité</a>, <a href="#t-replication">Réplication</a>, <a href="#t-flux-aleatoire">Flux aléatoire indépendant</a></p>
+</article>
+<article class="terme" id="t-helpdesk" data-terme="Helpdesk (service client)" data-domaine="architecture" data-lecon="">
+  <h3>Helpdesk (service client) <span lang="en">(helpdesk)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Outil de gestion des tickets de réclamation.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Identifiant HDK, SaaS exporté en CSV ; 6 conseillers de 8 h à 19 h du lundi au samedi, 3,2 tickets par conseiller et par heure.</p>
+  <p class="voir">Voir aussi : <a href="#t-ticket">Ticket de réclamation</a>, <a href="#t-delai-reponse">Délai de réponse</a></p>
+</article>
+<article class="terme" id="t-heure-coupure" data-terme="Heure de coupure" data-domaine="supply-chain" data-lecon="systemique/seuils.html">
+  <h3>Heure de coupure <span lang="en">(carrier cut-off)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Heure limite d'enlèvement par le transporteur : un colis préparé une minute après part le lendemain, ce qui produit une discontinuité dans le délai.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 17 h à Brévine, 16 h à Port-Sauge, 18 h à Calmeterre (<code>carrier_cutoff_hour</code>, <code>_carrier_pickup</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-seuil">Seuil (effet de)</a>, <a href="#t-non-linearite">Non-linéarité</a>, <a href="#t-preparation">Préparation de commandes</a></p>
+</article>
+<article class="terme" id="t-idempotence" data-terme="Idempotence" data-domaine="architecture" data-lecon="">
+  <h3>Idempotence <span lang="en">(idempotency)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Propriété d'une opération qui produit le même résultat qu'on l'exécute une ou plusieurs fois.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Reconstruire la plateforme deux fois sur le même run doit donner les mêmes tables ; recharger un lot d'ingestion ne doit pas dupliquer les commandes.</p>
+  <p class="voir">Voir aussi : <a href="#t-ingestion">Ingestion</a>, <a href="#t-reproductibilite">Reproductibilité</a></p>
+</article>
+<article class="terme" id="t-incident" data-terme="Incident simulé" data-domaine="metier" data-lecon="systemique/resilience.html">
+  <h3>Incident simulé <span lang="en">(simulated incident)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Perturbation déclarée dans les paramètres (<code>incidents</code>) et confinée à la simulation : panne ou lenteur d'application, retard fournisseur, pic de demande, baisse de capacité, changement de règle, biais de prévision.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une grève portuaire de 6 jours sur Nordhalle et Kestrel fait perdre 3,0 points de marge avec z = 0,8, 1,1 point avec z = 2,5 (moyenne des graines 42 et 7, <code>r2_resilience</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-resilience">Résilience</a>, <a href="#t-cause-id">Cause d'un événement</a>, <a href="#t-marge-securite">Marge de sécurité</a></p>
+</article>
+<article class="terme" id="t-kpi" data-terme="Indicateur clé" data-domaine="data" data-lecon="systemique/goodhart.html">
+  <h3>Indicateur clé <span lang="en">(key performance indicator, KPI)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Mesure choisie pour piloter ; elle n'a de sens qu'avec une définition, une source, un grain, une période et un propriétaire.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La ponctualité, le taux de service et la satisfaction sont trois KPI qui peuvent diverger : avec le moteur 1.0.0, sur 90 jours, la satisfaction montait pendant que la ponctualité baissait (<code>r_base90</code>), un défaut de calibrage corrigé en 1.2.0 (musée des erreurs, pièce 11).</p>
+  <p class="voir">Leçon : <a href="systemique/goodhart.html">goodhart</a> · Voir aussi : <a href="#t-otd">Ponctualité (livraison à la date promise)</a>, <a href="#t-goodhart">Loi de Goodhart</a>, <a href="#t-lignage">Lignage</a></p>
+</article>
+<article class="terme" id="t-bi" data-terme="Informatique décisionnelle (BI)" data-domaine="architecture" data-lecon="">
+  <h3>Informatique décisionnelle (BI) <span lang="en">(business intelligence)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Restitution des indicateurs aux décideurs : tableaux de bord, rapports.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Seule application de la direction générale ; les décisions des responsables simulés sont attribuées à l'application BI.</p>
+  <p class="voir">Voir aussi : <a href="#t-dwh">Entrepôt de données</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-ingestion" data-terme="Ingestion" data-domaine="data" data-lecon="">
+  <h3>Ingestion</h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Chargement des données des sources vers la plateforme : initial, incrémental ou par capture de changements, avec gestion des reprises et des doublons.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Prévue par le mandat pour les six sources d'Ostral ; propriété d'A3 (<code>src/datafactory/platform/</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-cdc">Capture des changements</a>, <a href="#t-incremental">Chargement incrémental</a>, <a href="#t-idempotence">Idempotence</a></p>
+</article>
+<article class="terme" id="t-instantane" data-terme="Instantané" data-domaine="simulation" data-lecon="">
+  <h3>Instantané <span lang="en">(snapshot)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Copie complète de l'état d'une simulation, qui permet de la reprendre exactement là où elle s'était arrêtée.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>snapshot()</code> sérialise l'objet par pickle : 52 Mo pour 30 jours standard. <code>test_reprise_equivalente_a_execution_continue</code> vérifie que reprendre équivaut à ne pas s'arrêter.</p>
+  <p class="voir">Voir aussi : <a href="#t-branche">Branche de scénario</a>, <a href="#t-reproductibilite">Reproductibilité</a></p>
+</article>
+<article class="terme" id="t-intervalle-confiance" data-terme="Intervalle de confiance" data-domaine="simulation" data-lecon="">
+  <h3>Intervalle de confiance <span lang="en">(confidence interval)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Plage qui contient la vraie moyenne avec une probabilité donnée (95 % en général), estimée à partir des réplications.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le contrat du laboratoire prévoit des résumés <code>{mean, ci95}</code> (CONTRATS §8).</p>
+  <p class="voir">Voir aussi : <a href="#t-replication">Réplication</a></p>
+</article>
+<article class="terme" id="t-interim" data-terme="Intérim" data-domaine="metier" data-lecon="systemique/delais.html">
+  <h3>Intérim <span lang="en">(temporary staff)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Renfort de préparateurs demandé quand la file dépasse un seuil, arrivé après un délai, moins productif (75 %) et plus coûteux (39 ƒ/h contre 28), et source d'erreurs supplémentaires.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sous une demande ×1,25, ponctualité 83,3 % avec un délai d'arrivée de 1 jour, 81,5 % avec 3 jours, 79,3 % sans intérim (<code>r2_delais</code>). Politique : <code>_temp_policy</code>.</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-delai">Délai (retard de rétroaction)</a>, <a href="#t-absenteisme">Absentéisme</a>, <a href="#t-boucle-equilibrante">Boucle équilibrante</a></p>
+</article>
+<article class="terme" id="t-invariant" data-terme="Invariant" data-domaine="simulation" data-lecon="musee-des-erreurs.html">
+  <h3>Invariant</h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Propriété qui doit rester vraie à tout instant ; si elle est violée, le modèle ment.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Conservation du stock (somme des mouvements = stock physique), réservé = commandes non expédiées, causalité, chronologie des commandes (<code>tests/test_engine.py</code>).</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-reproductibilite">Reproductibilité</a>, <a href="#t-reconciliation">Réconciliation</a>, <a href="#t-cause-id">Cause d'un événement</a></p>
+</article>
+<article class="terme" id="t-jours-ouvres" data-terme="Jour ouvré" data-domaine="metier" data-lecon="">
+  <h3>Jour ouvré <span lang="en">(business day)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Jour compté dans un délai contractuel. Dans Ostral, tous les jours sauf le dimanche (<code>add_business_days</code>).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une commande du samedi à promesse 3 jours est due le mercredi. Le dépôt de Calmeterre est pourtant ouvert 7 jours sur 7 (<code>open_days</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-promesse">Promesse client</a>, <a href="#t-delai-appro">Délai d'approvisionnement</a></p>
+</article>
+<article class="terme" id="t-journal-evenements" data-terme="Journal d'événements" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Journal d'événements <span lang="en">(event log)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Suite ordonnée et immuable de tout ce qui s'est passé, chaque entrée portant date, type, entité, département, application, cause et données. Source de vérité dont tout le reste est dérivé.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 259 330 événements pour 30 jours standard, 3 472 414 pour 365 jours (<code>r2_an</code>) ; exporté dans <code>truth/events.parquet</code>.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-evenement">Événement</a>, <a href="#t-cause-id">Cause d'un événement</a>, <a href="#t-verite">Vérité du simulateur</a></p>
+</article>
+<article class="terme" id="t-jours-stock" data-terme="Jours de stock" data-domaine="supply-chain" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Jours de stock <span lang="en">(days of inventory)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Valeur du stock physique divisée par le coût des ventes quotidien moyen (7 derniers jours).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Objectif « au plus 15 jours ». Mesure : 4,2 jours à la fin de la référence 30 jours (<code>uv run datafactory run --days 30 --seed 42</code>) ; l'objectif est donc trivialement tenu, et le responsable APR « stock » ne décide jamais rien (0 décision, <code>r_goodhart</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-stock-flux">Stock et flux</a>, <a href="#t-cout-detention">Coût de détention</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-jumeau" data-terme="Jumeau numérique" data-domaine="architecture" data-lecon="fondations/critique-initiale.html">
+  <h3>Jumeau numérique <span lang="en">(digital twin)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Représentation vivante d'un système, synchronisée avec lui. Ici, une carte d'Ostral animée uniquement par les événements réels du simulateur.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Cinq niveaux de zoom prévus : entreprise, départements, processus, applications, données et événements (MANDAT).</p>
+  <p class="voir">Voir aussi : <a href="#t-journal-evenements">Journal d'événements</a>, <a href="#t-modele-mental">Modèle mental</a></p>
+</article>
+<article class="terme" id="t-lignage" data-terme="Lignage" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Lignage <span lang="en">(data lineage)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Graphe qui relie chaque donnée à celles dont elle est issue et aux traitements qui l'ont produite.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Objectif du mandat : descendre d'un KPI présenté à la direction jusqu'aux enregistrements sources et aux <code>event_id</code> (<code>/api/platform/{run_id}/kpi/{kpi_id}/trace</code>).</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-cause-id">Cause d'un événement</a>, <a href="#t-catalogue">Catalogue de données</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-lissage-exponentiel" data-terme="Lissage exponentiel" data-domaine="supply-chain" data-lecon="systemique/delais.html">
+  <h3>Lissage exponentiel <span lang="en">(exponential smoothing)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Prévision mise à jour par une fraction α de la dernière erreur : <code>f ← f + α·(x − f)</code>. Un α élevé réagit vite mais amplifie le bruit.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> α = 0,25 par défaut (<code>forecast_alpha</code>), mis à jour chaque soir dans <code>_day_end</code>. À α = 0,6, la variance des commandes fournisseurs atteint 22,6 fois celle de la demande (<code>r_bullwhip</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/delais.html">delais</a> · Voir aussi : <a href="#t-coup-de-fouet">Effet coup de fouet</a>, <a href="#t-delai">Délai (retard de rétroaction)</a></p>
+</article>
+<article class="terme" id="t-goodhart" data-terme="Loi de Goodhart" data-domaine="systemique" data-lecon="systemique/goodhart.html">
+  <h3>Loi de Goodhart <span lang="en">(Goodhart's law)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">« Quand une mesure devient une cible, elle cesse d'être une bonne mesure » : les acteurs optimisent l'indicateur, plus ce qu'il était censé refléter.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La ponctualité ne compte que les commandes livrées : une politique qui retient les commandes en attente l'améliore sans servir mieux. La cible de coût par colis (9,5 ƒ) est inatteignable dans le modèle (≈ 18 ƒ) : l'expérience doit l'afficher.</p>
+  <p class="voir">Leçon : <a href="systemique/goodhart.html">goodhart</a> · Voir aussi : <a href="#t-kpi">Indicateur clé</a>, <a href="#t-optimisation-locale">Optimisation locale</a>, <a href="#t-otd">Ponctualité (livraison à la date promise)</a></p>
+</article>
+<article class="terme" id="t-loi-little" data-terme="Loi de Little" data-domaine="systemique" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Loi de Little <span lang="en">(Little's law)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">En régime stable, en-cours moyen = débit × temps de séjour moyen. Elle relie trois grandeurs qu'on croit souvent indépendantes.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Débit de préparation ≈ 1 330 commandes par jour, attente moyenne entre affectation et préparation 0,344 jour : environ 460 commandes en file en moyenne (<code>r2_little</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-stock-flux">Stock et flux</a>, <a href="#t-fifo">File premier entré, premier servi</a>, <a href="#t-goulot">Goulot d'étranglement</a></p>
+</article>
+<article class="terme" id="t-lognormale" data-terme="Loi log-normale" data-domaine="simulation" data-lecon="">
+  <h3>Loi log-normale <span lang="en">(lognormal distribution)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Loi d'une variable dont le logarithme est normal : toujours positive, asymétrique, avec une queue de retards longs.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Délai fournisseur tiré autour du délai moyen avec le coefficient de variation du fournisseur (0,40 pour Kestrel), dans <code>_send_po</code>.</p>
+  <p class="voir">Voir aussi : <a href="#t-delai-appro">Délai d'approvisionnement</a>, <a href="#t-poisson">Processus de Poisson</a></p>
+</article>
+<article class="terme" id="t-marge-securite" data-terme="Marge de sécurité" data-domaine="systemique" data-lecon="systemique/resilience.html">
+  <h3>Marge de sécurité <span lang="en">(buffer / slack)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Capacité ou stock gardés en réserve : stock de sécurité, effectifs non saturés, délai promis supérieur au délai réel.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> L'utilisation de 68 % à 78 % des entrepôts en régime de référence est une marge : consommée par 15 % de demande en plus, elle fait passer la ponctualité sous 80 %.</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-resilience">Résilience</a>, <a href="#t-utilisation">Taux d'utilisation</a>, <a href="#t-stock-securite">Stock de sécurité</a></p>
+</article>
+<article class="terme" id="t-marge-op" data-terme="Marge opérationnelle" data-domaine="metier" data-lecon="systemique/local-global.html">
+  <h3>Marge opérationnelle <span lang="en">(operating margin)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Résultat opérationnel rapporté au chiffre d'affaires. Le résultat retranche de la marge brute la logistique, le service client, le marketing, les remboursements, les commissions, la détention de stock et les coûts fixes.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Objectif 8 %. Mesure : 4,06 % sur les 30 premiers jours (<code>uv run datafactory run --days 30 --seed 42</code>), 6,28 % les 30 suivants ; −7,91 % au quatrième trimestre de l'année simulée, quand la clientèle perdue ne couvre plus les 155 000 ƒ de coûts fixes quotidiens.</p>
+  <p class="voir">Leçon : <a href="systemique/local-global.html">local-global</a> · Voir aussi : <a href="#t-chiffre-affaires">Chiffre d'affaires</a>, <a href="#t-cout-colis">Coût par colis</a>, <a href="#t-cout-detention">Coût de détention</a>, <a href="#t-second-ordre">Effet de second ordre</a></p>
+</article>
+<article class="terme" id="t-moq" data-terme="Minimum de commande" data-domaine="supply-chain" data-lecon="systemique/seuils.html">
+  <h3>Minimum de commande <span lang="en">(minimum order quantity, MOQ)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Quantité minimale (ou multiple) imposée par le fournisseur par ligne de commande. Elle rend les commandes irrégulières et contribue à l'effet coup de fouet.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> De 10 unités (Ferrand) à 50 (Lumio). Le MOQ n'est pas mis à l'échelle du profil : en « découverte » (échelle 0,15), il pèse relativement 6,7 fois plus.</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-coup-de-fouet">Effet coup de fouet</a>, <a href="#t-profil">Profil d'usage</a>, <a href="#t-order-up-to">Politique de stock de base</a></p>
+</article>
+<article class="terme" id="t-modele" data-terme="Modèle (et ses limites)" data-domaine="systemique" data-lecon="systemique/modeles-mentaux.html">
+  <h3>Modèle (et ses limites) <span lang="en">(model)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Représentation délibérément incomplète d'un système, utile pour une question donnée. Sa validité se juge à cette question, pas à sa ressemblance avec le réel.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le moteur n'a ni prix dynamiques, ni concurrence, ni trésorerie, ni limite physique de stockage : il n'enseigne rien sur ces mécanismes, et le dit (revue critique du modèle).</p>
+  <p class="voir">Leçon : <a href="systemique/modeles-mentaux.html">modeles-mentaux</a> · Voir aussi : <a href="#t-modele-mental">Modèle mental</a>, <a href="#t-nac">Nombres aléatoires communs</a>, <a href="#t-profil">Profil d'usage</a></p>
+</article>
+<article class="terme" id="t-modele-mental" data-terme="Modèle mental" data-domaine="systemique" data-lecon="systemique/modeles-mentaux.html">
+  <h3>Modèle mental <span lang="en">(mental model)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Représentation simplifiée, souvent implicite, qu'une personne se fait d'un système et qui guide ses décisions.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> « Une promotion rapporte » : dans Ostral, une campagne ajoute 54 % de commandes pendant une semaine mais seulement 7 % de chiffre d'affaires sur cette semaine et 80 % de tickets en plus sur 35 jours. Le moteur lui-même ignore le creux d'après promotion : c'est un modèle aussi.</p>
+  <p class="voir">Leçon : <a href="systemique/modeles-mentaux.html">modeles-mentaux</a> · Voir aussi : <a href="#t-modele">Modèle (et ses limites)</a>, <a href="#t-jumeau">Jumeau numérique</a>, <a href="#t-campagne">Campagne promotionnelle</a></p>
+</article>
+<article class="terme" id="t-nac" data-terme="Nombres aléatoires communs" data-domaine="simulation" data-lecon="systemique/modeles-mentaux.html">
+  <h3>Nombres aléatoires communs <span lang="en">(common random numbers)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Technique de comparaison qui soumet deux scénarios aux mêmes tirages pour que l'écart mesuré vienne du changement, pas du hasard.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Tenue seulement jusqu'à la première rétroaction : avec −20 % de préparation à Brévine, les commandes quotidiennes divergent dès le jour 3 (1 368 contre 1 372, <code>r_crn</code>), car la satisfaction modifie le nombre de tirages consommés.</p>
+  <p class="voir">Leçon : <a href="systemique/modeles-mentaux.html">modeles-mentaux</a> · Voir aussi : <a href="#t-flux-aleatoire">Flux aléatoire indépendant</a>, <a href="#t-replication">Réplication</a>, <a href="#t-boucle-renforcante">Boucle renforçante</a></p>
+</article>
+<article class="terme" id="t-non-linearite" data-terme="Non-linéarité" data-domaine="systemique" data-lecon="systemique/seuils.html">
+  <h3>Non-linéarité <span lang="en">(non-linearity)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Relation où l'effet n'est pas proportionnel à la cause : doubler l'entrée ne double pas la sortie.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Ponctualité moyenne (graines 42 et 7) : 91,7 % à demande ×1,0 ; 89,1 % à ×1,1 ; 78,4 % à ×1,15 ; 56,8 % à ×1,3. Les 5 derniers points de demande coûtent 11 points de ponctualité (<code>r2_seuil</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-seuil">Seuil (effet de)</a>, <a href="#t-utilisation">Taux d'utilisation</a></p>
+</article>
+<article class="terme" id="t-observabilite" data-terme="Observabilité" data-domaine="architecture" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Observabilité <span lang="en">(observability)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Capacité à comprendre l'état interne d'un système à partir de ce qu'il émet : journaux, métriques, traces.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le centre de contrôle doit montrer l'horloge, les files, les traitements et les ressources. Mesure : une simulation standard de 30 jours prend 8,4 s et 756 Mo de mémoire sur cette machine.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-fraicheur">Fraîcheur</a>, <a href="#t-journal-evenements">Journal d'événements</a></p>
+</article>
+<article class="terme" id="t-oms" data-terme="OMS (gestion des commandes)" data-domaine="architecture" data-lecon="">
+  <h3>OMS (gestion des commandes) <span lang="en">(order management system)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Application qui reçoit, valide et suit les commandes.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Émet <code>order.created</code>, <code>validated</code>, <code>rejected</code>, <code>cancelled</code> ; base PostgreSQL simulée. Son indisponibilité fait perdre la demande (<code>demand.lost</code>), sans report.</p>
+  <p class="voir">Voir aussi : <a href="#t-wms">WMS (gestion d'entrepôt)</a>, <a href="#t-crm">CRM (relation client)</a>, <a href="#t-systeme-source">Système source</a></p>
+</article>
+<article class="terme" id="t-optimisation-locale" data-terme="Optimisation locale" data-domaine="systemique" data-lecon="systemique/local-global.html">
+  <h3>Optimisation locale <span lang="en">(local optimization)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Amélioration de l'indicateur d'une partie au détriment du tout.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Responsable logistique au coût : le levier de préparation descend à 0,513, la ponctualité à 28,4 %, la marge globale à −8,7 %, et même le coût par colis monte (18,31 ƒ contre 18,09) (<code>r_goodhart</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/local-global.html">local-global</a> · Voir aussi : <a href="#t-goodhart">Loi de Goodhart</a>, <a href="#t-responsable-pilote">Responsable à objectif</a>, <a href="#t-marge-op">Marge opérationnelle</a></p>
+</article>
+<article class="terme" id="t-parquet" data-terme="Parquet" data-domaine="architecture" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Parquet <span lang="en">(Apache Parquet)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Format de fichier en colonnes, compressé et typé, lisible par DuckDB, Polars, Spark.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La vérité d'un run de 30 jours tient en 6,4 Mo de Parquet, quand l'instantané Python de la même simulation pèse 52 Mo.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-duckdb">DuckDB</a>, <a href="#t-polars">Polars</a>, <a href="#t-instantane">Instantané</a></p>
+</article>
+<article class="terme" id="t-pas-horaire" data-terme="Pas horaire" data-domaine="simulation" data-lecon="">
+  <h3>Pas horaire <span lang="en">(fixed time step)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Avancement du temps par incréments fixes d'une heure, pendant lesquels les capacités sont consommées.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>_step</code> traite dans l'ordre : incidents, demande, échéancier, réception, préparation, enlèvement, service client, approvisionnement (7 h).</p>
+  <p class="voir">Voir aussi : <a href="#t-echeancier">Échéancier d'événements discrets</a>, <a href="#t-preparation">Préparation de commandes</a></p>
+</article>
+<article class="terme" id="t-periode-revue" data-terme="Période de revue" data-domaine="supply-chain" data-lecon="">
+  <h3>Période de revue <span lang="en">(review period)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Intervalle entre deux examens des stocks. Plus il est long, plus la cible doit couvrir de jours.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>review_period_days</code> = 1 : revue quotidienne à 7 h (<code>_step</code> → <code>_replenish</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-order-up-to">Politique de stock de base</a>, <a href="#t-delai-appro">Délai d'approvisionnement</a></p>
+</article>
+<article class="terme" id="t-polars" data-terme="Polars" data-domaine="architecture" data-lecon="">
+  <h3>Polars</h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Bibliothèque de tableaux de données en colonnes, écrite en Rust, pour Python.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>export.py</code> construit les tables de vérité avec Polars et les écrit en Parquet.</p>
+  <p class="voir">Voir aussi : <a href="#t-parquet">Parquet</a>, <a href="#t-duckdb">DuckDB</a></p>
+</article>
+<article class="terme" id="t-order-up-to" data-terme="Politique de stock de base" data-domaine="supply-chain" data-lecon="systemique/boucles.html">
+  <h3>Politique de stock de base <span lang="en">(order-up-to / base-stock policy)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">À chaque revue, commander l'écart entre une cible (prévision × (délai + revue) + stock de sécurité) et la position de stock. C'est une boucle équilibrante.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Implémentée dans <code>_replenish</code>, avec un délai d'ajustement <code>adjust_days</code> (1 = l'écart est comblé en une fois) et un arrondi au MOQ.</p>
+  <p class="voir">Leçon : <a href="systemique/boucles.html">boucles</a> · Voir aussi : <a href="#t-boucle-equilibrante">Boucle équilibrante</a>, <a href="#t-position-stock">Position de stock</a>, <a href="#t-stock-securite">Stock de sécurité</a>, <a href="#t-coup-de-fouet">Effet coup de fouet</a></p>
+</article>
+<article class="terme" id="t-otd" data-terme="Ponctualité (livraison à la date promise)" data-domaine="metier" data-lecon="systemique/seuils.html">
+  <h3>Ponctualité (livraison à la date promise) <span lang="en">(on-time delivery, OTD)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Part des commandes livrées au plus tard le jour promis, calculée sur les commandes <em>livrées</em> pendant la période : <code>on_time / delivered</code>. Les commandes encore en attente n'y figurent pas, ce qui rend l'indicateur optimiste pendant une crise.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Objectif stratégique : 92 % (<code>strategy.objectives.promesse</code>). Mesure de référence sur 30 jours : 91,95 % (<code>uv run datafactory run --days 30 --seed 42</code>) ; dispersion sur les graines 1 à 5 : 90,2 % à 92,2 %. Calculée par <code>_day_end</code> (<code>otd_rate</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-promesse">Promesse client</a>, <a href="#t-taux-service">Taux de service à la commande</a>, <a href="#t-seuil">Seuil (effet de)</a>, <a href="#t-kpi">Indicateur clé</a></p>
+</article>
+<article class="terme" id="t-position-stock" data-terme="Position de stock" data-domaine="supply-chain" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Position de stock <span lang="en">(inventory position)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Stock physique − réservé + en commande − dû aux commandes en attente. C'est la quantité sur laquelle décide l'approvisionnement, pas le stock en rayon.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Calculée dans <code>_replenish</code>. En fin de référence 30 jours : 40 506 unités en stock et 68 515 en commande, soit un pipeline 1,69 fois plus gros que le stock physique (<code>r2_little</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-order-up-to">Politique de stock de base</a>, <a href="#t-stock-flux">Stock et flux</a>, <a href="#t-pipeline">Stock en transit (pipeline)</a></p>
+</article>
+<article class="terme" id="t-preparation" data-terme="Préparation de commandes" data-domaine="supply-chain" data-lecon="systemique/goulots.html">
+  <h3>Préparation de commandes <span lang="en">(order picking)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Prélèvement des articles en entrepôt. Capacité horaire = préparateurs × cadence × (1 − absentéisme), réduite par la congestion et les incidents ; file FIFO.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Brévine : 7,4 préparateurs par équipe × 26 lignes/h. Utilisation sur 30 jours : 78,4 % à Brévine, 71,8 % à Port-Sauge, 68,4 % à Calmeterre (<code>uv run datafactory run --days 30 --seed 42</code>). Voir <code>_pick</code>.</p>
+  <p class="voir">Leçon : <a href="systemique/goulots.html">goulots</a> · Voir aussi : <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-utilisation">Taux d'utilisation</a>, <a href="#t-erreur-preparation">Erreur de préparation</a>, <a href="#t-fifo">File premier entré, premier servi</a></p>
+</article>
+<article class="terme" id="t-poisson" data-terme="Processus de Poisson" data-domaine="simulation" data-lecon="">
+  <h3>Processus de Poisson <span lang="en">(Poisson process)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Modèle d'arrivées indépendantes à un taux moyen donné ; le nombre d'arrivées par intervalle suit une loi de Poisson.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Chaque heure, pour chaque couple segment × zone, le nombre de commandes est tiré selon un taux qui combine clients actifs, fréquence, jour, heure, saison, campagnes et incidents (<code>_demand</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-pas-horaire">Pas horaire</a>, <a href="#t-lognormale">Loi log-normale</a></p>
+</article>
+<article class="terme" id="t-profil" data-terme="Profil d'usage" data-domaine="simulation" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Profil d'usage <span lang="en">(usage profile)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Taille de la simulation (échelle de clientèle et des capacités, nombre de références).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Découverte (échelle 0,15) : 30 jours en 1,1 s et 80 Mo, mais ponctualité 78,1 % contre 92 % en standard et réponse SAV 22,5 h contre 6,9 h : l'échelle change la dynamique (MOQ fixes, petits effectifs).</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-moq">Minimum de commande</a>, <a href="#t-capacite-fournisseur">Capacité fournisseur</a>, <a href="#t-modele-mental">Modèle mental</a></p>
+</article>
+<article class="terme" id="t-promesse" data-terme="Promesse client" data-domaine="metier" data-lecon="systemique/goodhart.html">
+  <h3>Promesse client <span lang="en">(delivery promise)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Date de livraison annoncée à la commande : jour de création + <code>promise_days</code> jours ouvrés du canal (dimanches exclus), modifiée par <code>promise_days_delta</code> et par les incidents de type <code>rule_change</code>.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 3 jours ouvrés pour le site, l'application et la place de marché, 4 pour le comptoir professionnel. « Livré sans détour » est la promesse de marque d'Ostral.</p>
+  <p class="voir">Leçon : <a href="systemique/goodhart.html">goodhart</a> · Voir aussi : <a href="#t-otd">Ponctualité (livraison à la date promise)</a>, <a href="#t-canal">Canal de vente</a>, <a href="#t-jours-ouvres">Jour ouvré</a></p>
+</article>
+<article class="terme" id="t-qualite" data-terme="Qualité des données" data-domaine="data" data-lecon="">
+  <h3>Qualité des données <span lang="en">(data quality)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Mesure de la conformité des données à des règles explicites : complétude, unicité, validité, cohérence, exactitude.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> KPI <code>quality_score</code> du département DATA ; les contrôles sont exposés par <code>/api/platform/{run_id}/quality</code>.</p>
+  <p class="voir">Voir aussi : <a href="#t-fraicheur">Fraîcheur</a>, <a href="#t-reconciliation">Réconciliation</a></p>
+</article>
+<article class="terme" id="t-reproductibilite" data-terme="Reproductibilité" data-domaine="simulation" data-lecon="musee-des-erreurs.html">
+  <h3>Reproductibilité <span lang="en">(reproducibility)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Propriété d'un calcul qui redonne exactement le même résultat à partir des mêmes entrées.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Une simulation est une fonction déterministe de (version du moteur, company.yaml, paramètres, graine) ; <code>test_reproductible</code> compare les empreintes de deux exécutions.</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-empreinte">Empreinte</a>, <a href="#t-graine">Graine</a>, <a href="#t-invariant">Invariant</a></p>
+</article>
+<article class="terme" id="t-responsable-pilote" data-terme="Responsable à objectif" data-domaine="metier" data-lecon="systemique/goodhart.html">
+  <h3>Responsable à objectif <span lang="en">(rule-based manager)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Comportement de pilotage simulé : un département mesure périodiquement un indicateur et ajuste un levier pour l'approcher de sa cible (<code>_managers</code>, <code>_on_decision</code>).</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Un responsable logistique au coût vise 9,5 ƒ par colis alors que le coût réel est d'environ 18 ƒ : il réduit les effectifs chaque semaine jusqu'au plancher (levier 0,513), ponctualité 28,4 %, marge −8,7 % (<code>r_goodhart</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/goodhart.html">goodhart</a> · Voir aussi : <a href="#t-goodhart">Loi de Goodhart</a>, <a href="#t-optimisation-locale">Optimisation locale</a>, <a href="#t-delai">Délai (retard de rétroaction)</a></p>
+</article>
+<article class="terme" id="t-reception" data-terme="Réception" data-domaine="supply-chain" data-lecon="musee-des-erreurs.html">
+  <h3>Réception <span lang="en">(goods receipt)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Contrôle et mise en stock des arrivages fournisseurs et des retours clients, en unités de manutention (1 par ligne + 1 par tranche de 40 articles). Le stock ne devient disponible qu'après.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Brévine : 2,4 réceptionnaires × 12 unités/h. Défaut relevé par la revue : tripler <code>receive_capacity</code> ne change pas le coût de personnel (216 653 ƒ dans les deux cas, <code>r_recv</code>).</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-preparation">Préparation de commandes</a>, <a href="#t-stock-flux">Stock et flux</a></p>
+</article>
+<article class="terme" id="t-reconciliation" data-terme="Réconciliation" data-domaine="data" data-lecon="">
+  <h3>Réconciliation <span lang="en">(reconciliation)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Comparaison d'un chiffre calculé avec une référence indépendante pour détecter un écart.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> <code>test_indicateurs_reconcilies_avec_evenements</code> recompte les livraisons et la ponctualité à partir des événements et les compare au tableau quotidien.</p>
+  <p class="voir">Voir aussi : <a href="#t-verite">Vérité du simulateur</a>, <a href="#t-kpi">Indicateur clé</a>, <a href="#t-invariant">Invariant</a></p>
+</article>
+<article class="terme" id="t-regime-etabli" data-terme="Régime établi" data-domaine="simulation" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Régime établi <span lang="en">(steady state)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">État où les grandeurs fluctuent autour de valeurs stables. Ostral n'y est jamais vraiment : la saisonnalité déplace la demande.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> La ponctualité hebdomadaire passe de 98,1 % (semaine 1) à 85,0 % (semaine 12) à paramètres constants (<code>r_base90</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-demarrage-froid">Démarrage à froid</a>, <a href="#t-saisonnalite">Saisonnalité</a></p>
+</article>
+<article class="terme" id="t-replication" data-terme="Réplication" data-domaine="simulation" data-lecon="systemique/modeles-mentaux.html">
+  <h3>Réplication <span lang="en">(replication)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Répétition d'une expérience avec des graines différentes pour estimer la dispersion due au hasard.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Les moyennes de la courbe de saturation utilisent deux graines (42 et 7) ; à demande ×1,25, elles donnent 79,3 % et 61,6 % de ponctualité : une seule graine aurait trompé (<code>r2_seuil</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/modeles-mentaux.html">modeles-mentaux</a> · Voir aussi : <a href="#t-intervalle-confiance">Intervalle de confiance</a>, <a href="#t-graine">Graine</a>, <a href="#t-nac">Nombres aléatoires communs</a></p>
+</article>
+<article class="terme" id="t-resilience" data-terme="Résilience" data-domaine="systemique" data-lecon="systemique/resilience.html">
+  <h3>Résilience <span lang="en">(resilience)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Capacité à absorber un choc et à retrouver un fonctionnement acceptable ; elle se paie en marges inutilisées la plupart du temps.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Grève portuaire de 6 jours : marge −3,0 points avec z = 0,8, −1,1 point avec z = 2,5. Limite : dans le modèle, la marge de sécurité ne coûte presque rien en temps calme, l'arbitrage efficacité/résilience y est donc sous-représenté (<code>r2_resilience</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-marge-securite">Marge de sécurité</a>, <a href="#t-stock-securite">Stock de sécurité</a>, <a href="#t-incident">Incident simulé</a></p>
+</article>
+<article class="terme" id="t-rupture" data-terme="Rupture de stock" data-domaine="supply-chain" data-lecon="systemique/resilience.html">
+  <h3>Rupture de stock <span lang="en">(stockout)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Situation où le stock disponible (physique − réservé) ne couvre pas une demande. Elle se traduit ici par une mise en attente, pas par une vente perdue immédiate.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le compteur <code>stockout_skus</code> compte les références à disponible nul avec des quantités dues. Le moteur ne modélise ni substitution ni affichage « indisponible » sur le site.</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-backorder">Commande en attente de stock</a>, <a href="#t-taux-service">Taux de service à la commande</a>, <a href="#t-stock-securite">Stock de sécurité</a></p>
+</article>
+<article class="terme" id="t-saisonnalite" data-terme="Saisonnalité" data-domaine="supply-chain" data-lecon="systemique/second-ordre.html">
+  <h3>Saisonnalité <span lang="en">(seasonality)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Variation régulière de la demande selon la période de l'année, propre à chaque catégorie.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Jardin culmine fin avril, plein air mi-juillet, cadeaux en décembre (<code>season_factor</code>). Sur un an, la ponctualité trimestrielle tombe à 62,3 % puis 64,4 % aux deuxième et troisième trimestres (<code>r2_an</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/second-ordre.html">second-ordre</a> · Voir aussi : <a href="#t-regime-etabli">Régime établi</a>, <a href="#t-goulot">Goulot d'étranglement</a></p>
+</article>
+<article class="terme" id="t-satisfaction" data-terme="Satisfaction client" data-domaine="metier" data-lecon="systemique/boucles.html">
+  <h3>Satisfaction client <span lang="en">(customer satisfaction)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Score individuel entre 0 et 1, mis à jour après chaque expérience par lissage (<code>sat = 0,7·sat + 0,3·score</code>, fonction <code>_experience</code>). Il module la probabilité de commander, l'attrition et le bouche-à-oreille.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Départ autour de 0,75 ; la moyenne échantillonnée monte de 0,7545 (semaine 1) à 0,8148 (jour 90) alors que la ponctualité baisse de 98 % à 85 % (<code>uv run datafactory run --days 90 --seed 42</code>). L'indicateur porte sur les 300 premiers clients de chaque liste : 0,8148 échantillonné contre 0,8063 réel.</p>
+  <p class="voir">Leçon : <a href="systemique/boucles.html">boucles</a> · Voir aussi : <a href="#t-boucle-renforcante">Boucle renforçante</a>, <a href="#t-attrition">Attrition</a>, <a href="#t-seuil">Seuil (effet de)</a>, <a href="#t-modele-mental">Modèle mental</a></p>
+</article>
+<article class="terme" id="t-segment" data-terme="Segment de clientèle" data-domaine="metier" data-lecon="">
+  <h3>Segment de clientèle <span lang="en">(customer segment)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Groupe de clients au comportement homogène : fréquence d'achat, nombre de lignes, sensibilité au délai et aux promotions, préférences par catégorie.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Cinq segments : foyers urbains (34 %, sensibilité au délai 1,4), familles périurbaines (30 %), amateurs de plein air (14 %), professionnels de l'hébergement (4 %, 1,6 commande par mois, quantités ×4, sensibilité 1,8), occasionnels (18 %, sensibilité promo 2,2).</p>
+  <p class="voir">Voir aussi : <a href="#t-canal">Canal de vente</a>, <a href="#t-attrition">Attrition</a>, <a href="#t-satisfaction">Satisfaction client</a></p>
+</article>
+<article class="terme" id="t-seuil" data-terme="Seuil (effet de)" data-domaine="systemique" data-lecon="systemique/seuils.html">
+  <h3>Seuil (effet de) <span lang="en">(threshold)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Valeur au-delà de laquelle le comportement change de nature.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Congestion à 92 % de la capacité de stockage (−15 % de préparation), pression de file au-delà de huit heures de capacité (erreurs en hausse), heure de coupure transporteur, satisfaction 0,80 au-dessus de laquelle la probabilité de commander ne bouge plus (0,75 avant le moteur 1.2.0).</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-non-linearite">Non-linéarité</a>, <a href="#t-congestion">Congestion d'entrepôt</a>, <a href="#t-heure-coupure">Heure de coupure</a>, <a href="#t-satisfaction">Satisfaction client</a></p>
+</article>
+<article class="terme" id="t-stock-securite" data-terme="Stock de sécurité" data-domaine="supply-chain" data-lecon="systemique/resilience.html">
+  <h3>Stock de sécurité <span lang="en">(safety stock)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Quantité conservée au-delà de la demande prévue pendant le délai de réapprovisionnement, pour absorber l'incertitude : <code>z · σ · √(L + R)</code>.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Dans Ostral, monter z de 0,8 à 2,5 améliore le taux de service (85,9 % → 94,6 %) sans dégrader la marge en temps calme (5,18 % → 5,67 %) : le coût du stock est sous-estimé par le modèle (<code>r2_resilience</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-facteur-z">Facteur de sécurité z</a>, <a href="#t-marge-securite">Marge de sécurité</a>, <a href="#t-cout-detention">Coût de détention</a></p>
+</article>
+<article class="terme" id="t-pipeline" data-terme="Stock en transit (pipeline)" data-domaine="supply-chain" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Stock en transit (pipeline) <span lang="en">(pipeline inventory)</span></h3>
+  <p class="gl-dom">Supply chain</p>
+  <p class="def">Marchandise commandée mais pas encore reçue. Invisible dans l'entrepôt, elle pèse pourtant sur les décisions et le capital.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 68 515 unités en commande contre 40 506 en stock physique à la fin de la référence 30 jours (<code>r2_little</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-position-stock">Position de stock</a>, <a href="#t-demarrage-froid">Démarrage à froid</a></p>
+</article>
+<article class="terme" id="t-stock-flux" data-terme="Stock et flux" data-domaine="systemique" data-lecon="systemique/stocks-et-flux.html">
+  <h3>Stock et flux <span lang="en">(stocks and flows)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Un stock est une accumulation mesurable à un instant ; un flux le modifie par unité de temps. Seuls les flux agissent sur un stock, et il change plus lentement qu'eux.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Stock physique : 21 368 unités au départ + 277 050 reçues − 258 973 expédiées + retours = 40 506 au jour 30 (<code>r2_little</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/stocks-et-flux.html">stocks-et-flux</a> · Voir aussi : <a href="#t-position-stock">Position de stock</a>, <a href="#t-loi-little">Loi de Little</a>, <a href="#t-jours-stock">Jours de stock</a></p>
+</article>
+<article class="terme" id="t-systeme-source" data-terme="Système source" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Système source <span lang="en">(source system)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Application opérationnelle d'où proviennent les données, avec ses formats, ses retards et ses défauts. Dans Data Factory, fabriquée à partir de la vérité.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> OMS (PostgreSQL simulé), WMS, ERP, CRM (API REST simulée), TMS (fichiers transporteur), Helpdesk (export CSV), d'après <code>applications</code> de company.yaml.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-ingestion">Ingestion</a>, <a href="#t-verite">Vérité du simulateur</a>, <a href="#t-oms">OMS (gestion des commandes)</a></p>
+</article>
+<article class="terme" id="t-fait" data-terme="Table de faits" data-domaine="data" data-lecon="">
+  <h3>Table de faits <span lang="en">(fact table)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Table de mesures à un grain défini (une ligne par commande, par ligne de commande, par mouvement…) reliée à des dimensions.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Grain « ligne de commande » : <code>order_lines</code> (sku, qty, unit_price, unit_cost), 615 ko de Parquet sur 30 jours.</p>
+  <p class="voir">Voir aussi : <a href="#t-dimension">Dimension</a>, <a href="#t-couche-metier">Couche métier</a></p>
+</article>
+<article class="terme" id="t-utilisation" data-terme="Taux d'utilisation" data-domaine="systemique" data-lecon="systemique/seuils.html">
+  <h3>Taux d'utilisation <span lang="en">(utilization)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Part de la capacité effectivement consommée. Au-delà d'environ 85 %, les files et les délais croissent de façon explosive.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Brévine à 78,4 % en référence, 92,8 % sous une demande ×1,15, 97,2 % sous ×1,3 ; la ponctualité passe de 92 % à 81 % puis 59 % (<code>uv run datafactory run --days 30 --seed 42</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/seuils.html">seuils</a> · Voir aussi : <a href="#t-non-linearite">Non-linéarité</a>, <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-congestion">Congestion d'entrepôt</a></p>
+</article>
+<article class="terme" id="t-taux-service" data-terme="Taux de service à la commande" data-domaine="metier" data-lecon="systemique/resilience.html">
+  <h3>Taux de service à la commande <span lang="en">(fill rate)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Part des commandes validées qui trouvent tout leur stock dès la première tentative d'affectation : <code>allocated_first / (orders − rejected)</code>. Mesure de disponibilité, distincte de la ponctualité.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> 94,55 % sur les 30 premiers jours (<code>uv run datafactory run --days 30 --seed 42</code>). Avec +50 % de préparation et +40 % de transport sous une demande ×1,3, il tombe à 78,3 % : le goulot est passé à l'approvisionnement (<code>mesures-a5.json</code>, <code>r2_goulot</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/resilience.html">resilience</a> · Voir aussi : <a href="#t-backorder">Commande en attente de stock</a>, <a href="#t-stock-securite">Stock de sécurité</a>, <a href="#t-otd">Ponctualité (livraison à la date promise)</a>, <a href="#t-goulot">Goulot d'étranglement</a></p>
+</article>
+<article class="terme" id="t-theorie-contraintes" data-terme="Théorie des contraintes" data-domaine="systemique" data-lecon="systemique/goulots.html">
+  <h3>Théorie des contraintes <span lang="en">(theory of constraints)</span></h3>
+  <p class="gl-dom">Systémique</p>
+  <p class="def">Méthode de pilotage : identifier la contrainte, l'exploiter pleinement, y subordonner le reste, l'élever, puis recommencer car elle se déplace.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Le chiffre d'affaires plafonne à environ 18,5 M ƒ sur 30 jours dès une demande ×1,15 : la demande supplémentaire ne franchit pas la préparation (<code>r2_seuil</code>).</p>
+  <p class="voir">Leçon : <a href="systemique/goulots.html">goulots</a> · Voir aussi : <a href="#t-goulot">Goulot d'étranglement</a>, <a href="#t-utilisation">Taux d'utilisation</a></p>
+</article>
+<article class="terme" id="t-ticket" data-terme="Ticket de réclamation" data-domaine="metier" data-lecon="systemique/second-ordre.html">
+  <h3>Ticket de réclamation <span lang="en">(support ticket)</span></h3>
+  <p class="gl-dom">Métier</p>
+  <p class="def">Demande ouverte au service client après une livraison problématique : retard, erreur de préparation ou colis endommagé (<code>_post_delivery</code>, <code>_open_ticket</code>). Traité en file FIFO par les conseillers.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sur 30 jours : 662 tickets pour retard, 473 pour erreur de préparation, 372 pour colis endommagé (<code>r2_little</code>). Avec une demande ×1,3 : 6 048 tickets au lieu de 1 507.</p>
+  <p class="voir">Leçon : <a href="systemique/second-ordre.html">second-ordre</a> · Voir aussi : <a href="#t-delai-reponse">Délai de réponse</a>, <a href="#t-geste-commercial">Geste commercial</a>, <a href="#t-fifo">File premier entré, premier servi</a></p>
+</article>
+<article class="terme" id="t-tms" data-terme="TMS (transport)" data-domaine="architecture" data-lecon="">
+  <h3>TMS (transport) <span lang="en">(transport management system)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Application qui organise expéditions, étiquettes et suivi des livraisons.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> En panne, l'enlèvement n'a pas lieu et un événement <code>shipment.missed_pickup</code> est émis (<code>_carrier_pickup</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-capacite-transport">Capacité transporteur</a>, <a href="#t-wms">WMS (gestion d'entrepôt)</a></p>
+</article>
+<article class="terme" id="t-verite" data-terme="Vérité du simulateur" data-domaine="data" data-lecon="fondations/vision-et-architecture.html">
+  <h3>Vérité du simulateur <span lang="en">(ground truth)</span></h3>
+  <p class="gl-dom">Données</p>
+  <p class="def">Ce qui s'est réellement passé dans la simulation (<code>runs/&lt;id&gt;/truth/</code>). La plateforme data ne la lit que pour fabriquer des systèmes sources imparfaits et pour se réconcilier.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Sur 30 jours : 6,4 Mo de Parquet (événements, commandes, lignes, stocks…). C'est ce qui permet de mesurer l'écart entre un KPI calculé et la réalité.</p>
+  <p class="voir">Leçon : <a href="fondations/vision-et-architecture.html">vision-et-architecture</a> · Voir aussi : <a href="#t-systeme-source">Système source</a>, <a href="#t-reconciliation">Réconciliation</a></p>
+</article>
+<article class="terme" id="t-vie-commande" data-terme="Vie d'une commande" data-domaine="simulation" data-lecon="">
+  <h3>Vie d'une commande <span lang="en">(order lifecycle)</span></h3>
+  <p class="gl-dom">Simulation</p>
+  <p class="def">Chronologie complète d'une commande : créée, validée, affectée (ou en attente), préparée, expédiée, livrée, puis éventuellement réclamée, retournée, remboursée.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> Délai moyen entre création et livraison : 2,56 jours sur la référence (commandes créées après le jour 10, <code>r2_little</code>).</p>
+  <p class="voir">Voir aussi : <a href="#t-evenement">Événement</a>, <a href="#t-cause-id">Cause d'un événement</a>, <a href="#t-loi-little">Loi de Little</a></p>
+</article>
+<article class="terme" id="t-wms" data-terme="WMS (gestion d'entrepôt)" data-domaine="architecture" data-lecon="musee-des-erreurs.html">
+  <h3>WMS (gestion d'entrepôt) <span lang="en">(warehouse management system)</span></h3>
+  <p class="gl-dom">Architecture</p>
+  <p class="def">Application qui pilote réservations, réceptions et préparations en entrepôt.</p>
+  <p class="ostral"><strong>Dans Ostral.</strong> En panne, elle arrête réception et préparation (<code>_pick</code>, <code>_receive</code>) ; le test <code>test_incident_wms_arrete_la_preparation</code> le vérifie.</p>
+  <p class="voir">Leçon : <a href="musee-des-erreurs.html">musee-des-erreurs</a> · Voir aussi : <a href="#t-oms">OMS (gestion des commandes)</a>, <a href="#t-tms">TMS (transport)</a>, <a href="#t-preparation">Préparation de commandes</a></p>
+</article>
+  </div>
+  <p class="gl-vide" id="gl-vide" hidden>Aucun terme ne correspond. Essayez un mot plus court ou retirez le filtre.</p>
+</main>
+<footer class="doc-footer"><a href="index.html">Portail</a> · <a href="systemique/index.html">Pensée systémique</a> · <a href="musee-des-erreurs.html">Musée des erreurs</a></footer>
+<script>
+(function () {
+  var norm = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+  var items = Array.prototype.slice.call(document.querySelectorAll("#gl-liste .terme"));
+  var index = items.map(function (el) { return { el: el, txt: norm(el.textContent), lab: norm(el.dataset.terme), dom: el.dataset.domaine }; });
+  var q = document.getElementById("gl-q"), cpt = document.getElementById("gl-compteur"),
+      vide = document.getElementById("gl-vide"), alpha = document.getElementById("gl-alpha");
+  var boutons = Array.prototype.slice.call(document.querySelectorAll(".gl-filtre"));
+  var domaine = "";
+  function initiale(s) { var c = norm(s).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; }
+  var premiers = {};
+  items.forEach(function (el) { var l = initiale(el.dataset.terme); if (!premiers[l]) premiers[l] = el.id; });
+  function appliquer() {
+    var mots = norm(q.value.trim()).split(/\s+/).filter(Boolean), n = 0, vus = {};
+    index.forEach(function (it) {
+      var ok = (!domaine || it.dom === domaine) && mots.every(function (m) { return it.txt.indexOf(m) >= 0; });
+      it.el.hidden = !ok;
+      if (ok) { n++; var l = initiale(it.el.dataset.terme); if (!vus[l]) vus[l] = it.el.id; }
+    });
+    cpt.textContent = n + (n > 1 ? " termes" : " terme") + (domaine || mots.length ? " sur " + items.length : "");
+    vide.hidden = n > 0;
+    alpha.innerHTML = "";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function (l) {
+      var a = document.createElement("a"); a.textContent = l;
+      if (vus[l]) { a.href = "#" + vus[l]; } else { a.setAttribute("aria-disabled", "true"); }
+      alpha.appendChild(a);
+    });
+  }
+  boutons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      domaine = b.dataset.domaine;
+      boutons.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      appliquer();
+    });
+  });
+  q.addEventListener("input", appliquer);
+  function viser() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    items.forEach(function (el) { el.classList.remove("gl-vise"); });
+    var el = h && document.getElementById(h);
+    if (el && el.classList.contains("terme")) {
+      if (el.hidden) { q.value = ""; domaine = ""; boutons.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.domaine === "")); }); appliquer(); }
+      el.classList.add("gl-vise"); el.scrollIntoView({ block: "start" });
+    }
+  }
+  window.addEventListener("hashchange", viser);
+  appliquer(); viser();
+})();
+</script>
+</body>
+</html>
